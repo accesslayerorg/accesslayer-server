@@ -1,3 +1,4 @@
+import { mentionService } from '../mentions/mentions.service';
 // src/modules/comments/comments.service.ts
 //
 // Key comments with one level of threading and creator moderation (#1221).
@@ -159,6 +160,15 @@ export async function createComment(
          parentId: parentId ?? null,
       },
    });
+      const created = await prisma.comment.create({
+      data: {
+         keyId: resolvedKeyId,
+         author,
+         body,
+         parentId: parentId ?? null,
+      },
+   });
+      if (created?.id) await mentionService.record("comment", created.id, created.body ?? "");
 
    const holder = await isHolder(resolvedKeyId, author);
    return {

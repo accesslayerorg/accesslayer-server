@@ -24,6 +24,7 @@ import milestonesRouter from './modules/keys/milestones.routes';
 import internalRouter from './modules/admin/sequencer.routes';
 import eventsRouter from './modules/events/events.routes';
 import announcementsRouter from './modules/announcements/announcements.routes';
+import { mentionsRouter } from './modules/mentions/mentions.routes';
 import ratesRouter from './routes/rates.routes';
 import { corsMiddleware } from './middlewares/cors.middleware';
 import helmet from 'helmet';
@@ -163,6 +164,7 @@ app.use('/api/v1', router);
 // Read-only GraphQL endpoint (issue #1248): POST /api/v1/graphql
 app.use('/api/v1/graphql', graphqlRouter);
 app.use('/announcements', routeBodySizeLimit('default'), announcementsRouter);
+app.use('/v1', routeBodySizeLimit('default'), mentionsRouter);
 app.use('/v1', queryCostGovernor());
 app.use('/v1/protocol', routeBodySizeLimit('default'), protocolPolRouter);
 app.use('/v1/keys', routeBodySizeLimit('default'), keyBackstopsRouter);

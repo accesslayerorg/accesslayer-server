@@ -1,3 +1,4 @@
+import { mentionService } from '../mentions/mentions.service';
 // src/modules/announcements/announcements.service.ts
 
 import EventEmitter from 'events';
@@ -204,6 +205,7 @@ export async function createAnnouncement(
          publishedAt,
       },
    });
+      if (created?.id) await mentionService.record("announcement", created.id, created.content ?? "");
 
    if (status === AnnouncementStatus.published) {
       const eventPayload: AnnouncementPublishedEvent = {
