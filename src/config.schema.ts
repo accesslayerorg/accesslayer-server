@@ -228,6 +228,7 @@ export const envSchema = z
       // Comma-separated Soroban RPC endpoints for health-based failover (#1336).
       // Falls back to STELLAR_SOROBAN_RPC_URL when unset.
       SOROBAN_RPC_URLS: optionalNonEmptyString,
+      SOROBAN_RPC_TIMEOUT_MS: z.coerce.number().int().positive().default(10000),
       RPC_POOL_PROBE_INTERVAL_MS: z.coerce.number().int().positive().default(15000),
       RPC_POOL_COOLDOWN_MS: z.coerce.number().int().positive().default(60000),
       RPC_POOL_MAX_LEDGER_LAG: z.coerce.number().int().nonnegative().default(5),
