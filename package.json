@@ -8,6 +8,11 @@
       "url": "https://github.com/accesslayerorg/accesslayer-server.git"
    },
    "packageManager": "pnpm@10.6.5",
+   "pnpm": {
+      "overrides": {
+         "cross-spawn@<7.1.0": "7.1.2"
+      }
+   },
    "scripts": {
       "preinstall": "node -e \"const ua = process.env.npm_config_user_agent || ''; if (!ua.includes('pnpm')) { console.error('Use pnpm for this repository. Run: pnpm install'); process.exit(1); }\"",
       "dev": "nodemon",
