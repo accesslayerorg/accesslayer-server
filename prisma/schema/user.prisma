@@ -1,4 +1,5 @@
 model User {
+  mentions Mention[]
 	id							String  			@id @default(cuid())
 	email						String			@unique
 	emailVerified			Boolean			@default(false)

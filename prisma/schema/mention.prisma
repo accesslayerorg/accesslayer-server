@@ -1,0 +1,14 @@
+model Mention {
+  id              String   @id @default(cuid())
+  sourceType      String
+  sourceId        String
+  handle          String
+  mentionedUserId String
+  readAt          DateTime?
+  createdAt       DateTime @default(now())
+
+  mentionedUser   User     @relation(fields: [mentionedUserId], references: [id], onDelete: Cascade)
+
+  @@unique([sourceType, sourceId, mentionedUserId])
+  @@index([mentionedUserId, readAt, createdAt])
+}
