@@ -1,3 +1,4 @@
+import { giftRouter } from './gifts/gift.routes';
 import campaignsRouter from './campaigns/campaigns.routes';
 import { protocolPolRouter, keyBackstopsRouter } from './pol/pol.routes';
 import scheduledTransferRouter from './scheduled-transfers/scheduled-transfer.routes';
@@ -331,5 +332,8 @@ router.use(CREATORS_BASE, routeBodySizeLimit('creators'), embedCreatorRouter);
 router.use('/me', routeBodySizeLimit('default'), broadcastMeRouter);
 router.use('/broadcasts', routeBodySizeLimit('default'), broadcastPublicRouter);
 router.use(CREATORS_BASE, routeBodySizeLimit('creators'), broadcastCreatorRouter);
+
+// Key gift records with on-chain verification (#1225).
+router.use('/', routeBodySizeLimit('default'), giftRouter);
 
 export default router;

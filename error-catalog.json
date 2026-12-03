@@ -5812,6 +5812,89 @@
             }
          ]
       },
+      "key-dividend-contract": {
+         "versions": [
+            {
+               "version": "src-ea0fd6c487fa35e4",
+               "wasmHash": null,
+               "sourceCommit": null,
+               "errors": [
+                  {
+                     "enum": "KeyDividendError",
+                     "name": "Overflow",
+                     "code": 3,
+                     "message": null,
+                     "suggestedAction": "Reduce the amount or value so the result stays in range, then retry.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "KeyDividendError",
+                     "name": "NoDividendClaimable",
+                     "code": 19,
+                     "message": null,
+                     "suggestedAction": "Review the error and retry after correcting the request or waiting for contract state to change.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "KeyDividendError",
+                     "name": "ZeroDistributionAmount",
+                     "code": 20,
+                     "message": null,
+                     "suggestedAction": "Correct the invalid input and retry.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "KeyDividendError",
+                     "name": "NoKeyHolders",
+                     "code": 21,
+                     "message": null,
+                     "suggestedAction": "Review the error and retry after correcting the request or waiting for contract state to change.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "KeyDividendError",
+                     "name": "AlreadyClaimed",
+                     "code": 23,
+                     "message": null,
+                     "suggestedAction": "Do not repeat this operation; read the current state before retrying.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "KeyDividendError",
+                     "name": "DeadlinePassed",
+                     "code": 41,
+                     "message": null,
+                     "suggestedAction": "Review the error and retry after correcting the request or waiting for contract state to change.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "KeyDividendError",
+                     "name": "ProposalNotFound",
+                     "code": 45,
+                     "message": null,
+                     "suggestedAction": "Confirm the referenced entity exists and is set up, then retry.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "KeyDividendError",
+                     "name": "SnapshotNotFound",
+                     "code": 71,
+                     "message": null,
+                     "suggestedAction": "Confirm the referenced entity exists and is set up, then retry.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "KeyDividendError",
+                     "name": "TimelockNotElapsed",
+                     "code": 74,
+                     "message": null,
+                     "suggestedAction": "Wait for the required time window to pass, then retry.",
+                     "actionSource": "derived"
+                  }
+               ]
+            }
+         ]
+      },
       "key-health-score": {
          "versions": [
             {
