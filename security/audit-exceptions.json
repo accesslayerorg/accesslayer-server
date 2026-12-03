@@ -285,5 +285,19 @@
       "reason": "Pending upstream fix for Effect: ReDoS in Schema.TemplateLiteral compiled regex",
       "approvedBy": "security-team",
       "expires": "2027-05-31"
+   },
+   {
+      "id": "GHSA-37g9-w4hg-h9qr",
+      "package": "ws",
+      "reason": "Pending upstream fix for ws: Memory exhaustion DoS via unbounded automatic pong responses",
+      "approvedBy": "security-team",
+      "expires": "2027-05-31"
+   },
+   {
+      "id": "GHSA-hvp5-3mrg-q5hg",
+      "package": "http-proxy-middleware",
+      "reason": "Pending upstream fix for http-proxy-middleware: Unauthenticated remote gateway crash via Upgrade request outside pathFilter with ws: true",
+      "approvedBy": "security-team",
+      "expires": "2027-05-31"
    }
 ]
