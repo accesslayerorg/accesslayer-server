@@ -48,6 +48,15 @@ describe('Config Validation and Source Precedence', () => {
          expect(defaults.ENABLE_INDEXER_DEDUPE).toBe(true);
       });
 
+      it('configures the Soroban RPC timeout independently of the database', () => {
+         const env = { ...BASE_ENV, DB_QUERY_TIMEOUT_MS: '250' };
+         expect(envSchema.parse(env).SOROBAN_RPC_TIMEOUT_MS).toBe(10000);
+         expect(
+            envSchema.parse({ ...env, SOROBAN_RPC_TIMEOUT_MS: '1500' })
+               .SOROBAN_RPC_TIMEOUT_MS
+         ).toBe(1500);
+      });
+
       it('Valid explicit config is accepted', () => {
          const valid = envSchema.safeParse({
             ...BASE_ENV,
