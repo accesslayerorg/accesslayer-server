@@ -36,7 +36,7 @@
       "bundle": "bash src/scripts/bundle-code.sh",
       "knip": "knip",
       "unused-exports": "knip --exports",
-      "report:unused-exports": "mkdir -p reports && knip --exports > reports/unused-exports.txt"
+      "report:unused-exports": "mkdir -p reports && knip --exports > reports/unused-exports.txt",
       "docs:generate": "ts-node --transpile-only src/docs/generate.ts",
       "bundle": "bash src/scripts/bundle-code.sh",
       "loadtest:seed": "ts-node --transpile-only loadtest/seed.ts",
