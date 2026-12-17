@@ -15,7 +15,7 @@ Thanks for contributing to the backend for Access Layer, a Stellar-native creato
 
 For the complete walkthrough — prerequisites, environment file gotchas, database, migrations, seeding, and verification — follow the [Local Development Setup Guide](./docs/local-development-setup.md). The short version:
 
-1. Install Node.js 20+ and `pnpm`.
+1. Install the Node.js version in [`.nvmrc`](./.nvmrc) (`nvm use` / `fnm use`) and `pnpm`. Unsupported Node versions fail at `pnpm install`.
 2. Copy `.env.example` to `.env`.
 3. Install dependencies:
 
