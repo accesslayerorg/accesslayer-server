@@ -15,8 +15,8 @@
       "esModuleInterop": true,
       "skipLibCheck": true,
       "forceConsistentCasingInFileNames": true,
-      "noUnusedLocals": false, // Disable TS unused locals check
-      "noUnusedParameters": false // Disable TS unused params check
+      "noUnusedLocals": true,
+      "noUnusedParameters": true
    },
    "include": ["src/**/*"],
    "exclude": ["node_modules"]

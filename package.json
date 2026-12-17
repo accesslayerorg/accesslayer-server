@@ -28,7 +28,10 @@
       "migrate": "pnpm exec prisma migrate dev",
       "studio": "pnpm exec prisma studio",
       "validate-api": "tspec validate",
-      "bundle": "bash src/scripts/bundle-code.sh"
+      "bundle": "bash src/scripts/bundle-code.sh",
+      "knip": "knip",
+      "unused-exports": "knip --exports",
+      "report:unused-exports": "mkdir -p reports && knip --exports > reports/unused-exports.txt"
    },
    "lint-staged": {
       "*.{js,jsx,ts,tsx}": [
@@ -98,6 +101,7 @@
       "eslint": "^9.26.0",
       "husky": "^9.1.7",
       "jest": "^30.3.0",
+      "knip": "^6.56.2",
       "lint-staged": "^15.5.2",
       "nodemon": "^3.1.10",
       "pino-pretty": "^13.1.3",
