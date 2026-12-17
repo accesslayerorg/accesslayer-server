@@ -5,6 +5,7 @@ End-to-end architecture of the indexer pipeline: how on-chain Stellar events tra
 See also:
 
 - [Indexer Contributor Expectations](./CONTRIBUTOR_EXPECTATIONS.md)
+- [Adding an Indexer Event Handler](./ADDING_A_HANDLER.md) — stage architecture and handler registry guide
 - [Chain Event Processing](./EVENT_PROCESSING.md) — deduplication and idempotency detail
 - [Retry and Backoff](./RETRY_BACKOFF.md) — retry strategy and exhaustion behaviour
 - [Dead-Letter Queue Workflow](./DLQ_WORKFLOW.md) — DLQ investigation runbook
