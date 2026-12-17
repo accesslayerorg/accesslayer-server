@@ -1,4 +1,9 @@
 import { logger } from '../../utils/logger.utils';
+import {
+   getRequestContext,
+   runScheduledJob,
+   runWithRequestContext,
+} from '../../utils/als.utils';
 import { OutboxService, OUTBOX_MAX_ATTEMPTS } from './outbox.service';
 
 const BATCH_SIZE = 100;
@@ -37,19 +42,46 @@ export class OutboxPublisherWorker {
    }
 
    static async processBatch(): Promise<void> {
-      try {
-         // Fetch unpublished events in batches
-         // Use raw query approach to simulate FOR UPDATE SKIP LOCKED
-         // In production, we'd use database-level locking
-         const events = await OutboxService.getUnpublished(BATCH_SIZE);
+      await runScheduledJob('outbox-publisher', async () => {
+         try {
+            // Fetch unpublished events in batches
+            // Use raw query approach to simulate FOR UPDATE SKIP LOCKED
+            // In production, we'd use database-level locking
+            const events = await OutboxService.getUnpublished(BATCH_SIZE);
 
-         if (events.length === 0) {
-            return;
+            if (events.length === 0) {
+               return;
+            }
+
+            logger.info({ eventCount: events.length }, 'Processing outbox batch');
+
+            for (const event of events) {
+               await this.publishInContext(event);
+            }
+         } catch (error) {
+            logger.error(
+               { error: error instanceof Error ? error.message : String(error) },
+               'Outbox batch processing error'
+            );
          }
+      });
+   }
 
-         logger.info({ eventCount: events.length }, 'Processing outbox batch');
-
-         for (const event of events) {
+   /**
+    * Publish one event under the context of the request that enqueued it, so
+    * the publish logs carry the originating request id. Events with no recorded
+    * request inherit the current (batch) run id instead.
+    */
+   private static async publishInContext(event: any): Promise<void> {
+      const requestId = event.requestId ?? undefined;
+      await runWithRequestContext(
+         {
+            path: 'outbox',
+            method: 'JOB',
+            requestId,
+            traceId: requestId ?? getRequestContext()?.runId,
+         },
+         async () => {
             try {
                // Publish to the internal event bus
                await this.publishEvent(event);
@@ -66,6 +98,7 @@ export class OutboxPublisherWorker {
                   'Outbox event publish failed'
                );
 
+               // Increment attempts
                await OutboxService.incrementAttempts(event.id);
 
                // This failure was attempt number (attempts + 1). Dead-letter it
@@ -76,12 +109,7 @@ export class OutboxPublisherWorker {
                }
             }
          }
-      } catch (error) {
-         logger.error(
-            { error: error instanceof Error ? error.message : String(error) },
-            'Outbox batch processing error'
-         );
-      }
+      );
    }
 
    private static async publishEvent(event: any): Promise<void> {

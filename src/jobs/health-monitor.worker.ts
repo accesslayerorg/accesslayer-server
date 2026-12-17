@@ -6,6 +6,7 @@
 
 import { envConfig } from '../config';
 import { logger } from '../utils/logger.utils';
+import { runScheduledJob } from '../utils/als.utils';
 import { prisma } from '../utils/prisma.utils';
 import {
    computeVaultHealth,
@@ -100,7 +101,7 @@ export function startHealthMonitorWorker(): void {
 
    const run = async () => {
       try {
-         await runHealthMonitorPass();
+         await runScheduledJob('health-monitor', () => runHealthMonitorPass());
       } catch (error) {
          logger.error(
             { err: error },
