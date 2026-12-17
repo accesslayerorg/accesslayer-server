@@ -27,8 +27,11 @@ export const logger = pino({
    timestamp: pino.stdTimeFunctions.isoTime,
    base: { pid: process.pid, hostname: os.hostname() },
    mixin() {
-      const traceId = requestContextStorage.getStore()?.traceId;
-      return traceId ? { traceId } : {};
+      const { traceId, runId } = requestContextStorage.getStore() ?? {};
+      const correlationId = traceId ?? runId;
+      return correlationId
+         ? { traceId: correlationId, ...(runId ? { runId } : {}) }
+         : {};
    },
    hooks: createPinoScrubHooks(scrubRules),
    transport: isDevelopment

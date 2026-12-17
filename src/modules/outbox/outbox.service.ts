@@ -1,10 +1,12 @@
 import { Prisma } from '@prisma/client';
 import { prisma } from '../../utils/prisma.utils';
+import { getRequestContext } from '../../utils/als.utils';
 
 export interface OutboxEvent {
    id: string;
    type: string;
    payload: unknown;
+   requestId: string | null;
    createdAt: Date;
    publishedAt: Date | null;
    attempts: number;
@@ -45,6 +47,9 @@ export class OutboxService {
     * Enqueue an event into the outbox within a Prisma transaction.
     * The event will be published by the OutboxPublisherWorker.
     *
+    * The originating request id is captured from the active logging context so
+    * the publisher can restore it and emit correlated logs downstream.
+    *
     * @param tx - Prisma transaction instance
     * @param type - Event type string
     * @param payload - Event payload object
@@ -58,12 +63,14 @@ export class OutboxService {
       priority: OutboxPriority = priorityForOutboxType(type)
    ): Promise<string> {
       const id = crypto.randomUUID();
+      const requestId = getRequestContext()?.requestId ?? null;
       await tx.outboxEvent.create({
          data: {
             id,
             type,
             payload: JSON.stringify(payload),
             priority,
+            requestId,
          },
       });
       return id;

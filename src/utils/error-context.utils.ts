@@ -1,4 +1,5 @@
 import { ErrorCode, ErrorCodeType } from '../constants/error.constants';
+import { getRequestContext } from './als.utils';
 
 /**
  * Structured, log-safe context extracted from a caught exception.
@@ -13,6 +14,7 @@ export interface ErrorContext {
    message: string;
    code: ErrorCodeType;
    requestId?: string;
+   runId?: string;
    stack?: string;
    timestamp: string;
 }
@@ -87,8 +89,17 @@ export function buildErrorContext(
       timestamp: new Date().toISOString(),
    };
 
-   if (requestId) {
-      context.requestId = requestId;
+   // Fall back to the active request/job context so errors reported from a
+   // worker or service carry the same correlation id as their surrounding logs.
+   const active = getRequestContext();
+   const correlationRequestId = requestId ?? active?.requestId;
+
+   if (correlationRequestId) {
+      context.requestId = correlationRequestId;
+   }
+
+   if (active?.runId) {
+      context.runId = active.runId;
    }
 
    if (includeStack && errLike.stack) {
