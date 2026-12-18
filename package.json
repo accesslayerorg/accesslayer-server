@@ -21,6 +21,8 @@
       "test": "jest",
       "format": "prettier --write .",
       "format:check": "prettier --check .",
+      "check:dependencies": "node scripts/check-dependencies.mjs",
+      "smoke:api": "node scripts/smoke-api.mjs",
       "lint": "eslint . --ext .js,.ts,.jsx,.tsx",
       "lint:fix": "eslint . --ext .js,.ts,.jsx,.tsx --fix",
       "check": "pnpm lint && pnpm build",

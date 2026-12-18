@@ -135,3 +135,16 @@ Good first issues in this repo should:
 ## Questions
 
 If repo boundaries are unclear, confirm whether the work belongs in the client, server, or contracts repository before starting implementation.
+
+## Import cycles and module boundaries
+
+Run `pnpm check:dependencies` locally. CI runs the same check.
+The checker uses TypeScript's module resolution to inspect imports and
+re-exports in production source files under `src`. Cross-module imports
+of route and controller files are disallowed. Compose HTTP routes in
+`src/modules/index.ts` or call the owning module's service API.
+
+Run `pnpm check:dependencies --report` to inspect the current cyclic
+edges and boundary violations. The tracked exceptions in
+`scripts/dependency-baseline.json` identify the owning component and
+the cleanup needed. Remove an exception when its edge is fixed.
