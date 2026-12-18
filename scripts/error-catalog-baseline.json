@@ -101,6 +101,7 @@
       "key-dividend-contract::KeyDividendError::ProposalNotFound",
       "key-dividend-contract::KeyDividendError::SnapshotNotFound",
       "key-dividend-contract::KeyDividendError::TimelockNotElapsed",
+      "key-dividend-contract::KeyDividendError::UnsupportedToken",
       "key-dividend-contract::KeyDividendError::ZeroDistributionAmount",
       "key-health-score::HealthScoreError::AlreadyInitialized",
       "key-health-score::HealthScoreError::ArithmeticOverflow",
