@@ -19,6 +19,10 @@ jobs:
               node-version: 20
               cache: pnpm
          - run: pnpm install --frozen-lockfile
+         # The build type-checks against the generated Prisma client, so it
+         # has to exist first (same step the Server CI jobs run).
+         - name: Generate Prisma client
+           run: pnpm exec prisma generate
          - name: Start app
            run: |
               cp .env.example .env
