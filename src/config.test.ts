@@ -46,6 +46,15 @@ describe('Config Validation and Source Precedence', () => {
          );
          expect(defaults.API_VERSION).toBe('1.0.0');
          expect(defaults.ENABLE_INDEXER_DEDUPE).toBe(true);
+         expect(defaults.INDEXER_LEDGER_GAP_THRESHOLD_LEDGERS).toBe(50);
+      });
+
+      it('accepts an explicit ledger gap threshold', () => {
+         const parsed = envSchema.parse({
+            ...BASE_ENV,
+            INDEXER_LEDGER_GAP_THRESHOLD_LEDGERS: '25',
+         });
+         expect(parsed.INDEXER_LEDGER_GAP_THRESHOLD_LEDGERS).toBe(25);
       });
 
       it('Valid explicit config is accepted', () => {
