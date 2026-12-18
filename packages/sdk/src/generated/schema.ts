@@ -3,54 +3,6 @@
  * Do not make direct changes to the file.
  */
 
-// src/types/api-client.ts
-import type { components, paths } from "./api.generated";
-
-export type ApiPaths = paths;
-export type ApiSchemas = components["schemas"];
-
-export type ErrorResponse = ApiSchemas["ErrorResponse"];
-export type NonceInfo = ApiSchemas["NonceInfo"];
-export type ConsumeNonceResult = ApiSchemas["ConsumeNonceResult"];
-export type StellarChallengeRequest = ApiSchemas["StellarChallengeRequest"];
-export type StellarChallengeResult = ApiSchemas["StellarChallengeResult"];
-export type RegisterResult = ApiSchemas["RegisterResult"];
-export type SearchKeyResult = ApiSchemas["SearchKeyResult"];
-export type SearchCreatorResult = ApiSchemas["SearchCreatorResult"];
-export type SearchTransactionResult = ApiSchemas["SearchTransactionResult"];
-export type GroupedSearchResponse = ApiSchemas["GroupedSearchResponse"];
-export type KeySearchPage = ApiSchemas["KeySearchPage"];
-export type CreatorSearchPage = ApiSchemas["CreatorSearchPage"];
-export type CreatorListItem = ApiSchemas["CreatorListItem"];
-export type CreatorListResponse = ApiSchemas["CreatorListResponse"];
-
-export interface ApiSuccessEnvelope<T> {
-  success: true;
-  data: T;
-  message?: string;
-}
-
-export type AuthChallengeBody =
-  paths["/auth/challenge"]["post"]["requestBody"]["content"]["application/json"];
-export type AuthChallengeResponse =
-  paths["/auth/challenge"]["post"]["responses"]["200"]["content"]["application/json"];
-
-export type AuthRegisterBody =
-  paths["/auth/register"]["post"]["requestBody"]["content"]["application/json"];
-export type AuthRegisterResponse =
-  paths["/auth/register"]["post"]["responses"]["201"]["content"]["application/json"];
-
-export type NonceQuery = paths["/nonce"]["get"]["parameters"]["query"];
-export type NonceConsumeBody =
-  paths["/nonce/consume"]["post"]["requestBody"]["content"]["application/json"];
-
-export type CreatorsListQuery = Omit<
-  NonNullable<paths["/creators"]["get"]["parameters"]["query"]>,
-  "verified"
-> & {
-  verified?: boolean | "true" | "false" | null;
-};
-
 export interface paths {
     "/auth/challenge": {
         parameters: {
