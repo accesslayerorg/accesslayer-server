@@ -29,20 +29,24 @@ import { observabilitySchema } from './config/observability.schema';
 // Helpers
 // ---------------------------------------------------------------------------
 
-/** Parse .env.example and return all non-comment, non-blank variable names. */
+/**
+ * Parse .env.example and return all variable names — both uncommented ones
+ * and commented-out optional ones (lines like `# VAR=value`).
+ */
 function readEnvExampleKeys(): string[] {
    const examplePath = path.resolve(__dirname, '..', '.env.example');
    const contents = fs.readFileSync(examplePath, 'utf-8');
    const keys: string[] = [];
    for (const line of contents.split('\n')) {
       const trimmed = line.trim();
-      if (!trimmed || trimmed.startsWith('#')) continue;
-      const eq = trimmed.indexOf('=');
+      if (!trimmed) continue;
+      // Strip leading `#` and optional whitespace to surface commented-out vars
+      const withoutComment = trimmed.replace(/^#+\s*/, '');
+      const eq = withoutComment.indexOf('=');
       if (eq === -1) continue;
-      // Strip inline comments on commented-out optional lines like
-      // `# SOME_VAR=value # description`
-      const rawKey = trimmed.slice(0, eq).replace(/^#\s*/, '').trim();
-      if (rawKey) keys.push(rawKey);
+      const rawKey = withoutComment.slice(0, eq).trim();
+      // Accept only ALL_CAPS_WITH_UNDERSCORES identifiers
+      if (/^[A-Z][A-Z0-9_]+$/.test(rawKey)) keys.push(rawKey);
    }
    return [...new Set(keys)];
 }
@@ -85,25 +89,51 @@ const BASE_ENV = {
 // ---------------------------------------------------------------------------
 
 describe('.env.example sync', () => {
-   it('every variable in .env.example is present in envSchema', () => {
+   /**
+    * Keys that are intentionally present in .env.example but absent from the
+    * composed envSchema (infrastructure-only or script-only variables that the
+    * application never reads at runtime).
+    */
+   const ENV_EXAMPLE_ONLY = new Set([
+      'BACKFILL_EVENT_SOURCE_URL', // scripts/backfill.ts only — not read by the app
+   ]);
+
+   /**
+    * Keys that are intentionally present in the schemas but omitted from
+    * .env.example because they are purely internal tunables with safe defaults
+    * that operators are unlikely to need.  Add a key here only with a comment
+    * explaining why it is excluded; prefer adding it to .env.example instead.
+    */
+   const SCHEMA_ONLY: Set<string> = new Set([]);
+
+   it('every uncommented variable in .env.example is present in envSchema', () => {
       const exampleKeys = readEnvExampleKeys();
       const composedKeys = new Set(schemaKeys(envSchema as Parameters<typeof schemaKeys>[0]));
 
-      // Variables that are intentionally in .env.example but not in the
-      // schema (e.g. commented-out examples, infrastructure-only vars).
-      const knownExclusions = new Set([
-         'BACKFILL_EVENT_SOURCE_URL', // scripts/backfill.ts only, not read by the app schema
-         'DOCS_ENABLED',              // in authSchema — passthrough keeps it; excluded from shape check
-      ]);
-
       const missing = exampleKeys.filter(
-         k => !composedKeys.has(k) && !knownExclusions.has(k)
+         k => !composedKeys.has(k) && !ENV_EXAMPLE_ONLY.has(k)
       );
 
       if (missing.length > 0) {
          throw new Error(
             `.env.example contains variables not found in envSchema:\n  ${missing.join('\n  ')}\n` +
             'Add them to the appropriate domain sub-schema under src/config/.'
+         );
+      }
+   });
+
+   it('every envSchema variable is present in .env.example', () => {
+      const exampleKeys = new Set(readEnvExampleKeys());
+      const composedKeys = schemaKeys(envSchema as Parameters<typeof schemaKeys>[0]);
+
+      const missing = composedKeys.filter(
+         k => !exampleKeys.has(k) && !SCHEMA_ONLY.has(k)
+      );
+
+      if (missing.length > 0) {
+         throw new Error(
+            `envSchema contains variables not found in .env.example:\n  ${missing.join('\n  ')}\n` +
+            'Add them (with a default or as a comment) to .env.example, or add to SCHEMA_ONLY with a reason.'
          );
       }
    });
