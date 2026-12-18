@@ -207,3 +207,29 @@ export async function getLatestLedger(
 ): Promise<{ sequence?: number }> {
    return callRpc<{ sequence?: number }>('getLatestLedger', {}, postJson);
 }
+
+export interface LedgerEntryResult {
+   /** Base64 `LedgerKey` the entry was requested with. */
+   key: string;
+   /** Base64 `LedgerEntryData` holding the entry's current value. */
+   xdr: string;
+   lastModifiedLedgerSeq?: number;
+   liveUntilLedgerSeq?: number;
+}
+
+export interface GetLedgerEntriesResult {
+   entries?: LedgerEntryResult[] | null;
+   latestLedger?: number;
+}
+
+/**
+ * Reads ledger entries by base64 `LedgerKey`. Goes through the RPC pool when
+ * more than one endpoint is configured, and through the Soroban circuit
+ * breaker otherwise, like every other call in this client.
+ */
+export async function getLedgerEntries(
+   keys: string[],
+   postJson: SorobanPostJson = defaultPostJson
+): Promise<GetLedgerEntriesResult> {
+   return callRpc<GetLedgerEntriesResult>('getLedgerEntries', { keys }, postJson);
+}

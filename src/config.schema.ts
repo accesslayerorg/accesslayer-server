@@ -305,6 +305,11 @@ export const envSchema = z
       // Dynamic fee contract (#1055)
       DYNAMIC_FEE_CONTRACT_ID: optionalNonEmptyString,
 
+      // Shared creator-keys contract (#1468). Key metadata, auction and
+      // staking reads use it when a key has no registered contract of its
+      // own. When neither is set, those reads use database state.
+      CREATOR_KEYS_CONTRACT_ID: optionalNonEmptyString,
+
       // Nonce registry contract (#1039): deployed contract id holding the
       // on-chain single-use nonce registry, and short TTL for cached nonces.
       NONCE_REGISTRY_CONTRACT_ID: optionalNonEmptyString,
