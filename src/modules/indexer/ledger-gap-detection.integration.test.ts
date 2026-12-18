@@ -8,6 +8,12 @@ import {
 } from './ledger-gap-detection.service';
 import { upsertPriceSnapshot } from './price-snapshot.service';
 
+// The network head is stubbed so these tests do not depend on a live RPC
+// endpoint; reading the real head is covered by the unit tests (#1466).
+const MOCK_NETWORK_HEAD = 12_400;
+const detectGap = () =>
+   detectLedgerGap({ fetchNetworkHead: async () => MOCK_NETWORK_HEAD });
+
 describe('#420 ledger gap detection and replay', () => {
    beforeAll(async () => {
       // Seed a baseline ledger
@@ -21,14 +27,14 @@ describe('#420 ledger gap detection and replay', () => {
 
    it('detects no gap when ledger is up to date', async () => {
       await updateIndexedLedger(12_390, '12390-000');
-      const gap = await detectLedgerGap();
+      const gap = await detectGap();
       expect(gap.detected).toBe(false);
       expect(gap.gapSize).toBeLessThanOrEqual(10);
    });
 
    it('detects gap when ledger is behind', async () => {
       await updateIndexedLedger(100, '100-000');
-      const gap = await detectLedgerGap();
+      const gap = await detectGap();
       expect(gap.detected).toBe(true);
       expect(gap.gapSize).toBeGreaterThan(10);
       expect(gap.gapRange).not.toBeNull();
@@ -37,7 +43,7 @@ describe('#420 ledger gap detection and replay', () => {
 
    it('gap detection runs on startup and logs warning', async () => {
       await updateIndexedLedger(50, '50-000');
-      const gap = await detectLedgerGap();
+      const gap = await detectGap();
       // Just verify structure, logging is tested via manual inspection
       expect(gap).toHaveProperty('detected');
       expect(gap).toHaveProperty('gapSize');

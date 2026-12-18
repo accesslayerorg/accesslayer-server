@@ -4,6 +4,11 @@
 // Uses jest mocks — no database required.
 
 import { detectLedgerGap } from './ledger-gap-detection.service';
+import { getLatestLedger } from '../../clients/soroban.client';
+import {
+   getLedgerGapMetrics,
+   resetLedgerGapMetrics,
+} from '../../utils/ledger-gap-metrics.utils';
 import { prisma } from '../../utils/prisma.utils';
 import { logger } from '../../utils/logger.utils';
 
@@ -26,8 +31,12 @@ jest.mock('../../utils/logger.utils', () => ({
    },
 }));
 
-// The service hard-codes the mock network head at 12_400.
-// We test against that value.
+jest.mock('../../clients/soroban.client', () => ({
+   getLatestLedger: jest.fn(),
+}));
+
+// The network head now comes from the Soroban RPC client (#1466), which is
+// mocked below so these tests stay hermetic.
 const MOCK_NETWORK_HEAD = 12_400;
 
 const mockPrisma = prisma as unknown as {
@@ -38,6 +47,8 @@ const mockLogger = logger as unknown as {
    warn: jest.Mock;
    error: jest.Mock;
 };
+
+const mockGetLatestLedger = getLatestLedger as unknown as jest.Mock;
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
@@ -55,6 +66,8 @@ function makeLedgerRecord(ledger: number) {
 describe('#602 indexer lag warning log', () => {
    beforeEach(() => {
       jest.clearAllMocks();
+      resetLedgerGapMetrics();
+      mockGetLatestLedger.mockResolvedValue({ sequence: MOCK_NETWORK_HEAD });
    });
 
    // ── Warning emitted when gap > 50 ─────────────────────────────────────────
@@ -207,5 +220,33 @@ describe('#602 indexer lag warning log', () => {
       await detectLedgerGap();
 
       expect(mockLogger.warn).toHaveBeenCalledTimes(3);
+   });
+
+   // ── Head is read from the RPC client (#1466) ──────────────────────────────
+
+   it('reads the head from the Soroban RPC client instead of a constant', async () => {
+      mockGetLatestLedger.mockResolvedValue({ sequence: 15_000 });
+      mockPrisma.indexedLedger.findFirst.mockResolvedValue(
+         makeLedgerRecord(100)
+      );
+
+      const result = await detectLedgerGap();
+
+      expect(mockGetLatestLedger).toHaveBeenCalled();
+      expect(result.currentNetworkHead).toBe(15_000);
+      expect(result.gapSize).toBe(14_900);
+   });
+
+   it('records the outcome in the gap metrics', async () => {
+      mockPrisma.indexedLedger.findFirst.mockResolvedValue(
+         makeLedgerRecord(100)
+      );
+
+      await detectLedgerGap();
+
+      const metrics = getLedgerGapMetrics();
+      expect(metrics.ledger_gap_checks_total.gap).toBe(1);
+      expect(metrics.ledger_gap_ledgers).toBe(MOCK_NETWORK_HEAD - 100);
+      expect(metrics.last_check?.status).toBe('gap');
    });
 });

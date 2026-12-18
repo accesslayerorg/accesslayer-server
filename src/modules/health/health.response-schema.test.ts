@@ -45,6 +45,10 @@ import {
    simpleHealthCheck,
 } from './health.controllers';
 import { indexerHeartbeat } from '../../utils/heartbeat.service';
+import {
+   recordLedgerGapCheck,
+   resetLedgerGapMetrics,
+} from '../../utils/ledger-gap-metrics.utils';
 import { prisma } from '../../utils/prisma.utils';
 
 const queryRawMock = prisma.$queryRaw as unknown as jest.Mock;
@@ -560,6 +564,38 @@ describe('GET /health/indexer — indexer heartbeat response schema', () => {
       const res = mockResponse();
       indexerHeartbeatCheck(mockRequest(), res);
       expect(res.body.data.service).toBe('indexer');
+   });
+
+   it('has data.ledgerGap as null before gap detection has run', () => {
+      resetLedgerGapMetrics();
+      const res = mockResponse();
+      indexerHeartbeatCheck(mockRequest(), res);
+      expect(res.body.data.ledgerGap).toBeNull();
+   });
+
+   it('reports the last ledger gap check on data.ledgerGap', () => {
+      resetLedgerGapMetrics();
+      recordLedgerGapCheck({
+         status: 'gap',
+         lastProcessed: 1_000,
+         currentNetworkHead: 1_300,
+         gapSize: 300,
+         threshold: 50,
+      });
+
+      const res = mockResponse();
+      indexerHeartbeatCheck(mockRequest(), res);
+
+      expect(res.body.data.ledgerGap).toMatchObject({
+         status: 'gap',
+         lastProcessed: 1_000,
+         currentNetworkHead: 1_300,
+         gapSize: 300,
+         threshold: 50,
+      });
+      expect(typeof res.body.data.ledgerGap.checkedAt).toBe('string');
+
+      resetLedgerGapMetrics();
    });
 
    it('data.status is only "healthy", "degraded", or "unknown"', () => {

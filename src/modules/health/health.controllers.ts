@@ -2,6 +2,7 @@ import { Request, Response } from 'express';
 import { prisma } from '../../utils/prisma.utils';
 import { envConfig } from '../../config';
 import { indexerHeartbeat } from '../../utils/heartbeat.service';
+import { getLedgerGapMetrics } from '../../utils/ledger-gap-metrics.utils';
 import { checkIndexerCursorStalenessFromStore } from '../../utils/indexer-cursor-staleness.utils';
 import {
    sendSuccess,
@@ -297,7 +298,11 @@ export const simpleHealthCheck = async (
 export const indexerHeartbeatCheck = (_: Request, res: Response): void => {
    const state = indexerHeartbeat.getStatus();
    const statusCode = state.status === 'degraded' ? 503 : 200;
-   sendSuccess(res, state, statusCode);
+   sendSuccess(
+      res,
+      { ...state, ledgerGap: getLedgerGapMetrics().last_check },
+      statusCode
+   );
 };
 
 /**

@@ -197,6 +197,20 @@ export const envSchema = z
          .positive()
          .default(300000),
 
+      // Ledger gap detection (#1466): how far (in ledgers) the indexer may fall
+      // behind the network head before it is reported as lagging, and the
+      // timeout applied to the Soroban `getLatestLedger` head read.
+      INDEXER_LEDGER_GAP_THRESHOLD_LEDGERS: z.coerce
+         .number()
+         .int()
+         .positive()
+         .default(50),
+      INDEXER_LEDGER_GAP_RPC_TIMEOUT_MS: z.coerce
+         .number()
+         .int()
+         .positive()
+         .default(5000),
+
       // Indexer feature flags
       ENABLE_INDEXER_DEDUPE: booleanCoerce.default(true),
       ENABLE_INDEXER_DLQ: booleanCoerce.default(true),

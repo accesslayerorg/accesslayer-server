@@ -6,6 +6,7 @@ import { getOrderKeeperMetrics } from '../../utils/order-keeper-metrics.utils';
 import { getRetentionMetrics } from '../../utils/retention-metrics.utils';
 import { getPushMetrics } from '../../utils/push-metrics.utils';
 import { toPrometheusMetrics as rpcPoolPrometheus } from '../../utils/rpc-pool-metrics.utils';
+import { toPrometheusMetrics as ledgerGapPrometheus } from '../../utils/ledger-gap-metrics.utils';
 
 export const queueMetrics = (_: Request, res: Response): void => {
    const queues = getQueueDepths();
@@ -74,4 +75,10 @@ export const rpcPoolMetrics = (_: Request, res: Response): void => {
    res.status(200)
       .type('text/plain; version=0.0.4; charset=utf-8')
       .send(rpcPoolPrometheus());
+};
+
+export const ledgerGapMetrics = (_: Request, res: Response): void => {
+   res.status(200)
+      .type('text/plain; version=0.0.4; charset=utf-8')
+      .send(ledgerGapPrometheus());
 };
