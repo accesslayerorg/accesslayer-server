@@ -5,6 +5,10 @@ import {
    REDIS_KEYS,
    KEY_STAKING_CACHE_TTL_SECONDS,
 } from '../../constants/notifications.constants';
+import {
+   readStakingStateFromContract,
+   resolveCreatorKeyChainRef,
+} from './creator-keys-contract';
 
 export class KeyNotFoundError extends Error {
    constructor(keyId: string) {
@@ -37,19 +41,26 @@ export async function getKeyStaking(keyId: string): Promise<KeyStakingPool> {
 
    const creator = await prisma.creatorProfile.findUnique({
       where: { id: keyId },
-      select: { id: true },
+      select: {
+         id: true,
+         user: { select: { stellarWallet: { select: { address: true } } } },
+      },
    });
 
    if (!creator) {
       throw new KeyNotFoundError(keyId);
    }
 
-   const onChainStaking = await readStakingFromChain(keyId);
+   const onChainStaking = await readStakingFromChain(
+      keyId,
+      creator.user?.stellarWallet?.address
+   );
 
    const stakingPool: KeyStakingPool = {
       stakingPoolBalance: onChainStaking?.stakingPoolBalance ?? '0',
       totalStaked: onChainStaking?.totalStaked ?? '0',
-      recentFeeInflow: onChainStaking?.recentFeeInflow ?? '0',
+      // Fee inflow needs a contract event scan (getEvents), not storage.
+      recentFeeInflow: '0',
       stakerCount: onChainStaking?.stakerCount ?? 0,
    };
 
@@ -58,35 +69,37 @@ export async function getKeyStaking(keyId: string): Promise<KeyStakingPool> {
 }
 
 /**
- * Reads staking pool state from on-chain persistent contract storage via Soroban RPC.
+ * Reads staking pool state from the creator-keys contract's persistent
+ * storage via `getLedgerEntries`:
+ * - stakingPoolBalance: `StakingRewardsState.pool`
+ * - totalStaked: `StakingRewardsState.total_staked` plus `TotalStaked`, the
+ *   same sum the contract's `get_total_staked` returns
+ * - stakerCount: holders in `HolderRegistry` with a `StakedBalance` above
+ *   zero (the contract does not store a count)
  *
- * In a full implementation this would:
- * 1. Build XDR ledger entry keys for:
- *    - staking_pool_balance (ScpVal::U128)
- *    - total_staked (ScpVal::U64)
- *    - staker_count (ScpVal::U32)
- * 2. Call getLedgerEntries() via Soroban RPC
- * 3. Decode XDR responses
- * 4. For recentFeeInflow, sum fee events from the past 30 days
- *    by querying contract events via Soroban event archive
+ * Returns null when the contract is not configured or RPC fails, so the
+ * caller falls back to zeroed state.
  */
 async function readStakingFromChain(
-   keyId: string
-): Promise<Omit<KeyStakingPool, 'recentFeeInflow'> & { recentFeeInflow: string } | null> {
+   keyId: string,
+   creatorWallet: string | null | undefined
+): Promise<Pick<
+   KeyStakingPool,
+   'stakingPoolBalance' | 'totalStaked'
+> & { stakerCount: number | null } | null> {
    try {
+      const ref = await resolveCreatorKeyChainRef(keyId, creatorWallet);
+      if (!ref) return null;
+
       logger.debug({ keyId }, 'Reading staking pool state from on-chain storage');
+      const state = await readStakingStateFromContract(ref);
+      if (!state) return null;
 
-      // TODO: Implement Soroban RPC call to read staking pool state
-      // This would query the staking_positions contract's persistent storage for:
-      // - pool_balance (ScpVal::U128)
-      // - total_staked (ScpVal::U64)
-      // - staker_count (ScpVal::U32)
-      //
-      // For recentFeeInflow, sum fee collection events from the past 30 days
-      // by scanning contract events since current_ledger - ~518400 ledgers
-      // (30 days * 17280 ledgers/day)
-
-      return null;
+      return {
+         stakingPoolBalance: state.poolBalance.toString(),
+         totalStaked: String(state.totalStaked),
+         stakerCount: state.stakerCount,
+      };
    } catch (error) {
       logger.warn(
          { error, keyId },

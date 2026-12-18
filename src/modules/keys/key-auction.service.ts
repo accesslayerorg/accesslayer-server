@@ -5,6 +5,10 @@ import {
    REDIS_KEYS,
    KEY_AUCTION_CACHE_TTL_SECONDS,
 } from '../../constants/notifications.constants';
+import {
+   readAuctionConfigFromContract,
+   resolveCreatorKeyChainRef,
+} from './creator-keys-contract';
 
 export class KeyNotFoundError extends Error {
    constructor(keyId: string) {
@@ -41,14 +45,20 @@ export async function getKeyAuction(keyId: string): Promise<KeyAuction> {
 
    const creator = await prisma.creatorProfile.findUnique({
       where: { id: keyId },
-      select: { id: true },
+      select: {
+         id: true,
+         user: { select: { stellarWallet: { select: { address: true } } } },
+      },
    });
 
    if (!creator) {
       throw new KeyNotFoundError(keyId);
    }
 
-   const auction = await readAuctionFromChain(keyId);
+   const auction = await readAuctionFromChain(
+      keyId,
+      creator.user?.stellarWallet?.address
+   );
 
    if (auction) {
       await cacheSetJson(cacheKey, auction, KEY_AUCTION_CACHE_TTL_SECONDS);
@@ -67,27 +77,37 @@ export async function getKeyAuction(keyId: string): Promise<KeyAuction> {
 }
 
 /**
- * Reads auction configuration from on-chain persistent contract storage
- * via Soroban RPC.
- *
- * In a full implementation this would:
- * 1. Build XDR ledger entry keys for the auction configuration
- * 2. Call getLedgerEntries() via Soroban RPC
- * 3. Decode the XDR response to extract price, supply, and sold
+ * Reads the key's `AuctionConfig` from the creator-keys contract's persistent
+ * storage via `getLedgerEntries`. A key with no auction entry on-chain is
+ * reported as `not_configured`. Returns null when the contract is not
+ * configured or RPC fails, so the caller falls back to the default state.
  */
 async function readAuctionFromChain(
-   keyId: string
+   keyId: string,
+   creatorWallet: string | null | undefined
 ): Promise<KeyAuction | null> {
    try {
+      const ref = await resolveCreatorKeyChainRef(keyId, creatorWallet);
+      if (!ref) return null;
+
       logger.debug({ keyId }, 'Reading auction state from on-chain storage');
+      const config = await readAuctionConfigFromContract(ref);
+      if (config === undefined) return null;
+      if (config === null) {
+         return {
+            auctionPrice: '0',
+            auctionSupply: 0,
+            auctionSold: 0,
+            auctionStatus: 'not_configured',
+         };
+      }
 
-      // TODO: Implement Soroban RPC call to read auction configuration
-      // This would query the key trading contract's persistent storage for:
-      // - auction_price (ScpVal::U64)
-      // - auction_supply (ScpVal::U32)
-      // - auction_sold (ScpVal::U32)
-
-      return null;
+      return {
+         auctionPrice: config.auctionPrice.toString(),
+         auctionSupply: config.auctionSupply,
+         auctionSold: config.auctionSold,
+         auctionStatus: toAuctionStatus(config.auctionSupply, config.auctionSold),
+      };
    } catch (error) {
       logger.warn(
          { error, keyId },
@@ -95,6 +115,11 @@ async function readAuctionFromChain(
       );
       return null;
    }
+}
+
+function toAuctionStatus(supply: number, sold: number): AuctionStatus {
+   if (supply <= 0) return 'not_configured';
+   return sold >= supply ? 'completed' : 'active';
 }
 
 /**
