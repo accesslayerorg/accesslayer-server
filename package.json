@@ -11,6 +11,9 @@
    "pnpm": {
       "overrides": {
          "cross-spawn@<7.1.0": "7.1.2"
+      },
+      "patchedDependencies": {
+         "@whatwg-node/fetch@0.10.13": "patches/@whatwg-node__fetch@0.10.13.patch"
       }
    },
    "scripts": {
@@ -34,7 +37,7 @@
       "studio": "pnpm exec prisma studio",
       "validate-api": "tspec validate",
       "docs:generate": "ts-node --transpile-only src/docs/generate.ts",
-      "bundle": "bash src/scripts/bundle-code.sh",
+      "docs:data-model": "node scripts/generate-data-model.cjs",
       "loadtest:seed": "ts-node --transpile-only loadtest/seed.ts",
       "loadtest:smoke": "k6 run --summary-export=loadtest-summary.json loadtest/smoke.js",
       "loadtest:soak": "k6 run --summary-export=loadtest-summary.json loadtest/soak.js"
