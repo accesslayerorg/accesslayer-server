@@ -1,3 +1,4 @@
+import { randomUUID } from 'crypto';
 import request from 'supertest';
 import { createServer } from '../../utils/server.utils';
 import { prisma } from '../../utils/prisma.utils';
@@ -23,7 +24,7 @@ function lpEvent(
       amountXlm: '100',
       allocatedAt: new Date().toISOString(),
       ledger: 1000,
-      txHash: `tx-${Math.random().toString(36).slice(2)}`,
+      txHash: `tx-${randomUUID()}`,
       eventIndex: 0,
       ...overrides,
    } as IndexerChainEvent;
