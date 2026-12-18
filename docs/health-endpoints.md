@@ -303,20 +303,22 @@ Reports the liveness state of the indexer background worker. The indexer calls `
       "service": "indexer",
       "status": "healthy",
       "lastSuccessfulRun": "2026-04-28T15:59:00.000Z",
-      "staleSinceMs": null
+      "staleSinceMs": null,
+      "ledgerGap": null
    }
 }
 ```
 
 ### Fields
 
-| Field                    | Type           | Description                                                                  |
-| ------------------------ | -------------- | ---------------------------------------------------------------------------- |
-| `success`                | boolean        | Always `true`.                                                               |
-| `data.service`           | string         | Always `"indexer"`.                                                          |
-| `data.status`            | string         | Current worker state. See status table below.                                |
-| `data.lastSuccessfulRun` | string \| null | ISO-8601 timestamp of the most recent heartbeat, or `null` if none recorded. |
-| `data.staleSinceMs`      | number \| null | Milliseconds since the heartbeat became stale, or `null` when not stale.     |
+| Field                    | Type           | Description                                                                                                                                                             |
+| ------------------------ | -------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `success`                | boolean        | Always `true`.                                                                                                                                                          |
+| `data.service`           | string         | Always `"indexer"`.                                                                                                                                                     |
+| `data.status`            | string         | Current worker state. See status table below.                                                                                                                           |
+| `data.lastSuccessfulRun` | string \| null | ISO-8601 timestamp of the most recent heartbeat, or `null` if none recorded.                                                                                            |
+| `data.staleSinceMs`      | number \| null | Milliseconds since the heartbeat became stale, or `null` when not stale.                                                                                                |
+| `data.ledgerGap`         | object \| null | Last result from `detectLedgerGap()`, or `null` if it has not run. Includes `status` (`ok`, `gap`, or `unknown`), `gapSize`, `lastProcessed`, and `currentNetworkHead`. |
 
 #### Worker status values
 

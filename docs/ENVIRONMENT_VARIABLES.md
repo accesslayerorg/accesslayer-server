@@ -143,11 +143,12 @@ Complete reference for all server configuration environment variables.
 
 ### Tuning
 
-| Variable                               | Type         | Required | Default  | Description                                                   |
-| -------------------------------------- | ------------ | -------- | -------- | ------------------------------------------------------------- |
-| `INDEXER_JITTER_FACTOR`                | number (0-1) | No       | `0.1`    | Random jitter factor for retry backoff (0.0 to 1.0)           |
-| `INDEXER_CURSOR_STALE_AGE_WARNING_MS`  | number       | No       | `300000` | Milliseconds before cursor is considered stale (5 minutes)    |
-| `INDEXER_HEARTBEAT_STALE_THRESHOLD_MS` | number       | No       | `300000` | Milliseconds before heartbeat is considered stale (5 minutes) |
+| Variable                               | Type         | Required | Default  | Description                                                      |
+| -------------------------------------- | ------------ | -------- | -------- | ---------------------------------------------------------------- |
+| `INDEXER_JITTER_FACTOR`                | number (0-1) | No       | `0.1`    | Random jitter factor for retry backoff (0.0 to 1.0)              |
+| `INDEXER_CURSOR_STALE_AGE_WARNING_MS`  | number       | No       | `300000` | Milliseconds before cursor is considered stale (5 minutes)       |
+| `INDEXER_HEARTBEAT_STALE_THRESHOLD_MS` | number       | No       | `300000` | Milliseconds before heartbeat is considered stale (5 minutes)    |
+| `INDEXER_LEDGER_GAP_THRESHOLD_LEDGERS` | number       | No       | `50`     | Ledgers behind the network head before a gap is reported (#1466) |
 
 ---
 

@@ -196,6 +196,13 @@ export const envSchema = z
          .number()
          .positive()
          .default(300000),
+      // Ledger gap detection (#1466): warn and report a gap when the last
+      // indexed ledger is more than this many ledgers behind the network head.
+      INDEXER_LEDGER_GAP_THRESHOLD_LEDGERS: z.coerce
+         .number()
+         .int()
+         .nonnegative()
+         .default(50),
 
       // Indexer feature flags
       ENABLE_INDEXER_DEDUPE: booleanCoerce.default(true),
