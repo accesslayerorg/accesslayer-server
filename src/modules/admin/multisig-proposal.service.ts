@@ -2,6 +2,7 @@
 // Multi-sig proposal queue for admin operations requiring multi-sig approval.
 // Supports configurable threshold (default 2-of-3) with signature tracking.
 
+import { generateSecureId } from '../../utils/secure-id.utils';
 import { prisma } from '../../utils/prisma.utils';
 import { logger } from '../../utils/logger.utils';
 import { envConfig } from '../../config';
@@ -153,7 +154,7 @@ export async function createMultisigProposal(
     throw new Error('Invalid proposer address');
   }
 
-  const proposalId = `msig-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+  const proposalId = generateSecureId('msig');
 
   const proposal = await prisma.multisigProposal.create({
     data: {

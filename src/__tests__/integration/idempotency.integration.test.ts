@@ -47,6 +47,7 @@ jest.mock('../../utils/redis.utils', () => ({
    disconnectRedis: jest.fn(async () => undefined),
 }));
 
+import { randomUUID } from 'crypto';
 import express, { Request, Response } from 'express';
 import supertest from 'supertest';
 import { Keypair } from '@stellar/stellar-base';
@@ -73,7 +74,7 @@ describe('Distributed Idempotency Layer Integration Tests (#725)', () => {
       sorobanBuySubmit = jest.fn().mockImplementation(async body => {
          return {
             transactionHash:
-               'soroban-tx-' + Math.random().toString(36).substring(2, 9),
+               'soroban-tx-' + randomUUID(),
             quantity: body.quantity,
             executedAt: new Date().toISOString(),
          };
@@ -82,7 +83,7 @@ describe('Distributed Idempotency Layer Integration Tests (#725)', () => {
       databaseSellSubmit = jest.fn().mockImplementation(async body => {
          return {
             transactionHash:
-               'stellar-sell-tx-' + Math.random().toString(36).substring(2, 9),
+               'stellar-sell-tx-' + randomUUID(),
             payoutXlm: body.quantity * 5,
             executedAt: new Date().toISOString(),
          };
