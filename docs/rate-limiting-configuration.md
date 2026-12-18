@@ -42,6 +42,41 @@ Because the limiter is mounted globally, these endpoints are protected **by defa
 
 ---
 
+## Dedicated authentication endpoint limits
+
+Authentication routes have a stricter dedicated limiter implemented in
+`src/middlewares/auth-rate-limit.middleware.ts` and mounted in
+`src/modules/auth/auth.routes.ts`.
+
+Protected routes:
+
+- `POST /api/v1/auth/login`
+- `POST /api/v1/auth/register`
+- `POST /api/v1/auth/refresh`
+- `POST /api/v1/auth/challenge`
+- `/api/v1/auth/passkey/*`
+
+Counters are stored in Redis (sorted-set sliding windows) so limits hold
+across API instances. Each route has its own bucket namespace. Requests are
+counted by IP and, when present, by account/email or wallet (body fields or
+the JWT `wallet`/`sub` claim). A request is rejected if either bucket exceeds
+its limit, using the same `429` body and `Retry-After` header as the global
+limiter.
+
+| Env var                                   | Default  | Meaning                                                       |
+| :---------------------------------------- | :------- | :------------------------------------------------------------ |
+| `AUTH_RATE_LIMIT_WINDOW_MS`               | `900000` | Sliding window in milliseconds (15 minutes).                  |
+| `AUTH_RATE_LIMIT_MAX`                     | `20`     | Max requests per IP per auth route in the window.             |
+| `AUTH_RATE_LIMIT_ACCOUNT_MAX`             | `10`     | Max requests per account/wallet per auth route in the window. |
+| `AUTH_RATE_LIMIT_VIOLATION_LOG_THRESHOLD` | `3`      | Rejections from one IP before escalating the security log.    |
+
+Each rejected request is logged as `auth_rate_limit_exceeded`. Once an IP
+reaches the violation threshold within the window, it logs
+`auth_rate_limit_repeated_violation` with the scope, IP, account, limits and
+violation count.
+
+---
+
 ## Default limits and time window
 
 The limiter uses the following values (keyed by client IP):
@@ -119,11 +154,16 @@ The only supported environment-based change is controlled by:
 - `MODE=production` ⇒ `1000` requests / 15 minutes per IP
 - `MODE!=production` ⇒ `10000` requests / 15 minutes per IP
 
-There are **no documented env vars** (including in `.env.example`) for per-route rate limit tuning.
+The global limiter has no env vars for tuning. The dedicated authentication
+limiter is tunable via the `AUTH_RATE_LIMIT_*` variables documented above and
+in `.env.example`.
 
 ### Per-endpoint overrides
 
-Per-endpoint overrides would require code changes (e.g., additional `express-rate-limit` middleware instances mounted on specific routers/routes). This repo currently applies **one global limiter**, so per-route configuration is not available via environment config.
+Apart from the dedicated authentication limiter described above, per-endpoint
+overrides would require code changes (e.g., additional middleware instances
+mounted on specific routers/routes). The global limiter covers the rest of
+the API.
 
 ---
 

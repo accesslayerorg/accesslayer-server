@@ -113,6 +113,26 @@ export const envSchema = z
       REDIS_URL: z.string().default('redis://localhost:6379'),
       ENABLE_REDIS_CACHE: booleanCoerce.default(true),
 
+      // Dedicated authentication rate limits (#1463): stricter than the global
+      // appRateLimit and shared across instances via Redis. Limits are keyed
+      // per IP and, when present, per account/email or wallet.
+      AUTH_RATE_LIMIT_WINDOW_MS: z.coerce
+         .number()
+         .int()
+         .positive()
+         .default(15 * 60 * 1000),
+      AUTH_RATE_LIMIT_MAX: z.coerce.number().int().positive().default(20),
+      AUTH_RATE_LIMIT_ACCOUNT_MAX: z.coerce
+         .number()
+         .int()
+         .positive()
+         .default(10),
+      AUTH_RATE_LIMIT_VIOLATION_LOG_THRESHOLD: z.coerce
+         .number()
+         .int()
+         .positive()
+         .default(3),
+
       // Key trade lockup
       LOCKUP_DURATION_SECONDS: z.coerce.number().int().nonnegative().default(0),
 
@@ -323,11 +343,7 @@ export const envSchema = z
       // unauthenticated) database query budget. See
       // src/middlewares/query-cost-governor.middleware.ts.
       QUERY_COST_BUDGET: z.coerce.number().int().positive().default(200),
-      QUERY_COST_WINDOW_MS: z.coerce
-         .number()
-         .int()
-         .positive()
-         .default(60_000),
+      QUERY_COST_WINDOW_MS: z.coerce.number().int().positive().default(60_000),
       // JSON object overriding/extending the default route->cost map in
       // src/constants/query-cost.constants.ts, e.g.
       // '{"GET /search": 8, "GET /custom-route": 2}'. Merged over the
@@ -389,11 +405,7 @@ export const envSchema = z
          .int()
          .positive()
          .default(300_000),
-      ORACLE_CACHE_TTL_MS: z.coerce
-         .number()
-         .int()
-         .positive()
-         .default(30_000),
+      ORACLE_CACHE_TTL_MS: z.coerce.number().int().positive().default(30_000),
 
       // Flash loan guard (#938): violations indexed from
       // FlashLoanGuardTriggered contract events. A wallet that reaches
@@ -427,7 +439,9 @@ export const envSchema = z
          .default(60),
 
       // Creator key on-chain metadata sync (#986)
-      PINATA_GATEWAY_URL: z.string().default('https://gateway.pinata.cloud/ipfs'),
+      PINATA_GATEWAY_URL: z
+         .string()
+         .default('https://gateway.pinata.cloud/ipfs'),
       METADATA_STALENESS_THRESHOLD_MS: z.coerce
          .number()
          .int()
