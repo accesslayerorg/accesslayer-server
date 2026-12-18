@@ -1,66 +1,69 @@
 # Admin Operator Tools: DLQ, Priority Queues, and Impersonation
 
-This page covers the admin endpoints added for the indexer dead-letter queue (#1341), outbox priorities (#1341), and read-only impersonation (#1342). All admin routes live under `/api/v1/admin` and require an admin JWT (`role: "admin"`). Non-admin tokens get `403`.
+Endpoints covering the indexer dead-letter queue (`#1341`), outbox priorities (`#1341`), and read-only impersonation (`#1342`). All routes are mounted under `/api/v1/admin` (tables below show paths relative to that prefix) and require an admin JWT (`role: "admin"`). Missing/invalid tokens return `401`; non-admin roles return `403`.
 
-## Second factor claim
+## Second-Factor Claim (`mfa_at`)
 
-Starting an impersonation session requires a fresh second factor. The server does not run a second-factor challenge itself. The identity provider that issues admin tokens must add an `mfa_at` claim, in epoch seconds, recording when the admin last completed a second-factor challenge. The session can start only if that claim is no more than 5 minutes old.
+Starting an impersonation session requires a recent second-factor authentication timestamp issued by the identity provider as `mfa_at` (Unix epoch seconds).
 
-Without `mfa_at`, or with a stale value, `POST /admin/impersonate` returns `403`.
+* **Freshness window:** Must be no older than **300 seconds (5 minutes)** relative to server time.
+* **Failure mode:** Missing `mfa_at`, non-numeric/future-skewed values outside tolerance, or stale timestamps cause `POST /admin/impersonate` to return `403`.
+* **Scope note:** This service does not perform MFA challenges itself; verify clock skew (NTP) between the IdP and API nodes.
 
-## Dead-letter queue
+## Dead-Letter Queue (`IndexerDLQ`)
 
-Failed indexer jobs are stored in the `IndexerDLQ` table. Outbox events that exhaust their publish attempts are written there too, with `jobType` `outbox:<event type>`.
+Failed indexer jobs and exhausted outbox deliveries (persisted with `jobType` `outbox:<event type>`) are stored in `IndexerDLQ`.
 
-| Method   | Path                    | Purpose                                                                                                                                                                            |
-| -------- | ----------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `GET`    | `/admin/dlq`            | List live entries, oldest first. Filters: `queue` (job type), `error` (substring of the failure reason), `cursor`, `limit` (max 100). Also returns per-queue depth and oldest age. |
-| `POST`   | `/admin/dlq/:id/replay` | Replay one entry. `404` if missing, `409` if already replayed.                                                                                                                     |
-| `POST`   | `/admin/dlq/replay`     | Replay up to 500 entries selected by `ids`, or by `queue` / `error`. Requires one of those selectors.                                                                              |
-| `DELETE` | `/admin/dlq/:id`        | Delete an entry. Body `{ "reason": "..." }` is required, at least 10 characters. The delete and its audit record commit in one transaction.                                        |
+| Method | Path | Purpose & Status Contracts |
+| --- | --- | --- |
+| `GET` | `/admin/dlq` | List live entries (oldest first). Filters: `queue` (`jobType`), `error` (substring match), `cursor`, `limit` (max `100`). Returns per-queue `depth` and oldest age. |
+| `POST` | `/admin/dlq/:id/replay` | Replay one entry. `404` if missing; `409` if already replayed or currently claimed. |
+| `POST` | `/admin/dlq/replay` | Batch replay up to `500` entries selected by `ids`, `queue`, or `error` (at least one selector required). |
+| `DELETE` | `/admin/dlq/:id` | Permanently remove an entry. Requires `{ "reason": "..." }` (min 10 chars). Delete and audit log commit atomically in one transaction. |
 
-Behaviour to know about:
+### Replay & Metrics Behavior
 
-- **Replay runs once.** A successful replay sets `replayedAt`, and that entry is never replayed again. A failed replay leaves the entry live and records `FAILED: <message>` in `lastReplayOutcome`.
-- **Concurrent replays are safe.** Each entry is claimed with a compare-and-set on `replayCount` before its handler runs, so two admins cannot run the same handler twice.
-- **Replay needs a handler.** The codebase has no generic way to re-run an indexer job, so the owning indexer must register one with `registerDlqReplayHandler(jobType, handler)` in `src/modules/admin/dlq-replay.registry.ts`. Until it does, a replay attempt records `NO_HANDLER` and the entry stays live.
+* **Idempotent completion:** Successful replay sets `replayedAt` and excludes the row from future replays. Failed replays keep the row live and record `FAILED: <message>` in `lastReplayOutcome`.
+* **Race safety:** Entries are claimed via a compare-and-set (CAS) update on `replayCount` before invoking the handler so concurrent admin replays cannot double-execute.
+* **Handler registration:** Register handlers with `registerDlqReplayHandler(jobType, handler)` in `src/modules/admin/dlq-replay.registry.ts`. Unregistered types record `NO_HANDLER` and remain live.
+* **Queue metrics:** `GET /api/v1/metrics/queues` exposes DLQ entries with `state: "dlq"`, `depth`, and `oldestAgeSeconds`. Because `syncDLQQueueMetrics()` is not yet invoked on a schedule, attach it to a worker/cron before relying on alerts.
 
-Metrics: `GET /api/v1/metrics/queues` reports one entry per DLQ job type with `state: "dlq"`, `depth`, and `oldestAgeSeconds`. The values refresh when `syncDLQQueueMetrics()` runs, which no scheduler calls yet, so wire it into a worker before relying on it for alerts.
+## Outbox Priorities
 
-## Outbox priorities
+Outbox records carry a `priority` of `critical`, `normal`, or `bulk`, defaulting by event `type`:
 
-Outbox events carry a `priority` of `critical`, `normal`, or `bulk`. The type decides the default:
+* `critical`: prefixes `settlement`, `order_fill`, or `alert`
+* `bulk`: prefixes `bulk_` or `backfill`
+* `normal`: all other event types
 
-- `critical`: types starting with `settlement`, `order_fill`, or `alert`.
-- `bulk`: types starting with `bulk_` or `backfill`.
-- `normal`: everything else.
+Polling drains `critical` first, then `normal`, and caps `bulk` at **10 rows per cycle** to prevent backlog starvation. Events reaching **10 attempts** stop polling and move to `IndexerDLQ`.
 
-Each poll cycle fetches critical events first and fills the batch with them. Normal events come next. Bulk events are capped at 10 per cycle, so a large bulk backlog cannot starve other work. Events that reach the attempt limit (10) stop being polled and are dead-lettered.
+> **Deployment constraint:** Run **one** outbox publisher instance per deployment while rows remain unlocked; multiple active publishers can duplicate work or race on attempt increments.
 
-Run one outbox publisher per deployment. Rows are not row-locked.
+## Read-Only Impersonation
 
-## Read-only impersonation
+Short-lived, read-only support sessions allow operators to inspect user-visible state without mutating accounts.
 
-Support staff can view what a user sees. The session is read-only and short-lived.
+| Method | Path | Body | Response (`200`) |
+| --- | --- | --- | --- |
+| `POST` | `/admin/impersonate` | `{ "walletAddress", "reason" }` | `{ sessionId, token, targetWallet, expiresAt, readOnly: true }` |
+| `DELETE` | `/admin/impersonate` | `{ "sessionId", "reason"? }` | Ends session immediately. `404` if unknown; `409` if already ended. |
 
-| Method   | Path                 | Body                            | Result                                                                  |
-| -------- | -------------------- | ------------------------------- | ----------------------------------------------------------------------- |
-| `POST`   | `/admin/impersonate` | `{ "walletAddress", "reason" }` | `{ sessionId, token, targetWallet, expiresAt, readOnly: true }`         |
-| `DELETE` | `/admin/impersonate` | `{ "sessionId", "reason"? }`    | Ends the session immediately. `404` if unknown, `409` if already ended. |
+### Enforcement Rules
 
-The returned `token` is a bearer token that authenticates as the target wallet, valid for 15 minutes. The server enforces these rules on every request that carries it:
+* **TTL:** Bearer token authenticates as `targetWallet` for **15 minutes**.
+* **HTTP methods:** Only `GET`, `HEAD`, and `OPTIONS` are allowed; all other methods return `403`.
+* **Blocked namespaces:** `/admin`, `/auth`, `/api-keys`, `/export`, `/exports`, `/signing`, `/webhooks`, and `/account` are always denied.
+* **Headers & audit:** Responses include `X-Impersonated-By: admin`. Every request is audited with method, path, and allow/deny outcome.
+* **Live revocation:** Session status is checked per request, so `DELETE /admin/impersonate` revokes access immediately.
+* **Notifications:** Target users are emailed on explicit revocation or expiry detection. Because expiry is currently evaluated on the next incoming request, end-of-TTL emails can lag until traffic hits; add a scheduled sweeper for timely alerts.
 
-- Only `GET`, `HEAD`, and `OPTIONS` are allowed. Anything else returns `403`.
-- These route groups are never reachable: `/admin`, `/auth`, `/api-keys`, `/export`, `/exports`, `/signing`, `/webhooks`, and `/account`.
-- Responses carry `X-Impersonated-By: admin`, so clients can show a banner.
-- Each request is written to the audit log with the method, path, and whether it was allowed.
-- The session row is checked on every request. Ending it takes effect on the next request, not at token expiry.
-- When a session ends, by an admin or by expiry, the target user is emailed. Expiry is detected on the first request made with the expired token, so the email can be delayed until the user or the attacker next uses it. A scheduled sweeper would close that gap and is not included.
+**Schema:** `ImpersonationSession` (`prisma/schema/admin-impersonation.prisma`)
 
-Schema: `ImpersonationSession` (`prisma/schema/admin-impersonation.prisma`). Migration: `20261124000500_add_impersonation_sessions`.
+**Migration:** `20261124000500_add_impersonation_sessions`
 
-## Known gaps
+## Known Gaps & Follow-Ups
 
-- No 2FA issuance exists in this repository. The `mfa_at` check is in place, but the identity provider has to issue the claim.
-- Replay handlers are not registered for any job type yet. Replay is inert until the indexers register them.
-- Expiry-driven impersonation notifications wait for the next request, as described above.
+1. **MFA issuance:** No 2FA challenge/issuance exists in this repo; enforce IdP `mfa_at` claims and verify token clock skew.
+2. **Unregistered replay handlers:** DLQ replay stays inert (`NO_HANDLER`) until indexers register handlers in `src/modules/admin/dlq-replay.registry.ts`.
+3. **Expiry sweeper:** No background sweeper currently marks expired `ImpersonationSession` rows or triggers proactive expiry emails.
