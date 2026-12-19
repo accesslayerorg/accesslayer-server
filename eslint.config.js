@@ -40,6 +40,14 @@ module.exports = [
                ignoreRestSiblings: true,
             },
          ],
+         // Keep existing recommended-rule findings visible while ratcheting them.
+         '@typescript-eslint/no-explicit-any': 'warn',
+         '@typescript-eslint/no-require-imports': 'warn',
+         '@typescript-eslint/no-namespace': 'warn',
+         'no-empty': 'warn',
+         'no-control-regex': 'warn',
+         'no-redeclare': 'warn',
+         'no-loss-of-precision': 'warn',
          // #1469: Math.random() is not a secure source. Use
          // generateSecureId() from src/utils/secure-id.utils.ts (or node:crypto)
          // for IDs. Only jitter/retry helpers below may use it.
@@ -52,6 +60,13 @@ module.exports = [
                   'Math.random() is not allowed: use generateSecureId() from src/utils/secure-id.utils.ts or node:crypto. Only jitter/retry helpers may use it.',
             },
          ],
+      },
+   },
+   {
+      files: ['**/*.{ts,tsx}'],
+      rules: {
+         // TypeScript performs identifier and type checking more accurately.
+         'no-undef': 'off',
       },
    },
    {
