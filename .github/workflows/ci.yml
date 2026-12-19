@@ -40,6 +40,9 @@ jobs:
          - name: Build
            run: pnpm build
 
+         - name: Report unused exports
+           run: pnpm report:unused-exports
+
          - name: Check OpenAPI spec is up to date
            run: |
               pnpm docs:generate
