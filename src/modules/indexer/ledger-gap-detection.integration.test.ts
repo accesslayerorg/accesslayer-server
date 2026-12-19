@@ -1,6 +1,10 @@
 // src/modules/indexer/ledger-gap-detection.integration.test.ts
 // Integration tests for #420 — ledger gap detection and replay.
 
+jest.mock('../../clients/soroban.client', () => ({
+   getLatestLedger: jest.fn().mockResolvedValue({ sequence: 12_400 }),
+}));
+
 import { prisma } from '../../utils/prisma.utils';
 import {
    detectLedgerGap,
@@ -22,17 +26,20 @@ describe('#420 ledger gap detection and replay', () => {
    it('detects no gap when ledger is up to date', async () => {
       await updateIndexedLedger(12_390, '12390-000');
       const gap = await detectLedgerGap();
+      expect(gap.status).toBe('ok');
       expect(gap.detected).toBe(false);
-      expect(gap.gapSize).toBeLessThanOrEqual(10);
+      expect(gap.gapSize).toBeLessThanOrEqual(50);
    });
 
    it('detects gap when ledger is behind', async () => {
       await updateIndexedLedger(100, '100-000');
       const gap = await detectLedgerGap();
+      expect(gap.status).toBe('gap');
       expect(gap.detected).toBe(true);
-      expect(gap.gapSize).toBeGreaterThan(10);
+      expect(gap.gapSize).toBeGreaterThan(50);
       expect(gap.gapRange).not.toBeNull();
       expect(gap.gapRange!.start).toBe(101);
+      expect(gap.gapRange!.end).toBe(12_400);
    });
 
    it('gap detection runs on startup and logs warning', async () => {

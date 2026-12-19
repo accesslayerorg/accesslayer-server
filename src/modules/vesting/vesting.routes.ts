@@ -1,4 +1,5 @@
 // src/modules/vesting/vesting.routes.ts
+import { generateSecureId } from '../../utils/secure-id.utils';
 import { Router } from 'express';
 import {
   sendError,
@@ -248,6 +249,19 @@ vestingRouter.post(
         if (updated.count !== 1) {
           return { kind: 'conflict' as const };
         }
+      const updatedClaimable = vested > newClaimed ? vested - newClaimed : 0n;
+      const txHash = generateSecureId('optimistic');
+      await prisma.vestingClaimHistory.create({
+        data: {
+          vestingId: schedule.id,
+          keyId: schedule.keyId,
+          wallet: schedule.wallet,
+          claimedAmount: claimable.toString(),
+          txHash,
+          ledger: currentLedger,
+        },
+      });
+      await invalidateKeyVestingCache(keyId, wallet);
 
         const updatedClaimable = vested > newClaimed ? vested - newClaimed : 0n;
         const txHash = `optimistic-${Date.now()}-${Math.random().toString(16).slice(2)}`;

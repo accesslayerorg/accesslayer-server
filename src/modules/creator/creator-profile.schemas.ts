@@ -3,6 +3,7 @@ import { withCreatorSlugEmptyStringNormalization } from './creator-slug-input.ut
 import { normalizeSocialLinkUrl } from './creator-social-link-url.utils';
 import { sanitizeBio } from './creator-bio-sanitize.utils';
 import { sanitizeDisplayName } from './creator-display-name-sanitize.utils';
+import { CreatorSocialDataSchema } from '../creators/creator-social.schemas';
 
 /**
  * Shared creator profile identifier schema for route params.
@@ -85,6 +86,11 @@ export const CreatorProfileReadResponseSchema = z.object({
    updatedAt: z.string().datetime().nullable(),
    perks: z.array(CreatorPerkSchema).optional(),
    links: z.array(z.object({ label: z.string(), url: z.string().url() })),
+   /**
+    * Social metadata synced from SocialMetadataUpdated events.
+    * null until the first event has been indexed for the creator.
+    */
+   social: CreatorSocialDataSchema.nullable(),
    /** Whether trading is temporarily paused for this key by an admin. */
    tradingPaused: z.boolean(),
    /** Current milestone tier reached by supply. */
@@ -99,6 +105,10 @@ export const CreatorProfileReadResponseSchema = z.object({
    priceChange24h: z.number().nullable(),
    /** Whether this key was deployed through the on-chain key factory (#983). */
    is_factory_key: z.boolean(),
+   /** Configured price ceiling for this key, or null if unset (#1266). */
+   ceiling: z.union([z.string(), z.number()]).nullable().optional(),
+   /** Whether buy cool-off is currently active for this key (#1266). */
+   cooloffActive: z.boolean().nullable().optional(),
    metadata: z.object({
       source: z.enum(['placeholder', 'database']),
       isProfileComplete: z.boolean(),
@@ -172,18 +182,8 @@ export const UpsertCreatorProfileBodySchema = z.object({
       .array(CreatorPerkSchema)
       .max(10, 'At most 10 perks are allowed')
       .optional(),
-   creatorRoyaltyBuyBps: z
-      .number()
-      .int()
-      .min(0)
-      .max(10000)
-      .optional(),
-   creatorRoyaltySellBps: z
-      .number()
-      .int()
-      .min(0)
-      .max(10000)
-      .optional(),
+   creatorRoyaltyBuyBps: z.number().int().min(0).max(10000).optional(),
+   creatorRoyaltySellBps: z.number().int().min(0).max(10000).optional(),
 });
 
 export type CreatorProfileParams = z.infer<typeof CreatorProfileParamsSchema>;

@@ -7,36 +7,27 @@ import { ErrorCode, ErrorCodeType } from '../constants/error.constants';
 import { requestContextStorage } from './als.utils';
 import { serializeBigInt } from './bigint-serializer.utils';
 
+export interface ApiErrorDetail {
+   field?: string;
+   message: string;
+}
+
 /**
  * Standard API error response shape.
- *
- * Every error returned by the API follows this structure so frontend
- * clients can parse errors predictably.
- *
- * @example
- * {
- *   success: false,
- *   error: {
- *     code: "VALIDATION_ERROR",
- *     message: "Email is required",
- *     details: [{ field: "email", message: "Required" }]
- *   }
- * }
  */
-interface ApiErrorResponse {
+export interface ApiErrorResponse {
    success: false;
    requestId?: string;
    error: {
       code: string;
       message: string;
-      details?: Array<{ field?: string; message: string }>;
+      details?: ApiErrorDetail[];
    };
 }
 
 /**
- * Thrown by {@link buildErrorResponse} when called with an empty string
- * error code, since an empty code can't be used by clients to distinguish
- * error types.
+ * Thrown by {@link buildErrorResponse} when called with an empty or
+ * whitespace-only error code.
  */
 export class InvalidErrorCode extends Error {
    constructor() {
@@ -45,50 +36,60 @@ export class InvalidErrorCode extends Error {
    }
 }
 
+function normalizeDetails(
+   details?: ApiErrorDetail[]
+): ApiErrorDetail[] | undefined {
+   if (!details || details.length === 0) {
+      return undefined;
+   }
+
+   return details.map(detail => ({
+      ...(detail.field ? { field: detail.field } : {}),
+      message: detail.message,
+   }));
+}
+
+function setJsonHeaders(res: Response): void {
+   if (res.headersSent) {
+      return;
+   }
+   if (typeof res.setHeader === 'function') {
+      res.setHeader('Content-Type', 'application/json; charset=utf-8');
+   }
+}
+
 /**
  * Builds a structured error response body, embedding the request ID from the
- * current async-local-storage context when available. The `requestId` field is
- * omitted entirely when no context is active, keeping the shape clean for
- * callers that run outside a request lifecycle (e.g. tests, scripts).
- *
- * Use this instead of constructing `ApiErrorResponse` literals directly so
- * that request IDs are consistently included and can be correlated with server
- * log entries.
- *
- * @param code    - Machine-readable error code
- * @param message - Human-readable error message
- * @param details - Optional per-field validation details
- * @returns       Structured error response body ready to pass to `res.json()`
- * @throws {InvalidErrorCode} when `code` is an empty string
- *
- * @example
- * res.status(400).json(buildErrorResponse(ErrorCode.VALIDATION_ERROR, 'Bad input'));
+ * current async-local-storage context when available.
  */
 export function buildErrorResponse(
    code: ErrorCodeType,
    message: string,
-   details?: Array<{ field?: string; message: string }>
+   details?: ApiErrorDetail[]
 ): ApiErrorResponse {
-   if (!code) {
+   const normalizedCode = typeof code === 'string' ? code.trim() : '';
+   if (!normalizedCode) {
       throw new InvalidErrorCode();
    }
+
    const requestId = requestContextStorage.getStore()?.requestId;
-   const body: ApiErrorResponse = {
+   const normalizedDetails = normalizeDetails(details);
+
+   return {
       success: false,
       ...(requestId ? { requestId } : {}),
       error: {
-         code,
+         code: normalizedCode,
          message,
-         ...(details && details.length > 0 ? { details } : {}),
+         ...(normalizedDetails ? { details: normalizedDetails } : {}),
       },
    };
-   return body;
 }
 
 /**
  * Standard API success response shape.
  */
-interface ApiSuccessResponse<T = unknown> {
+export interface ApiSuccessResponse<T = unknown> {
    success: true;
    data: T;
    message?: string;
@@ -109,7 +110,7 @@ export interface PaginationMetadata {
 /**
  * Standard paginated API response shape.
  */
-interface PaginatedResponse<T = unknown> {
+export interface PaginatedResponse<T = unknown> {
    success: true;
    data: T[];
    meta: PaginationMetadata;
@@ -128,10 +129,14 @@ export function sendError(
    statusCode: number,
    code: ErrorCodeType,
    message: string,
-   details?: Array<{ field?: string; message: string }>
+   details?: ApiErrorDetail[]
 ): void {
-   if (typeof res.setHeader === 'function') res.setHeader('Content-Type', 'application/json');
-   res.status(statusCode).json(buildErrorResponse(code, message, details));
+   const body = buildErrorResponse(code, message, details);
+   if (res.headersSent) {
+      return;
+   }
+   setJsonHeaders(res);
+   res.status(statusCode).json(body);
 }
 
 /**
@@ -148,7 +153,10 @@ export function sendSuccess<T>(
       data: serializeBigInt(data) as T,
       ...(message ? { message } : {}),
    };
-   if (typeof res.setHeader === 'function') res.setHeader('Content-Type', 'application/json');
+   if (res.headersSent) {
+      return;
+   }
+   setJsonHeaders(res);
    res.status(statusCode).json(body);
 }
 
@@ -165,10 +173,13 @@ export function sendPaginatedSuccess<T>(
    const body: PaginatedResponse<T> = {
       success: true,
       data: serializeBigInt(data) as T[],
-      meta,
+      meta: serializeBigInt(meta) as PaginationMetadata,
       ...(message ? { message } : {}),
    };
-   if (typeof res.setHeader === 'function') res.setHeader('Content-Type', 'application/json');
+   if (res.headersSent) {
+      return;
+   }
+   setJsonHeaders(res);
    res.status(statusCode).json(body);
 }
 
@@ -176,18 +187,10 @@ export function sendPaginatedSuccess<T>(
 
 /**
  * Maps Zod issues to the standard `details` array used in error responses.
- *
- * @example
- * const result = schema.safeParse(input);
- * if (!result.success) {
- *   return sendValidationError(res, 'Invalid input', zodIssuesToDetails(result.error.issues));
- * }
  */
-export function zodIssuesToDetails(
-   issues: ZodIssue[]
-): Array<{ field: string; message: string }> {
+export function zodIssuesToDetails(issues: ZodIssue[]): ApiErrorDetail[] {
    return issues.map(issue => ({
-      field: issue.path.join('.'),
+      field: issue.path.length > 0 ? issue.path.join('.') : undefined,
       message: issue.message,
    }));
 }
@@ -195,13 +198,14 @@ export function zodIssuesToDetails(
 export function sendValidationError(
    res: Response,
    message: string,
-   details?: Array<{ field?: string; message: string }>
+   details?: ApiErrorDetail[]
 ): void {
    sendError(res, 400, ErrorCode.VALIDATION_ERROR, message, details);
 }
 
 export function sendNotFound(res: Response, resource: string): void {
-   sendError(res, 404, ErrorCode.NOT_FOUND, `${resource} not found`);
+   const normalizedResource = resource.trim() || 'Resource';
+   sendError(res, 404, ErrorCode.NOT_FOUND, `${normalizedResource} not found`);
 }
 
 export function sendCreatorParamNotFound(res: Response): void {
@@ -211,7 +215,7 @@ export function sendCreatorParamNotFound(res: Response): void {
 export function sendUnauthorized(
    res: Response,
    message = 'Unauthorized access',
-   details?: Array<{ field?: string; message: string }>
+   details?: ApiErrorDetail[]
 ): void {
    sendError(res, 401, ErrorCode.UNAUTHORIZED, message, details);
 }
@@ -219,7 +223,7 @@ export function sendUnauthorized(
 export function sendForbidden(
    res: Response,
    message = 'Access forbidden',
-   details?: Array<{ field?: string; message: string }>
+   details?: ApiErrorDetail[]
 ): void {
    sendError(res, 403, ErrorCode.FORBIDDEN, message, details);
 }

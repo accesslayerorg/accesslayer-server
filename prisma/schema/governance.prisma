@@ -17,7 +17,9 @@ model GovernanceProposal {
   quorumBps         Int      @default(3000)
   expiresAt         DateTime
   closedAt          DateTime?
-  status            String   @default("active") // active | passed | failed | quorum_not_met
+  /// Execution timestamp, set when ProposalExecuted is indexed (#governance).
+  executedAt        DateTime?
+  status            String   @default("active") // active | passed | failed | quorum_not_met | executed
 
   // Escalation tracking (#935), synced from ProposalExtended contract events.
   escalationCount   Int       @default(0)
@@ -111,5 +113,22 @@ model TimelockProposal {
 
   @@index([status])
   @@map("timelock_proposals")
+}
+
+/// Append-only feed of privileged protocol configuration changes.
+model GovernanceEvent {
+  id         String   @id @default(cuid())
+  type       String
+  actor      String
+  target     String?
+  payload    Json
+  ledger     Int?
+  txHash     String
+  eventIndex Int
+  createdAt  DateTime @default(now())
+
+  @@unique([txHash, eventIndex])
+  @@index([type, ledger])
+  @@index([createdAt])
 }
 

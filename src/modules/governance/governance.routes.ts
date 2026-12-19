@@ -1,4 +1,5 @@
 import { Router } from 'express';
+import { timelockRouter } from '../invoice/invoice-protocol.routes';
 import { EscalatingProposalsQuerySchema } from './governance-escalation.schemas';
 import { getEscalatingProposals } from './governance-escalation.service';
 import {
@@ -9,7 +10,9 @@ import {
 import {
    castGovernanceVote,
    createGovernanceProposal,
+   getGovernanceProposal,
    getGovernanceVotingWeight,
+   getGovernanceWalletVote,
    DuplicateGovernanceVoteError,
    GovernanceKeyNotFoundError,
    GovernanceProposalNotFoundError,
@@ -35,8 +38,41 @@ import {
    requireJwtAuth,
 } from '../../middlewares/jwt-auth.middleware';
 import { validateBody } from '../../middlewares/validate-body.middleware';
+import {
+   validateSignedActionNonce,
+   NonceAlreadyConsumedError,
+   NonceMismatchError,
+} from '../nonce';
+import { getCurrentAdmin, listGovernanceEvents } from './governance-events.service';
+import {
+   convictionService,
+   ConvictionProposalNotFoundError,
+} from './conviction.service';
+
+import votingWeightRouter from './governance-voting-weight.routes';
 
 const router = Router();
+router.use(votingWeightRouter);
+router.use('/timelock', timelockRouter);
+
+router.get('/events', async (req, res, next) => {
+   try {
+      sendSuccess(res, await listGovernanceEvents(
+         typeof req.query.type === 'string' ? req.query.type : undefined,
+         typeof req.query.cursor === 'string' ? req.query.cursor : undefined
+      ));
+   } catch (error) {
+      next(error);
+   }
+});
+
+router.get('/admin', async (_req, res, next) => {
+   try {
+      sendSuccess(res, await getCurrentAdmin());
+   } catch (error) {
+      next(error);
+   }
+});
 
 /**
  * GET /governance/proposals/escalating
@@ -119,6 +155,59 @@ router.get('/proposals/:id/weight', async (req, res, next) => {
 });
 
 /**
+ * GET /governance/proposals/:proposal_id
+ *
+ * Single proposal detail with the full vote breakdown. `:proposal_id`
+ * accepts the internal id or the on-chain proposalId. Status, tally, quorum,
+ * and time remaining are computed from the stored on-chain state at request
+ * time.
+ */
+router.get('/proposals/:proposal_id', async (req, res, next) => {
+   try {
+      const result = await getGovernanceProposal(
+         String(req.params.proposal_id)
+      );
+      sendSuccess(res, result);
+   } catch (error) {
+      if (error instanceof GovernanceProposalNotFoundError) {
+         sendNotFound(res, 'Proposal');
+         return;
+      }
+      next(error);
+   }
+});
+
+/**
+ * GET /governance/proposals/:proposal_id/votes/:wallet
+ *
+ * Returns the wallet's vote (option and weight) for the proposal together
+ * with its frozen snapshot voting weight.
+ */
+router.get('/proposals/:proposal_id/votes/:wallet', async (req, res, next) => {
+   const wallet = String(req.params.wallet ?? '').trim();
+   if (wallet.length === 0) {
+      sendValidationError(res, 'Invalid path parameters', [
+         { field: 'wallet', message: 'wallet is required' },
+      ]);
+      return;
+   }
+
+   try {
+      const result = await getGovernanceWalletVote(
+         String(req.params.proposal_id),
+         wallet
+      );
+      sendSuccess(res, result);
+   } catch (error) {
+      if (error instanceof GovernanceProposalNotFoundError) {
+         sendNotFound(res, 'Proposal');
+         return;
+      }
+      next(error);
+   }
+});
+
+/**
  * POST /governance/proposals
  *
  * Create a proposal and freeze the snapshot voting weights. Requires a JWT
@@ -136,6 +225,19 @@ router.post(
    validateBody(CreateGovernanceProposalSchema),
    async (req: AuthenticatedRequest, res, next) => {
       try {
+         const nonce =
+            req.body.nonce ??
+            (req.headers['x-nonce'] !== undefined
+               ? Number(req.headers['x-nonce'])
+               : undefined);
+         if (nonce !== undefined) {
+            await validateSignedActionNonce(
+               req.user!.wallet,
+               nonce,
+               'governance:create_proposal'
+            );
+         }
+
          const result = await createGovernanceProposal(
             req.body,
             req.user!.wallet
@@ -150,6 +252,14 @@ router.post(
             201
          );
       } catch (error) {
+         if (error instanceof NonceAlreadyConsumedError) {
+            sendConflict(res, error.message);
+            return;
+         }
+         if (error instanceof NonceMismatchError) {
+            sendError(res, 400, ErrorCode.BAD_REQUEST, error.message);
+            return;
+         }
          if (error instanceof GovernanceKeyNotFoundError) {
             sendNotFound(res, 'Key');
             return;
@@ -185,6 +295,19 @@ router.post(
    validateBody(CastGovernanceVoteSchema),
    async (req: AuthenticatedRequest, res, next) => {
       try {
+         const nonce =
+            req.body.nonce ??
+            (req.headers['x-nonce'] !== undefined
+               ? Number(req.headers['x-nonce'])
+               : undefined);
+         if (nonce !== undefined) {
+            await validateSignedActionNonce(
+               req.user!.wallet,
+               nonce,
+               'governance:vote_proposal'
+            );
+         }
+
          const result = await castGovernanceVote(
             String(req.params.id),
             req.user!.wallet,
@@ -192,6 +315,14 @@ router.post(
          );
          sendSuccess(res, result, 200);
       } catch (error) {
+         if (error instanceof NonceAlreadyConsumedError) {
+            sendConflict(res, error.message);
+            return;
+         }
+         if (error instanceof NonceMismatchError) {
+            sendError(res, 400, ErrorCode.BAD_REQUEST, error.message);
+            return;
+         }
          if (error instanceof GovernanceProposalNotFoundError) {
             sendNotFound(res, 'Proposal');
             return;
@@ -216,5 +347,49 @@ router.post(
       }
    }
 );
+
+/**
+ * GET /v1/governance/conviction/:proposalId?wallet=
+ * Returns conviction voting progress and optional per-holder stake (#1306).
+ */
+router.get('/conviction/:proposalId', async (req, res, next) => {
+   try {
+      const proposalId = String(req.params.proposalId);
+      const wallet =
+         typeof req.query.wallet === 'string' && req.query.wallet.trim().length > 0
+            ? req.query.wallet.trim()
+            : undefined;
+      const result = await convictionService.progress(proposalId, { wallet });
+      sendSuccess(res, result);
+   } catch (error) {
+      if (error instanceof ConvictionProposalNotFoundError) {
+         sendNotFound(res, 'Proposal');
+         return;
+      }
+      next(error);
+   }
+});
+
+/**
+ * GET /v1/governance/proposals/:id/ragequit?wallet=
+ * Returns rage-quit window status, total exits vs cap, and wallet eligibility (#1306).
+ */
+router.get('/proposals/:id/ragequit', async (req, res, next) => {
+   try {
+      const proposalId = String(req.params.id);
+      const wallet =
+         typeof req.query.wallet === 'string' && req.query.wallet.trim().length > 0
+            ? req.query.wallet.trim()
+            : undefined;
+      const result = await convictionService.getRagequitStatus(proposalId, { wallet });
+      sendSuccess(res, result);
+   } catch (error) {
+      if (error instanceof ConvictionProposalNotFoundError) {
+         sendNotFound(res, 'Proposal');
+         return;
+      }
+      next(error);
+   }
+});
 
 export default router;

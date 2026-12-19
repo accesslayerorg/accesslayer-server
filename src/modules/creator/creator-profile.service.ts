@@ -11,6 +11,10 @@ import { normalizeSocialLinkUrl } from './creator-social-link-url.utils';
 import { truncateString } from '../../utils/string-truncate.utils';
 import { computePriceChange } from '../../utils/price-change.utils';
 import { sanitizeDisplayName } from './creator-display-name-sanitize.utils';
+import {
+   buildCreatorSocialData,
+   getCreatorSocialSnapshot,
+} from '../creators/creator-social.service';
 import { invalidateKeyFeesCache } from '../keys/key-fees.service';
 import { isFactoryKey } from '../factory/factory.service';
 import { resolvePinataGatewayUrl } from '../keys/key-metadata-sync.service';
@@ -130,6 +134,7 @@ export async function getCreatorProfile(
          updatedAt: null,
          perks: [],
          links: [],
+         social: null,
          tradingPaused: false,
          currentMilestone: 0,
          currentPrice: null,
@@ -151,24 +156,49 @@ export async function getCreatorProfile(
    const ONE_DAY_MS = 86_400_000;
    let priceChange24h: number | null = null;
 
-   const computedChange = await computePriceChange(
-      profile.id,
-      ONE_DAY_MS,
-      prisma
-   );
+   let socialSnapshot = null;
+   try {
+      if (typeof getCreatorSocialSnapshot === 'function') {
+         socialSnapshot = await getCreatorSocialSnapshot(profile.id);
+      }
+   } catch {
+      socialSnapshot = null;
+   }
+   let computedChange = null;
+   try {
+      if (typeof computePriceChange === 'function') {
+         computedChange = await computePriceChange(
+            profile.id,
+            ONE_DAY_MS,
+            prisma
+         );
+      }
+   } catch {
+      computedChange = null;
+   }
+
+   const social =
+      typeof buildCreatorSocialData === 'function'
+         ? buildCreatorSocialData(socialSnapshot)
+         : null;
+
    if (computedChange !== null) {
       priceChange24h = computedChange;
-   } else if (snapshot) {
-      priceChange24h = compute24hPriceChange(
-         snapshot.currentPrice,
-         snapshot.price24hAgo
-      );
+   } else if (snapshot && snapshot.currentPrice && snapshot.price24hAgo) {
+      try {
+         priceChange24h = compute24hPriceChange(
+            snapshot.currentPrice,
+            snapshot.price24hAgo
+         );
+      } catch {
+         priceChange24h = null;
+      }
    }
 
    // #983: thread `is_factory_key` through the key summary.
    let is_factory_key = false;
    try {
-      if ((prisma as any).factoryDeployedKey?.findUnique) {
+      if (typeof isFactoryKey === 'function') {
          is_factory_key = await isFactoryKey(profile.id);
       }
    } catch {
@@ -176,18 +206,55 @@ export async function getCreatorProfile(
    }
 
    const avatarCid = (profile as any).avatarCid ?? null;
-   const resolvedAvatarUrl =
-      resolvePinataGatewayUrl(avatarCid) || profile.avatarUrl || null;
+   let resolvedAvatarUrl = profile.avatarUrl || null;
+   try {
+      if (typeof resolvePinataGatewayUrl === 'function') {
+         resolvedAvatarUrl =
+            resolvePinataGatewayUrl(avatarCid) || profile.avatarUrl || null;
+      }
+   } catch {
+      resolvedAvatarUrl = profile.avatarUrl || null;
+   }
    const twitter = (profile as any).twitter ?? null;
    const website = (profile as any).website ?? null;
    const discord = (profile as any).discord ?? null;
-   const walletAddress =
-      (profile as any).user?.stellarWallet?.address ?? null;
+   const walletAddress = (profile as any).user?.stellarWallet?.address ?? null;
 
    const links: Array<{ label: string; url: string }> = [];
    if (twitter) links.push({ label: 'Twitter', url: twitter });
    if (website) links.push({ label: 'Website', url: website });
    if (discord) links.push({ label: 'Discord', url: discord });
+
+   const socialLinks = social?.links ?? [];
+
+   let ceiling: number | null = null;
+   let cooloffActive: boolean | null = null;
+   try {
+      const priceCeiling = await prisma.priceCeiling.findUnique({
+         where: { keyId: profile.id },
+      });
+      if (priceCeiling) {
+         ceiling = Number(priceCeiling.ceiling);
+         let currentLedger: number | undefined;
+         try {
+            const indexed = await prisma.indexedLedger.findFirst({
+               orderBy: { ledger: 'desc' },
+               select: { ledger: true },
+            });
+            if (indexed) currentLedger = indexed.ledger;
+         } catch {
+            // non-blocking
+         }
+         cooloffActive =
+            priceCeiling.cooloffEndsAt !== null
+               ? currentLedger !== undefined
+                  ? currentLedger <= priceCeiling.cooloffEndsAt
+                  : true
+               : false;
+      }
+   } catch {
+      // non-blocking
+   }
 
    const response: CreatorProfileReadResponse = {
       creatorId: profile.id,
@@ -205,7 +272,8 @@ export async function getCreatorProfile(
       createdAt: formatIsoTimestamp(profile.createdAt),
       updatedAt: formatIsoTimestamp(profile.updatedAt),
       perks: (profile.perks as any) || [],
-      links,
+      links: socialLinks.length > 0 ? socialLinks : links,
+      social,
       tradingPaused: (profile as any).tradingPaused ?? false,
       currentMilestone: (profile as any).currentMilestone ?? 0,
       relaunchCount: (profile as any).relaunchCount ?? 0,
@@ -213,6 +281,8 @@ export async function getCreatorProfile(
       price24hAgo: snapshot ? snapshot.price24hAgo.toString() : null,
       priceChange24h,
       is_factory_key,
+      ceiling,
+      cooloffActive,
       metadata: {
          source: 'database',
          isProfileComplete: !!profile.displayName && !!profile.bio,
@@ -262,12 +332,13 @@ export async function upsertCreatorProfile(
    const targetId = existing?.id ?? creatorIdOrWallet;
 
    const rawDisplayName = payload.displayName ?? payload.display_name;
-   const sanitizedName = rawDisplayName !== undefined
-      ? truncateString(
-           sanitizeDisplayName(rawDisplayName),
-           CREATOR_PROFILE_LIMITS.displayName
-        )
-      : undefined;
+   const sanitizedName =
+      rawDisplayName !== undefined
+         ? truncateString(
+              sanitizeDisplayName(rawDisplayName),
+              CREATOR_PROFILE_LIMITS.displayName
+           )
+         : undefined;
 
    const avatarCid = payload.avatar_cid ?? payload.avatarCid;
    let avatarUrl = payload.avatarUrl;
@@ -286,18 +357,26 @@ export async function upsertCreatorProfile(
       if (payload.display_name !== undefined) {
          normalizedPayload.display_name = sanitizedName;
       }
-      if (payload.displayName === undefined && payload.display_name === undefined) {
+      if (
+         payload.displayName === undefined &&
+         payload.display_name === undefined
+      ) {
          normalizedPayload.displayName = sanitizedName;
       }
    }
 
    if (payload.bio !== undefined) {
-      normalizedPayload.bio = truncateString(payload.bio, CREATOR_PROFILE_LIMITS.bio);
+      normalizedPayload.bio = truncateString(
+         payload.bio,
+         CREATOR_PROFILE_LIMITS.bio
+      );
    }
 
    if (avatarCid !== undefined) {
-      if (payload.avatar_cid !== undefined) normalizedPayload.avatar_cid = avatarCid;
-      if (payload.avatarCid !== undefined) normalizedPayload.avatarCid = avatarCid;
+      if (payload.avatar_cid !== undefined)
+         normalizedPayload.avatar_cid = avatarCid;
+      if (payload.avatarCid !== undefined)
+         normalizedPayload.avatarCid = avatarCid;
    }
 
    if (avatarUrl !== undefined) {
@@ -318,7 +397,9 @@ export async function upsertCreatorProfile(
       },
       data: {
          ...(sanitizedName !== undefined ? { displayName: sanitizedName } : {}),
-         ...(normalizedPayload.bio !== undefined ? { bio: normalizedPayload.bio } : {}),
+         ...(normalizedPayload.bio !== undefined
+            ? { bio: normalizedPayload.bio }
+            : {}),
          ...(avatarCid !== undefined ? { avatarCid } : {}),
          ...(avatarUrl !== undefined ? { avatarUrl } : {}),
          ...(payload.twitter !== undefined ? { twitter: payload.twitter } : {}),
