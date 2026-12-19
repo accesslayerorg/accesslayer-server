@@ -45,6 +45,8 @@ model KeyBuyback {
   quantity        Decimal
   pricePerKeyXlm  Decimal  @db.Decimal(20, 7)
   amountXlm       Decimal  @db.Decimal(20, 7)
+  /// pending until the XLM payout transaction is submitted and confirmed.
+  status          String   @default("pending") // pending | confirmed
   txHash          String?
   processedAt     DateTime @default(now())
   createdAt       DateTime @default(now())

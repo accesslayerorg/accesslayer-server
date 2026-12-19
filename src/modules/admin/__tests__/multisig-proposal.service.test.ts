@@ -234,7 +234,7 @@ describe('Multisig Proposal Service', () => {
             proposedBy: ADMIN_1,
          });
 
-         // Execute first proposal
+         // Approve first proposal (threshold reached)
          await signMultisigProposal({
             proposalId: p1.proposalId,
             signer: ADMIN_1,
@@ -247,10 +247,12 @@ describe('Multisig Proposal Service', () => {
          const pending = await getMultisigProposalQueue({ status: 'pending' });
          expect(pending.items.every(p => p.status === 'pending')).toBe(true);
 
-         const executed = await getMultisigProposalQueue({
-            status: 'executed',
+         const awaitingExecution = await getMultisigProposalQueue({
+            status: 'pending_execution',
          });
-         expect(executed.items.every(p => p.status === 'executed')).toBe(true);
+         expect(
+            awaitingExecution.items.every(p => p.status === 'pending_execution')
+         ).toBe(true);
       });
    });
 
@@ -301,15 +303,17 @@ describe('Multisig Proposal Service', () => {
          expect(result.executed).toBe(false);
       });
 
-      it('should execute when threshold reached', async () => {
+      it('should mark the proposal pending execution when threshold reached', async () => {
          await signMultisigProposal({ proposalId, signer: ADMIN_1 });
          const result = await signMultisigProposal({
             proposalId,
             signer: ADMIN_2,
          });
 
-         expect(result.executed).toBe(true);
-         expect(result.status).toBe('executed');
+         // A met threshold only approves the proposal; it is not executed
+         // until the change is submitted on-chain.
+         expect(result.executed).toBe(false);
+         expect(result.status).toBe('pending_execution');
          expect(result.approvalCount).toBe(2);
       });
 
@@ -322,7 +326,7 @@ describe('Multisig Proposal Service', () => {
          ).rejects.toThrow(MultisigProposalNotFoundError);
       });
 
-      it('should throw MultisigProposalInvalidStateError for executed proposal', async () => {
+      it('should throw MultisigProposalInvalidStateError for proposal awaiting execution', async () => {
          await signMultisigProposal({ proposalId, signer: ADMIN_1 });
          await signMultisigProposal({ proposalId, signer: ADMIN_2 });
 
@@ -388,7 +392,7 @@ describe('Multisig Proposal Service', () => {
          ).rejects.toThrow(MultisigProposalNotFoundError);
       });
 
-      it('should throw MultisigProposalInvalidStateError for executed proposal', async () => {
+      it('should throw MultisigProposalInvalidStateError for proposal awaiting execution', async () => {
          await signMultisigProposal({ proposalId, signer: ADMIN_1 });
          await signMultisigProposal({ proposalId, signer: ADMIN_2 });
 
