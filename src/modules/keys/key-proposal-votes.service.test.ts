@@ -67,8 +67,8 @@ function makeStore(): ProposalStore {
 
 /**
  * Wires the governanceProposal mocks around a mutable store so the
- * in-transaction read (findUnique) and the tally update (update) stay
- * consistent across multiple votes in the same test.
+ * in-transaction active/closed status read stays consistent across multiple
+ * votes in the same test.
  */
 function wireProposalMocks(store: ProposalStore, options = OPTIONS) {
    mockPrisma.governanceProposal.findFirst.mockImplementation(async () => ({
@@ -181,8 +181,8 @@ describe('applyVoteWeight', () => {
    });
 });
 
-describe('castKeyProposalVote tallying', () => {
-   it('updates totalVotingWeight and results for a single vote', async () => {
+describe('castKeyProposalVote', () => {
+   it('records the vote as pending without touching the proposal tally', async () => {
       const store = makeStore();
       wireProposalMocks(store);
       wireSupportingMocks({ voted: false, balance: 5 });
@@ -191,10 +191,11 @@ describe('castKeyProposalVote tallying', () => {
 
       expect(res.weight).toBe('5');
       expect(res.option).toBe('Yes');
+      expect(res.status).toBe('pending');
 
-      const updateCall = mockPrisma.governanceProposal.update.mock.calls[0];
-      expect(updateCall[0].data.totalVotingWeight).toBe('5');
-      expect(updateCall[0].data.results).toEqual({ Yes: '5' });
+      // The cast_vote contract call is not submitted yet, so the proposal
+      // tally is not advanced at vote time.
+      expect(mockPrisma.governanceProposal.update).not.toHaveBeenCalled();
 
       expect(mockPrisma.governanceVote.create).toHaveBeenCalledWith(
          expect.objectContaining({
@@ -217,7 +218,7 @@ describe('castKeyProposalVote tallying', () => {
       );
    });
 
-   it('includes active delegators in the persisted vote weight', async () => {
+   it('includes active delegators in the recorded vote weight', async () => {
       const store = makeStore();
       wireProposalMocks(store);
       wireSupportingMocks({ voted: false, balance: 5 });
@@ -237,37 +238,11 @@ describe('castKeyProposalVote tallying', () => {
          ownWeight: '5',
          delegatedWeight: '7',
          delegatorCount: 2,
+         status: 'pending',
       });
-      expect(store.total).toBe('12');
-      expect(store.results).toEqual({ Yes: '12' });
    });
 
-   it('accumulates tallies across multiple votes cast by different wallets on different options', async () => {
-      const store = makeStore();
-      wireProposalMocks(store);
-      wireSupportingMocks({ voted: false, balance: 5 });
-
-      // walletA: 5 keys -> "Yes"
-      await castKeyProposalVote(KEY_ID, PROPOSAL_ID, 0, 'walletA');
-      expect(store.total).toBe('5');
-      expect(store.results).toEqual({ Yes: '5' });
-
-      // walletB holds 3 keys -> "No"
-      mockPrisma.keyOwnership.findUnique.mockResolvedValue({ balance: 3 });
-
-      await castKeyProposalVote(KEY_ID, PROPOSAL_ID, 1, 'walletB');
-      expect(store.total).toBe('8');
-      expect(store.results).toEqual({ Yes: '5', No: '3' });
-
-      // walletC holds 2 keys -> "Yes" again
-      mockPrisma.keyOwnership.findUnique.mockResolvedValue({ balance: 2 });
-
-      await castKeyProposalVote(KEY_ID, PROPOSAL_ID, 0, 'walletC');
-      expect(store.total).toBe('10');
-      expect(store.results).toEqual({ Yes: '7', No: '3' });
-   });
-
-   it('records a single vote in proposal_votes within the same transaction as the tally update', async () => {
+   it('records the vote in proposal_votes within a single transaction', async () => {
       const store = makeStore();
       wireProposalMocks(store);
       wireSupportingMocks({ voted: false, balance: 5 });
@@ -276,7 +251,7 @@ describe('castKeyProposalVote tallying', () => {
 
       expect(mockPrisma.$transaction).toHaveBeenCalledTimes(1);
       expect(mockPrisma.governanceVote.create).toHaveBeenCalledTimes(1);
-      expect(mockPrisma.governanceProposal.update).toHaveBeenCalledTimes(1);
+      expect(mockPrisma.governanceProposal.update).not.toHaveBeenCalled();
    });
 
    it('throws DuplicateVoteError when the wallet has already voted', async () => {
