@@ -37,8 +37,17 @@ jobs:
          - name: Lint
            run: pnpm lint
 
+         - name: Check import cycles and module boundaries
+           run: pnpm check:dependencies
+
          - name: Build
            run: pnpm build
+
+         - name: Test email timestamps and reorg guard
+           run: >-
+              pnpm test --runInBand --runTestsByPath
+              src/utils/mail.utils.test.ts
+              src/modules/indexer/reorg-guard.service.test.ts
 
          - name: Check OpenAPI spec is up to date
            run: |
