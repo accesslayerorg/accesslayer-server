@@ -104,6 +104,8 @@ Returns a minimal response suitable for load balancers and uptime monitors:
 
 **Endpoint:** `GET /api/v1/health/detailed`
 
+Requires an admin JWT or internal service key (`x-internal-service-key` / `x-api-key`, `INTERNAL_SERVICE_KEY`).
+
 Returns comprehensive service status including database connectivity:
 
 ```json
@@ -184,6 +186,8 @@ Returns the current status of the indexer worker:
 - `503 Service Unavailable` - Indexer is degraded (heartbeat is stale)
 
 **Record Heartbeat Endpoint:** `POST /api/v1/health/indexer/heartbeat`
+
+Requires an internal service key (`x-internal-service-key` / `x-api-key`, `INTERNAL_SERVICE_KEY`).
 
 Called by the indexer worker to record a successful run:
 

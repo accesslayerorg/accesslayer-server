@@ -4,16 +4,20 @@ The health module exposes four endpoints with different contracts and intended c
 
 ## Endpoints overview
 
-| Endpoint                      | Purpose                                                      | Consumer                                  |
-| ----------------------------- | ------------------------------------------------------------ | ----------------------------------------- |
-| `GET /api/v1/health`          | Dependency health — probes database, Redis, and Horizon      | Load balancers, uptime monitors           |
-| `GET /api/v1/health/ready`    | Readiness — confirms all critical dependencies are reachable | Kubernetes `readinessProbe`, deploy gates |
-| `GET /api/v1/health/detailed` | Diagnostics — full system snapshot                           | Operators, dashboards                     |
-| `GET /api/v1/health/indexer`  | Worker heartbeat — confirms the indexer is running           | Alerting, internal monitoring             |
+| Endpoint                      | Purpose                                                      | Consumer                                  | Auth |
+| ----------------------------- | ------------------------------------------------------------ | ----------------------------------------- | ---- |
+| `GET /api/v1/health`          | Dependency health — probes database, Redis, and Horizon      | Load balancers, uptime monitors           | Public |
+| `GET /api/v1/health/ready`    | Readiness — confirms all critical dependencies are reachable | Kubernetes `readinessProbe`, deploy gates | Public |
+| `GET /api/v1/health/detailed` | Diagnostics — full system snapshot                           | Operators, dashboards                     | Admin or internal service key |
+| `GET /api/v1/health/indexer`  | Worker heartbeat — confirms the indexer is running           | Alerting, internal monitoring             | Public |
 
 `GET /api/v1/health` actively probes the database (a lightweight `SELECT 1`), Redis (a `PING`), and Stellar Horizon (fetching the root endpoint). It responds `200` when every dependency is reachable and `503` when any dependency is degraded, so load balancers and uptime monitors can verify end-to-end connectivity.
 
 `GET /api/v1/health/ready` also actively pings critical dependencies. A single `fail` result flips the response to `503`, signalling to the orchestrator that this instance should stop receiving traffic until the dependency recovers.
+
+`GET /api/v1/health/detailed` requires an admin JWT (`Authorization: Bearer <token>`, `role=admin`) or an internal service key (`x-internal-service-key` / `x-api-key`, configured via `INTERNAL_SERVICE_KEY`).
+
+`POST /api/v1/health/indexer/heartbeat` requires an internal service key (`x-internal-service-key` / `x-api-key`) and is intended for the indexer worker only.
 
 ---
 
@@ -142,6 +146,8 @@ The payload is intentionally public-safe: no internal hostnames, connection stri
 ## `GET /api/v1/health/detailed` — diagnostics
 
 Full system snapshot including memory, uptime, system info, database response time, chain-sync lag, and per-service health flags. Intended for operators and dashboards — use the cheaper liveness and readiness paths for automated probing.
+
+**Auth:** admin JWT or internal service key. Anonymous requests receive `401`.
 
 ### Response shape
 
@@ -337,6 +343,8 @@ Reports the liveness state of the indexer background worker. The indexer calls `
 ## `POST /api/v1/health/indexer/heartbeat` — record worker run
 
 Called by the indexer worker after each successful run to reset the stale timer.
+
+**Auth:** internal service key required (`x-internal-service-key` or `x-api-key`, must match `INTERNAL_SERVICE_KEY`). Anonymous or invalid requests receive `401`.
 
 ### Response shape
 
