@@ -34,6 +34,7 @@
       "studio": "pnpm exec prisma studio",
       "validate-api": "tspec validate",
       "docs:generate": "ts-node --transpile-only src/docs/generate.ts",
+    "docs:env": "ts-node --transpile-only src/scripts/generate-env-docs.ts",
       "bundle": "bash src/scripts/bundle-code.sh",
       "loadtest:seed": "ts-node --transpile-only loadtest/seed.ts",
       "loadtest:smoke": "k6 run --summary-export=loadtest-summary.json loadtest/smoke.js",
