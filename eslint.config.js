@@ -1,5 +1,7 @@
 // Flat config format for ESLint (used when file is named `eslint.config.js`)
+const js = require('@eslint/js');
 const tsPlugin = require('@typescript-eslint/eslint-plugin');
+const globals = require('globals');
 
 module.exports = [
    {
@@ -15,11 +17,16 @@ module.exports = [
       files: ['**/*.{js,jsx,ts,tsx}'],
       languageOptions: {
          parser: require('@typescript-eslint/parser'),
+         globals: {
+            ...globals.node,
+         },
       },
       plugins: {
          '@typescript-eslint': tsPlugin,
       },
       rules: {
+         ...js.configs.recommended.rules,
+         ...tsPlugin.configs.recommended.rules,
          'no-unused-vars': 'off',
          '@typescript-eslint/no-unused-vars': [
             'error',
@@ -45,6 +52,18 @@ module.exports = [
                   'Math.random() is not allowed: use generateSecureId() from src/utils/secure-id.utils.ts or node:crypto. Only jitter/retry helpers may use it.',
             },
          ],
+      },
+   },
+   {
+      files: [
+         '**/*.{test,spec}.{js,jsx,ts,tsx}',
+         '**/__tests__/**/*.{js,jsx,ts,tsx}',
+         'jest*.setup.ts',
+      ],
+      languageOptions: {
+         globals: {
+            ...globals.jest,
+         },
       },
    },
    {
