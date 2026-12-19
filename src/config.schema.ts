@@ -40,6 +40,23 @@ const optionalNonEmptyString = z.preprocess(val => {
 export const envSchema = z
    .object({
       PORT: z.coerce.number().default(3000),
+      // Inbound HTTP server timeouts, in milliseconds. Keep the keep-alive
+      // timeout above the default 60-second load-balancer idle timeout.
+      HTTP_REQUEST_TIMEOUT_MS: z.coerce
+         .number()
+         .int()
+         .positive()
+         .default(120_000),
+      HTTP_HEADERS_TIMEOUT_MS: z.coerce
+         .number()
+         .int()
+         .positive()
+         .default(60_000),
+      HTTP_KEEP_ALIVE_TIMEOUT_MS: z.coerce
+         .number()
+         .int()
+         .positive()
+         .default(65_000),
       MODE: z
          .enum(['development', 'production', 'test'])
          .default('development'),
@@ -777,6 +794,15 @@ export const envSchema = z
    .passthrough()
    .catchall(z.any())
    .superRefine((data, ctx) => {
+      if (data.HTTP_HEADERS_TIMEOUT_MS > data.HTTP_REQUEST_TIMEOUT_MS) {
+         ctx.addIssue({
+            code: z.ZodIssueCode.custom,
+            path: ['HTTP_HEADERS_TIMEOUT_MS'],
+            message:
+               'HTTP_HEADERS_TIMEOUT_MS must not exceed HTTP_REQUEST_TIMEOUT_MS',
+         });
+      }
+
       if (data.MODE === 'production' && data.STELLAR_NETWORK === 'testnet') {
          ctx.addIssue({
             code: z.ZodIssueCode.custom,
