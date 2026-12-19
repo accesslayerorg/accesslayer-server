@@ -115,6 +115,56 @@ export const SendMailAsync = async ({
       });
 };
 
+const emailDateOptions: Intl.DateTimeFormatOptions = {
+   year: 'numeric',
+   month: 'short',
+   day: 'numeric',
+   hour: '2-digit',
+   minute: '2-digit',
+   second: '2-digit',
+   hourCycle: 'h23',
+   timeZoneName: 'long',
+};
+
+const utcEmailDateFormatter = new Intl.DateTimeFormat('en-US', {
+   ...emailDateOptions,
+   timeZone: 'UTC',
+});
+
+export function formatEmailTimestamp(
+   timestamp: Date | string | number | null | undefined,
+   recipientTimezone?: string | null
+): string {
+   if (timestamp == null) return 'Unknown time';
+
+   // Treat ISO date-times without an offset as UTC.
+   const value =
+      typeof timestamp === 'string' &&
+      /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?$/i.test(timestamp)
+         ? timestamp + 'Z'
+         : timestamp;
+   if (
+      typeof value === 'string' &&
+      !/^\d{4}-\d{2}-\d{2}(?:$|T.*(?:Z|[+-]\d{2}:?\d{2})$)/i.test(value)
+   ) {
+      return 'Unknown time';
+   }
+   const date = new Date(value);
+   if (!Number.isFinite(date.getTime())) return 'Unknown time';
+
+   if (recipientTimezone) {
+      try {
+         return new Intl.DateTimeFormat('en-US', {
+            ...emailDateOptions,
+            timeZone: recipientTimezone,
+         }).format(date);
+      } catch (error) {
+         if (!(error instanceof RangeError)) throw error;
+      }
+   }
+   return utcEmailDateFormatter.format(date);
+}
+
 // Starter email templates for Access Layer flows.
 export const EmailTemplates = {
    creatorApplicationReceived: (
@@ -130,7 +180,10 @@ export const EmailTemplates = {
       <p>Thank you for building with Access Layer.</p>
    `,
 
-   adminActivityNotification: (activity: any) => `
+   adminActivityNotification: (
+      activity: any,
+      recipientTimezone?: string | null
+   ) => `
       <h2>New Access Layer activity requires review</h2>
       
       <div style="background: #f8f9fa; padding: 20px; border-radius: 8px; margin: 20px 0;">
@@ -138,7 +191,7 @@ export const EmailTemplates = {
          <p><strong>Reference:</strong> ${activity.id}</p>
          <p><strong>Actor:</strong> ${activity.actorName || 'Unknown'}</p>
          <p><strong>Email:</strong> ${activity.actorEmail || 'Not provided'}</p>
-         <p><strong>Submitted:</strong> ${new Date(activity.createdAt).toLocaleString()}</p>
+         <p><strong>Submitted:</strong> ${formatEmailTimestamp(activity.createdAt, recipientTimezone)}</p>
       </div>
 
       <div style="background: #e8f5e8; padding: 20px; border-radius: 8px; margin: 20px 0;">

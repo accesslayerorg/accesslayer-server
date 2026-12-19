@@ -1,0 +1,141 @@
+{
+   "cycles": [
+      {
+         "edge": "src/clients/rpc-pool.ts -> src/clients/soroban.client.ts",
+         "owner": "Stellar RPC",
+         "note": "Move shared RPC client construction below the pool and client facade."
+      },
+      {
+         "edge": "src/clients/soroban.client.ts -> src/clients/rpc-pool.ts",
+         "owner": "Stellar RPC",
+         "note": "Move shared RPC client construction below the pool and client facade."
+      },
+      {
+         "edge": "src/modules/contracts/contract.service.ts -> src/modules/invoice/invoice-market.service.ts",
+         "owner": "contracts",
+         "note": "Move invoice contract discovery behind a shared service interface."
+      },
+      {
+         "edge": "src/modules/invoice/invoice-market.service.ts -> src/modules/contracts/contract.service.ts",
+         "owner": "invoice",
+         "note": "Move invoice contract discovery behind a shared service interface."
+      },
+      {
+         "edge": "src/utils/circuit-breaker.utils.ts -> src/utils/prisma.utils.ts",
+         "owner": "Server infrastructure",
+         "note": "Move dependency probes out of the breaker state module."
+      },
+      {
+         "edge": "src/utils/circuit-breaker.utils.ts -> src/utils/redis.utils.ts",
+         "owner": "Server infrastructure",
+         "note": "Move dependency probes out of the breaker state module."
+      },
+      {
+         "edge": "src/utils/prisma.utils.ts -> src/utils/circuit-breaker.utils.ts",
+         "owner": "Server infrastructure",
+         "note": "Move dependency probes out of the breaker state module."
+      },
+      {
+         "edge": "src/utils/redis.utils.ts -> src/utils/circuit-breaker.utils.ts",
+         "owner": "Server infrastructure",
+         "note": "Move dependency probes out of the breaker state module."
+      }
+   ],
+   "boundaries": [
+      {
+         "edge": "src/modules/admin/admin.routes.ts -> src/modules/acl/acl.routes.ts",
+         "owner": "admin",
+         "note": "Move cross-module HTTP wiring to the router composition layer."
+      },
+      {
+         "edge": "src/modules/admin/admin.routes.ts -> src/modules/flags/feature-flags.routes.ts",
+         "owner": "admin",
+         "note": "Move cross-module HTTP wiring to the router composition layer."
+      },
+      {
+         "edge": "src/modules/admin/admin.routes.ts -> src/modules/protocol/protocol.routes.ts",
+         "owner": "admin",
+         "note": "Move cross-module HTTP wiring to the router composition layer."
+      },
+      {
+         "edge": "src/modules/admin/admin.routes.ts -> src/modules/treasury/treasury.routes.ts",
+         "owner": "admin",
+         "note": "Move cross-module HTTP wiring to the router composition layer."
+      },
+      {
+         "edge": "src/modules/admin/sequencer.routes.ts -> src/modules/health/circuits.controllers.ts",
+         "owner": "admin",
+         "note": "Move cross-module HTTP wiring to the router composition layer."
+      },
+      {
+         "edge": "src/modules/creator/creator.routes.ts -> src/modules/creators/creators.controllers.ts",
+         "owner": "creator",
+         "note": "Move cross-module HTTP wiring to the router composition layer."
+      },
+      {
+         "edge": "src/modules/creators/creators.routes.ts -> src/modules/creator/creator-reputation.routes.ts",
+         "owner": "creators",
+         "note": "Move cross-module HTTP wiring to the router composition layer."
+      },
+      {
+         "edge": "src/modules/creators/creators.routes.ts -> src/modules/dividends/dividend.controllers.ts",
+         "owner": "creators",
+         "note": "Move cross-module HTTP wiring to the router composition layer."
+      },
+      {
+         "edge": "src/modules/governance/governance.routes.ts -> src/modules/invoice/invoice-protocol.routes.ts",
+         "owner": "governance",
+         "note": "Move cross-module HTTP wiring to the router composition layer."
+      },
+      {
+         "edge": "src/modules/keys/keys.routes.ts -> src/modules/announcements/announcements.routes.ts",
+         "owner": "keys",
+         "note": "Move cross-module HTTP wiring to the router composition layer."
+      },
+      {
+         "edge": "src/modules/keys/keys.routes.ts -> src/modules/co-creators/co-creators.routes.ts",
+         "owner": "keys",
+         "note": "Move cross-module HTTP wiring to the router composition layer."
+      },
+      {
+         "edge": "src/modules/keys/keys.routes.ts -> src/modules/content-access/content-access.routes.ts",
+         "owner": "keys",
+         "note": "Move cross-module HTTP wiring to the router composition layer."
+      },
+      {
+         "edge": "src/modules/keys/keys.routes.ts -> src/modules/creators/creators.controllers.ts",
+         "owner": "keys",
+         "note": "Move cross-module HTTP wiring to the router composition layer."
+      },
+      {
+         "edge": "src/modules/keys/keys.routes.ts -> src/modules/dividends/dividend.routes.ts",
+         "owner": "keys",
+         "note": "Move cross-module HTTP wiring to the router composition layer."
+      },
+      {
+         "edge": "src/modules/keys/keys.routes.ts -> src/modules/reports/key-reports.routes.ts",
+         "owner": "keys",
+         "note": "Move cross-module HTTP wiring to the router composition layer."
+      },
+      {
+         "edge": "src/modules/keys/keys.routes.ts -> src/modules/reserves/reserves.routes.ts",
+         "owner": "keys",
+         "note": "Move cross-module HTTP wiring to the router composition layer."
+      },
+      {
+         "edge": "src/modules/keys/keys.routes.ts -> src/modules/revenue/revenue-distributions.routes.ts",
+         "owner": "keys",
+         "note": "Move cross-module HTTP wiring to the router composition layer."
+      },
+      {
+         "edge": "src/modules/keys/keys.routes.ts -> src/modules/tips/tips.routes.ts",
+         "owner": "keys",
+         "note": "Move cross-module HTTP wiring to the router composition layer."
+      },
+      {
+         "edge": "src/modules/keys/keys.routes.ts -> src/modules/whitelist/whitelist.routes.ts",
+         "owner": "keys",
+         "note": "Move cross-module HTTP wiring to the router composition layer."
+      }
+   ]
+}
