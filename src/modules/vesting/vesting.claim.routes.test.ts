@@ -66,10 +66,12 @@ describe('POST /api/v1/vesting/:keyId/claim', () => {
       const tx = {
         vestingSchedule: {
           findUnique: jest.fn().mockImplementation(async () => {
+            const claimedAtRead = state.schedule.claimedKeys.toString();
+            const totalAtRead = state.schedule.totalKeys.toString();
             const snapshot = {
               ...state.schedule,
-              claimedKeys: { toString: () => state.schedule.claimedKeys.toString() },
-              totalKeys: { toString: () => state.schedule.totalKeys.toString() },
+              claimedKeys: { toString: () => claimedAtRead },
+              totalKeys: { toString: () => totalAtRead },
             };
             reads += 1;
             if (reads === 2) releaseReads();

@@ -180,10 +180,6 @@ vestingRouter.get(
   }
 );
 
-vestingRouter.all('/:keyId/:wallet', (_req, res) => {
-  res.set('Allow', 'GET').sendStatus(405);
-});
-
 /**
  * POST /api/v1/vesting/:keyId/claim
  *
@@ -240,7 +236,8 @@ vestingRouter.post(
         const newClaimed = claimed + claimable;
         const updated = await tx.vestingSchedule.updateMany({
           where: {
-            keyId_wallet: { keyId, wallet },
+            keyId,
+            wallet,
             claimedKeys: schedule.claimedKeys,
           },
           data: { claimedKeys: newClaimed.toString() },
@@ -250,19 +247,18 @@ vestingRouter.post(
           return { kind: 'conflict' as const };
         }
 
-      const updatedClaimable = vested > newClaimed ? vested - newClaimed : 0n;
-      const txHash = `optimistic-${Date.now()}-${Math.random().toString(16).slice(2)}`;
-      await prisma.vestingClaimHistory.create({
-        data: {
-          vestingId: schedule.id,
-          keyId: schedule.keyId,
-          wallet: schedule.wallet,
-          claimedAmount: claimable.toString(),
-          txHash,
-          ledger: currentLedger,
-        },
-      });
-      await invalidateKeyVestingCache(keyId, wallet);
+        const updatedClaimable = vested > newClaimed ? vested - newClaimed : 0n;
+        const txHash = generateSecureId('optimistic');
+        await tx.vestingClaimHistory.create({
+          data: {
+            vestingId: schedule.id,
+            keyId: schedule.keyId,
+            wallet: schedule.wallet,
+            claimedAmount: claimable.toString(),
+            txHash,
+            ledger: currentLedger,
+          },
+        });
 
         await tx.activity.create({
           data: {
@@ -325,6 +321,10 @@ vestingRouter.post(
 
 vestingRouter.all('/:keyId/claim', (_req, res) => {
   res.set('Allow', 'POST').sendStatus(405);
+});
+
+vestingRouter.all('/:keyId/:wallet', (_req, res) => {
+  res.set('Allow', 'GET').sendStatus(405);
 });
 
 export default vestingRouter;
