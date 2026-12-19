@@ -1,10 +1,12 @@
 {
    "compilerOptions": {
-      "ignoreDeprecations": "5.0",
-      "target": "es2020",
+      // Node 20 supports ES2023. Keep CommonJS for dist/server.js.
+      "target": "ES2023",
       "module": "commonjs",
-      "lib": ["es2020", "dom"],
-      "allowJs": true,
+      // Use Node globals and compile only TypeScript server sources.
+      // patches/ removes GraphQL Yoga's transitive DOM library references.
+      "lib": ["ES2023"],
+      "types": ["node"],
       "outDir": "dist",
       "rootDir": "src",
       "baseUrl": ".",

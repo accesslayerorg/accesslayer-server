@@ -34,6 +34,12 @@ jobs:
          - name: Generate Prisma client
            run: pnpm exec prisma generate
 
+         - name: Check Prisma data model reference
+           run: pnpm docs:data-model --check
+
+         - name: Vesting calculation unit tests
+           run: pnpm test --runInBand --runTestsByPath src/modules/vesting/vesting.service.test.ts
+
          - name: Lint
            run: pnpm lint
 
