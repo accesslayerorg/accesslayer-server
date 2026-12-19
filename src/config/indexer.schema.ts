@@ -12,6 +12,13 @@ export const indexerSchema = z.object({
    CREATOR_LIST_SLOW_QUERY_THRESHOLD_MS: z.coerce.number().int().positive().default(500),
    INDEXER_CURSOR_STALE_AGE_WARNING_MS: z.coerce.number().int().positive().default(300000),
    INDEXER_HEARTBEAT_STALE_THRESHOLD_MS: z.coerce.number().positive().default(300000),
+   // Ledger gap detection (#1466): warn and report a gap when the last
+   // indexed ledger is more than this many ledgers behind the network head.
+   INDEXER_LEDGER_GAP_THRESHOLD_LEDGERS: z.coerce
+      .number()
+      .int()
+      .nonnegative()
+      .default(50),
 
    // Creator on-chain metadata staleness — how old a cached metadata read can
    // be before the sync service re-fetches it (#986).

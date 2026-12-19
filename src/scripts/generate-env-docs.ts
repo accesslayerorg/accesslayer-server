@@ -108,6 +108,7 @@ const DESCRIPTIONS: Record<string, string> = {
    CIRCUIT_BREAKER_CONTRACT_ID: 'Circuit breaker contract holding per-key `max_bps` config (#987).',
    CIRCUIT_BREAKER_CONFIG_CACHE_TTL_SECONDS: 'TTL for cached circuit breaker contract reads (s).',
    DYNAMIC_FEE_CONTRACT_ID: 'Dynamic fee contract address (#1055).',
+   CREATOR_KEYS_CONTRACT_ID: 'Shared creator-keys contract (#1468). Used when a key has no registered contract of its own.',
    NONCE_REGISTRY_CONTRACT_ID: 'On-chain single-use nonce registry contract (#1039).',
    NONCE_CACHE_TTL_SECONDS: 'TTL for cached nonces (s).',
    LP_CONTRACT_ID: 'LP position registry contract address.',
@@ -181,6 +182,7 @@ const DESCRIPTIONS: Record<string, string> = {
    CREATOR_LIST_SLOW_QUERY_THRESHOLD_MS: 'Slow query threshold specifically for creator list queries (ms).',
    INDEXER_CURSOR_STALE_AGE_WARNING_MS: 'Milliseconds before the indexer cursor is considered stale.',
    INDEXER_HEARTBEAT_STALE_THRESHOLD_MS: 'Milliseconds before the indexer heartbeat is considered stale.',
+   INDEXER_LEDGER_GAP_THRESHOLD_LEDGERS: 'Ledgers behind the network head before a gap is reported (#1466).',
    METADATA_STALENESS_THRESHOLD_MS: 'Age of a cached on-chain metadata read before re-fetching (ms, #986).',
    ENABLE_INDEXER_DEDUPE: 'Enable deduplication of indexer events.',
    ENABLE_INDEXER_DLQ: 'Enable the dead-letter queue for failed indexer events.',
@@ -327,7 +329,7 @@ function isRequired(def: AnyZodDef): boolean {
 
 type ZodShape = Record<string, { _def: AnyZodDef }>;
 
-function buildTable(schema: z.ZodObject<ZodShape> | z.ZodEffects<z.ZodObject<ZodShape>>): string {
+function buildTable(schema: z.ZodTypeAny): string {
    // Unwrap ZodEffects layers, then read shape from _def.shape()
    let def = (schema as unknown as { _def: AnyZodDef })._def;
    while (def.typeName === 'ZodEffects' && def.schema) {
@@ -357,17 +359,17 @@ function buildTable(schema: z.ZodObject<ZodShape> | z.ZodEffects<z.ZodObject<Zod
 // Domain sections
 // ---------------------------------------------------------------------------
 
-const SECTIONS: Array<{ heading: string; schema: z.ZodObject<ZodShape> | z.ZodEffects<z.ZodObject<ZodShape>> }> = [
-   { heading: 'Server', schema: serverSchema as unknown as z.ZodObject<ZodShape> },
-   { heading: 'Auth', schema: authSchema as unknown as z.ZodObject<ZodShape> },
-   { heading: 'Database', schema: databaseSchema as unknown as z.ZodObject<ZodShape> },
-   { heading: 'Redis', schema: redisSchema as unknown as z.ZodObject<ZodShape> },
-   { heading: 'Third-Party Services', schema: servicesSchema as unknown as z.ZodObject<ZodShape> },
-   { heading: 'Stellar', schema: stellarSchema as unknown as z.ZodObject<ZodShape> },
-   { heading: 'Protocol', schema: protocolSchema as unknown as z.ZodObject<ZodShape> },
-   { heading: 'Indexer', schema: indexerSchema as unknown as z.ZodObject<ZodShape> },
-   { heading: 'Background Jobs', schema: jobsSchema as unknown as z.ZodObject<ZodShape> },
-   { heading: 'Observability', schema: observabilitySchema as unknown as z.ZodObject<ZodShape> },
+const SECTIONS: Array<{ heading: string; schema: z.ZodTypeAny }> = [
+   { heading: 'Server', schema: serverSchema },
+   { heading: 'Auth', schema: authSchema },
+   { heading: 'Database', schema: databaseSchema },
+   { heading: 'Redis', schema: redisSchema },
+   { heading: 'Third-Party Services', schema: servicesSchema },
+   { heading: 'Stellar', schema: stellarSchema },
+   { heading: 'Protocol', schema: protocolSchema },
+   { heading: 'Indexer', schema: indexerSchema },
+   { heading: 'Background Jobs', schema: jobsSchema },
+   { heading: 'Observability', schema: observabilitySchema },
 ];
 
 // ---------------------------------------------------------------------------
