@@ -33,6 +33,29 @@ module.exports = [
                ignoreRestSiblings: true,
             },
          ],
+         // #1469: Math.random() is not a secure source. Use
+         // generateSecureId() from src/utils/secure-id.utils.ts (or node:crypto)
+         // for IDs. Only jitter/retry helpers below may use it.
+         'no-restricted-properties': [
+            'error',
+            {
+               object: 'Math',
+               property: 'random',
+               message:
+                  'Math.random() is not allowed: use generateSecureId() from src/utils/secure-id.utils.ts or node:crypto. Only jitter/retry helpers may use it.',
+            },
+         ],
+      },
+   },
+   {
+      // Non-security randomness: delay jitter and retry backoff.
+      files: [
+         'src/utils/jitter.utils.ts',
+         'src/utils/retry-delay.utils.ts',
+         'src/workers/cache-warmer.worker.ts',
+      ],
+      rules: {
+         'no-restricted-properties': 'off',
       },
    },
 ];

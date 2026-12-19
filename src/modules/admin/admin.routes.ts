@@ -1,3 +1,4 @@
+import { generateSecureId } from '../../utils/secure-id.utils';
 import { Router } from 'express';
 import { z } from 'zod';
 import {
@@ -503,7 +504,7 @@ adminRouter.post('/protocol/fee', adminGuard, async (req: AdminRequest, res, nex
 
    try {
       const executionNotBefore = new Date(Date.now() + 48 * 60 * 60 * 1000);
-      const proposalId = `tl-fee-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+      const proposalId = generateSecureId('tl-fee');
 
       const proposal = await prisma.timelockProposal.create({
          data: {
@@ -731,7 +732,7 @@ adminRouter.post(
          const proposal = await prisma.governanceProposal.create({
             data: {
                keyId: 'timelock',
-               proposalId: `tl-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+               proposalId: generateSecureId('tl'),
                title: `Timelock: ${changeType}`,
                options: ['execute', 'cancel'],
                totalVotingWeight: '0',
@@ -1162,7 +1163,7 @@ adminRouter.post(
 
          const { durationSeconds } = parsed.data;
          const executionNotBefore = new Date(Date.now() + TIMELock_DELAY_MS);
-         const proposalId = `tl-lockup-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+         const proposalId = generateSecureId('tl-lockup');
 
          logger.info(
             {

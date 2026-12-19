@@ -159,36 +159,12 @@ Variables are grouped by domain; each domain corresponds to a file in `src/confi
 
 ## Protocol
 
-| Variable | Type | Required | Default | Description |
-| -------- | ---- | -------- | ------- | ----------- |
-| `LOCKUP_DURATION_SECONDS` | integer | No | `0` | Seconds between a key buy and when it can be resold. |
-| `STAKING_LOCK_PERIOD_OPTIONS` | string | No | `flexible=0,30d=2592000,90d=7776000,18…` | Comma-separated `name=seconds` lock period options for staking (#881). |
-| `REVENUE_DISTRIBUTION_CYCLE_DAYS` | integer | No | `7` | Protocol revenue distribution cycle length in days (#883). |
-| `REFERRAL_REWARD_BPS` | integer | No | `500` | Referral reward in basis points (500 = 5%), paid once per referee (#910). |
-| `REFERRAL_ABUSE_FUNDER_ALLOWLIST` | string | No | — | Comma-separated Stellar addresses of high-volume funders exempt from sybil checks (#1241). |
-| `ADMIN_MULTISIG_WALLETS` | string | No | — | Comma-separated Stellar addresses of the 2-of-3 admin quorum for key deprecation (#882). |
-| `KEY_SUNSET_INACTIVITY_THRESHOLD_DAYS` | integer | No | `30` | Days of inactivity before a key appears in `GET /keys/sunset-watch` (#931). |
-| `ORDER_KEEPER_PROFIT_MARGIN_BPS` | integer | No | `1000` | Minimum keeper reward over simulated fees for limit orders, in basis points (#1279). |
-| `KEY_PRICE_VELOCITY_THRESHOLD_PCT` | number | No | `50` | Price move percentage that pauses a key after each indexed trade (#1195). |
-| `KEY_PRICE_VELOCITY_WINDOW_SIZE` | integer | No | `10` | Number of trades used as the velocity comparison window (#1195). |
-| `GATE_CONFIG_CACHE_TTL_SECONDS` | integer | No | `60` | TTL for cached key content gate config reads (s, #1150). |
-| `LP_FEE_BPS` | integer | No | `30` | Basis points of trading volume allocated to LP reward pools (#1196). |
-| `LP_REWARD_ACCRUAL_ENABLED` | boolean | No | `true` | Enable the hourly LP reward accrual job. |
-| `LP_REWARD_ACCRUAL_MAX_CATCHUP_EPOCHS` | integer | No | `24` | Max missed epochs caught up per key per accrual run. |
-| `FLASH_LOAN_VIOLATION_THRESHOLD` | integer | No | `3` | Uncleared `FlashLoanGuardTriggered` violations before alert/suspend (#938). |
-| `FLASH_LOAN_AUTO_SUSPEND_ENABLED` | boolean | No | `true` | Auto-suspend wallets that exceed the flash loan violation threshold. |
-| `FLASH_LOAN_VIOLATION_COOLDOWN_HOURS` | integer | No | `24` | Hours before a violation stops counting toward the threshold. |
-| `FLASH_LOAN_SUSPENSION_DURATION_HOURS` | integer | No | `0` | Auto-suspension length in hours; `0` suspends until history clears. |
-| `FLASH_LOAN_CLEANUP_ENABLED` | boolean | No | `true` | Enable the flash loan violation cooldown cleanup job. |
-| `FLASH_LOAN_CLEANUP_INTERVAL_MINUTES` | integer | No | `60` | Minutes between cleanup passes. |
-| `TOKEN_RESCUE_ALERT_THRESHOLD` | string | No | — | Base-unit amount above which a token rescue fires one alert (#1271). |
-| `PROTOCOL_ESCAPE_DELAY_LEDGERS` | integer | No | `17280` | Ledgers after a protocol pause before escape redemptions open (#1265). |
-| `BADGE_WHALE_THRESHOLD_XLM` | number | No | `10000` | Single-swap XLM size that earns the WHALE_HOLDER badge. |
-| `BADGE_HOLD_MILESTONE_DAYS` | integer | No | `365` | Continuous hold days that earn the DIAMOND_HANDS badge. |
-| `BADGE_TOP_TRADER_MAX_RANK` | integer | No | `10` | Highest leaderboard rank (inclusive) that earns the TOP_TRADER badge. |
-| `BADGE_MINT_MAX_ATTEMPTS` | integer | No | `3` | Max mint attempts before a transient failure is treated as terminal. |
-| `VAULT_HEALTH_MONITOR_ENABLED` | boolean | No | `true` | Enable the lending vault health monitor sweep. |
-| `VAULT_LIQUIDATION_KEEPER_ENABLED` | boolean | No | `true` | Enable the liquidation keeper. |
+| Variable                               | Type         | Required | Default  | Description                                                      |
+| -------------------------------------- | ------------ | -------- | -------- | ---------------------------------------------------------------- |
+| `INDEXER_JITTER_FACTOR`                | number (0-1) | No       | `0.1`    | Random jitter factor for retry backoff (0.0 to 1.0)              |
+| `INDEXER_CURSOR_STALE_AGE_WARNING_MS`  | number       | No       | `300000` | Milliseconds before cursor is considered stale (5 minutes)       |
+| `INDEXER_HEARTBEAT_STALE_THRESHOLD_MS` | number       | No       | `300000` | Milliseconds before heartbeat is considered stale (5 minutes)    |
+| `INDEXER_LEDGER_GAP_THRESHOLD_LEDGERS` | number       | No       | `50`     | Ledgers behind the network head before a gap is reported (#1466) |
 
 ---
 

@@ -1,6 +1,7 @@
 // src/modules/events/events.integration.test.ts
 // Integration tests for Merkle-proof event integrity system (#727)
 
+import { randomUUID } from 'crypto';
 import request from 'supertest';
 import app from '../../app';
 import { prisma } from '../../utils/prisma.utils';
@@ -36,7 +37,7 @@ function clearStores() {
 beforeAll(() => {
    // Event mock
    (prisma.event.create as jest.Mock).mockImplementation(async ({ data }: any) => {
-      const id = data.id || `event-${eventsStore.size + 1}-${Math.random().toString(36).substring(2, 7)}`;
+      const id = data.id || `event-${eventsStore.size + 1}-${randomUUID()}`;
       const record = {
          ...data,
          id,
