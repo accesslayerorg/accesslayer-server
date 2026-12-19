@@ -35,6 +35,7 @@
       "validate-api": "tspec validate",
       "docs:generate": "ts-node --transpile-only src/docs/generate.ts",
       "bundle": "bash src/scripts/bundle-code.sh",
+      "db:seed": "ts-node --transpile-only prisma/seed.ts",
       "loadtest:seed": "ts-node --transpile-only loadtest/seed.ts",
       "loadtest:smoke": "k6 run --summary-export=loadtest-summary.json loadtest/smoke.js",
       "loadtest:soak": "k6 run --summary-export=loadtest-summary.json loadtest/soak.js"
@@ -48,7 +49,8 @@
       ]
    },
    "prisma": {
-      "schema": "./prisma/schema"
+      "schema": "./prisma/schema",
+      "seed": "ts-node --transpile-only prisma/seed.ts"
    },
    "dependencies": {
       "@asteasolutions/zod-to-openapi": "^7",
