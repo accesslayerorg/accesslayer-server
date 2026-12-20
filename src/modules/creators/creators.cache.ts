@@ -46,7 +46,7 @@ function logCreatorListCacheLookup(input: {
       cacheHits: creatorListCacheStats.hits,
       cacheMisses: creatorListCacheStats.misses,
       cacheHitRatio: hitRatio,
-      ttlMs: getCreatorListCacheTtlMs(),
+      ttlMs: creatorListCache.ttlMs,
       limit: input.query.limit,
       offset: input.query.offset,
       sort: input.query.sort,
