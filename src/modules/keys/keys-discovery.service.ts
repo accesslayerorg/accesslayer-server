@@ -74,21 +74,25 @@ const WINDOW_MS: Record<'24h' | '7d' | '30d', number> = {
  * that traded, so callers merge with the creator list for the zero-volume
  * tail.
  *
- * `Trade.price` is a String column (stroops), so Prisma cannot sum it
- * server-side — rows are fetched and summed client-side as BigInt.
+ * `Trade.price` is a String column (stroops), so the sum is cast to numeric
+ * and aggregated inside PostgreSQL. Aggregating in one indexed pass keeps the
+ * leaderboard and discovery queries independent of trade-row count; streaming
+ * every row into the process made `GET /v1/discovery/trending` and the
+ * leaderboard degrade as the trade table grew (#1524).
  */
 export async function aggregateVolumeByCreator(
    window: '24h' | '7d' | '30d'
 ): Promise<Map<string, bigint>> {
    const since = new Date(Date.now() - WINDOW_MS[window]);
-   const rows = await prisma.trade.findMany({
-      where: { timestamp: { gte: since } },
-      select: { creatorId: true, price: true },
-   });
+   const rows = await prisma.$queryRaw<
+      Array<{ creatorId: string; volume: bigint | string | null }>
+   >`SELECT "creatorId", SUM("price"::numeric)::bigint AS volume
+     FROM "Trade"
+     WHERE "timestamp" >= ${since}
+     GROUP BY "creatorId"`;
    const out = new Map<string, bigint>();
    for (const row of rows) {
-      const prev = out.get(row.creatorId) ?? 0n;
-      out.set(row.creatorId, prev + BigInt(row.price));
+      out.set(row.creatorId, BigInt(row.volume ?? 0));
    }
    return out;
 }
