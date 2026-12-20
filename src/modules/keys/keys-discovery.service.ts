@@ -82,28 +82,24 @@ const WINDOW_MS: Record<'24h' | '7d' | '30d', number> = {
 };
 
 /**
- * Aggregate per-creator trade volume (sum of `price`, in stroops) over the
- * requested window, grouped by creator, descending. Returns only creators
- * that traded, so callers merge with the creator list for the zero-volume
- * tail.
- *
- * `Trade.price` is a String column (stroops), so Prisma cannot sum it
- * server-side — rows are fetched and summed client-side as BigInt.
+ * Aggregate trade volume in PostgreSQL instead of transferring every trade
+ * row to the API process. Trade.price is text (stroops), so cast it to
+ * numeric for an exact sum and convert the result to BigInt.
  */
 export async function aggregateVolumeByCreator(
    window: '24h' | '7d' | '30d'
 ): Promise<Map<string, bigint>> {
    const since = new Date(Date.now() - WINDOW_MS[window]);
-   const rows = await prisma.trade.findMany({
-      where: { timestamp: { gte: since } },
-      select: { creatorId: true, price: true },
-   });
-   const out = new Map<string, bigint>();
-   for (const row of rows) {
-      const prev = out.get(row.creatorId) ?? 0n;
-      out.set(row.creatorId, prev + BigInt(row.price));
-   }
-   return out;
+   const rows = await prisma.$queryRaw<
+      Array<{ creatorId: string; volume: string }>
+   >`
+      SELECT "creatorId", SUM("price"::numeric)::text AS volume
+      FROM "Trade"
+      WHERE "timestamp" >= ${since}
+        AND "creatorId" IS NOT NULL
+      GROUP BY "creatorId"
+   `;
+   return new Map(rows.map((row) => [row.creatorId, BigInt(row.volume)]));
 }
 
 /**
