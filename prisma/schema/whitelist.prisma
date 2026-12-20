@@ -9,3 +9,22 @@ model Whitelist {
   @@unique([address, creatorId])
   @@index([creatorId])
 }
+
+/// A wallet's request to be added to a key's whitelist. `status` is one of
+/// `pending` | `approved` | `rejected`. One application per wallet per key.
+model KeyWhitelistApplication {
+  id         String    @id @default(cuid())
+  creatorId  String
+  wallet     String
+  message    String?
+  status     String    @default("pending")
+  reason     String?
+  reviewedBy String?
+  reviewedAt DateTime?
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+
+  @@unique([creatorId, wallet])
+  @@index([creatorId, status, createdAt])
+  @@map("key_whitelist_applications")
+}

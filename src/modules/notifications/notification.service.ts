@@ -378,6 +378,37 @@ async function buildVaultHealthWarning(
    );
 }
 
+/** Approved whitelist applications for the wallet, newest first. */
+async function buildWhitelistApplicationApproved(
+   walletAddress: string,
+   lastReadAt: Date | null
+): Promise<NotificationItem[]> {
+   const approved = await prisma.keyWhitelistApplication.findMany({
+      where: { wallet: walletAddress, status: 'approved' },
+      select: { id: true, creatorId: true, reviewedAt: true, updatedAt: true },
+      orderBy: { updatedAt: 'desc' },
+      take: 50,
+   });
+
+   return approved.map(
+      (app: {
+         id: string;
+         creatorId: string;
+         reviewedAt: Date | null;
+         updatedAt: Date;
+      }) => {
+         const createdAt = app.reviewedAt ?? app.updatedAt;
+         return {
+            id: `whitelist_application_approved:${app.id}`,
+            type: NOTIFICATION_TYPES.WHITELIST_APPLICATION_APPROVED,
+            createdAt: createdAt.toISOString(),
+            read: isRead(createdAt, lastReadAt),
+            payload: { keyId: app.creatorId, applicationId: app.id },
+         };
+      }
+   );
+}
+
 export async function listNotifications(
    walletAddress: string,
    now: Date = new Date()
@@ -392,6 +423,7 @@ export async function listNotifications(
       keyDeprecated,
       circuitBreakerTrips,
       vaultHealthWarnings,
+      whitelistApprovals,
    ] = await Promise.all([
       buildTradeCompleted(walletAddress, lastReadAt),
       buildLockupExpiring(walletAddress, lastReadAt, now),
@@ -400,6 +432,7 @@ export async function listNotifications(
       buildKeyDeprecated(walletAddress, lastReadAt),
       buildCircuitBreakerTripped(walletAddress, lastReadAt),
       buildVaultHealthWarning(walletAddress, lastReadAt),
+      buildWhitelistApplicationApproved(walletAddress, lastReadAt),
    ]);
 
    return [
@@ -410,6 +443,7 @@ export async function listNotifications(
       ...keyDeprecated,
       ...circuitBreakerTrips,
       ...vaultHealthWarnings,
+      ...whitelistApprovals,
    ].sort(
       (a, b) =>
          new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()

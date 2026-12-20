@@ -1,5 +1,10 @@
 import { AsyncController } from '../../types/auth.types';
+import { AuthenticatedRequest } from '../../middlewares/jwt-auth.middleware';
+import { buildPaginationMeta } from '../../utils/pagination.utils';
 import {
+   sendConflict,
+   sendForbidden,
+   sendPaginatedSuccess,
    sendSuccess,
    sendValidationError,
    sendNotFound,
@@ -11,6 +16,10 @@ import {
    AddWhitelistBodySchema,
    RemoveWhitelistParamsSchema,
    CheckWhitelistBodySchema,
+   ApplyWhitelistBodySchema,
+   ListWhitelistApplicationsQuerySchema,
+   ReviewWhitelistApplicationParamsSchema,
+   RejectWhitelistApplicationBodySchema,
 } from './whitelist.schemas';
 import {
    getWhitelistStatus,
@@ -20,6 +29,10 @@ import {
    removeWalletFromWhitelist,
    listWhitelist,
    getBulkWhitelistStatus,
+   submitWhitelistApplication,
+   listPendingWhitelistApplications,
+   approveWhitelistApplication,
+   rejectWhitelistApplication,
 } from './whitelist.service';
 
 /**
@@ -210,6 +223,212 @@ export const httpListWhitelist: AsyncController = async (req, res, next) => {
 
       const wallets = await listWhitelist(creatorId);
       return sendSuccess(res, { wallets, total: wallets.length });
+   } catch (error) {
+      next(error);
+   }
+};
+
+/**
+ * POST /keys/:keyId/whitelist/apply
+ * Authenticated (JWT). Stores an application for the caller's wallet. The
+ * optional body `wallet` must match the authenticated wallet. A repeat
+ * application returns the existing application unchanged.
+ */
+export const httpApplyToWhitelist: AsyncController = async (
+   req,
+   res,
+   next
+) => {
+   try {
+      const keyId = (req.params.key_id ?? req.params.keyId) as string;
+      const parsed = ApplyWhitelistBodySchema.safeParse(req.body ?? {});
+      if (!parsed.success) {
+         return sendValidationError(
+            res,
+            'Invalid request body',
+            zodIssuesToDetails(parsed.error.issues)
+         );
+      }
+
+      const authWallet = (req as AuthenticatedRequest).user!.wallet;
+      const wallet = parsed.data.wallet ?? authWallet;
+      if (wallet !== authWallet) {
+         return sendForbidden(
+            res,
+            'Applications can only be submitted for your own wallet'
+         );
+      }
+
+      const creatorId = await resolveCreatorId(keyId);
+      if (!creatorId) {
+         return sendNotFound(res, 'Key');
+      }
+
+      const result = await submitWhitelistApplication(
+         creatorId,
+         wallet,
+         parsed.data.message
+      );
+      if (result.outcome === 'already_whitelisted') {
+         return sendConflict(res, 'Wallet is already whitelisted');
+      }
+      return sendSuccess(
+         res,
+         { ...result.application, alreadyApplied: result.outcome === 'existing' },
+         result.outcome === 'created' ? 201 : 200
+      );
+   } catch (error) {
+      next(error);
+   }
+};
+
+/**
+ * GET /keys/:keyId/whitelist/applications
+ * Creator-only. Paginated pending applications, oldest first.
+ */
+export const httpListWhitelistApplications: AsyncController = async (
+   req,
+   res,
+   next
+) => {
+   try {
+      const keyId = (req.params.key_id ?? req.params.keyId) as string;
+      const parsed = ListWhitelistApplicationsQuerySchema.safeParse(req.query);
+      if (!parsed.success) {
+         return sendValidationError(
+            res,
+            'Invalid query parameters',
+            zodIssuesToDetails(parsed.error.issues)
+         );
+      }
+
+      const creatorId = await resolveCreatorId(keyId);
+      if (!creatorId) {
+         return sendNotFound(res, 'Key');
+      }
+
+      const { page, pageSize } = parsed.data;
+      const { items, total } = await listPendingWhitelistApplications(
+         creatorId,
+         page,
+         pageSize
+      );
+      const meta = buildPaginationMeta({ page, pageSize, totalItems: total });
+      return sendPaginatedSuccess(res, items, {
+         page: meta.page,
+         limit: meta.pageSize,
+         totalCount: meta.totalItems,
+         totalPages: meta.totalPages,
+         hasNextPage: meta.hasNextPage,
+         hasPrevPage: meta.hasPreviousPage,
+      });
+   } catch (error) {
+      next(error);
+   }
+};
+
+/**
+ * POST /keys/:keyId/whitelist/applications/:wallet/approve
+ * Creator-only. Adds the wallet to the whitelist and marks it approved.
+ */
+export const httpApproveWhitelistApplication: AsyncController = async (
+   req,
+   res,
+   next
+) => {
+   try {
+      const keyId = (req.params.key_id ?? req.params.keyId) as string;
+      const parsed = ReviewWhitelistApplicationParamsSchema.safeParse({
+         keyId,
+         wallet: req.params.wallet,
+      });
+      if (!parsed.success) {
+         return sendValidationError(
+            res,
+            'Invalid path parameters',
+            zodIssuesToDetails(parsed.error.issues)
+         );
+      }
+
+      const creatorId = await resolveCreatorId(parsed.data.keyId);
+      if (!creatorId) {
+         return sendNotFound(res, 'Key');
+      }
+
+      const result = await approveWhitelistApplication(
+         creatorId,
+         parsed.data.wallet,
+         (req as AuthenticatedRequest).user!.wallet
+      );
+      if (result.outcome === 'not_found') {
+         return sendNotFound(res, 'Whitelist application');
+      }
+      if (result.outcome === 'conflict') {
+         return sendConflict(
+            res,
+            `Application is already ${result.application.status}`
+         );
+      }
+      return sendSuccess(res, result.application);
+   } catch (error) {
+      next(error);
+   }
+};
+
+/**
+ * POST /keys/:keyId/whitelist/applications/:wallet/reject
+ * Creator-only. Marks the application rejected with an optional reason.
+ */
+export const httpRejectWhitelistApplication: AsyncController = async (
+   req,
+   res,
+   next
+) => {
+   try {
+      const keyId = (req.params.key_id ?? req.params.keyId) as string;
+      const params = ReviewWhitelistApplicationParamsSchema.safeParse({
+         keyId,
+         wallet: req.params.wallet,
+      });
+      if (!params.success) {
+         return sendValidationError(
+            res,
+            'Invalid path parameters',
+            zodIssuesToDetails(params.error.issues)
+         );
+      }
+      const body = RejectWhitelistApplicationBodySchema.safeParse(
+         req.body ?? {}
+      );
+      if (!body.success) {
+         return sendValidationError(
+            res,
+            'Invalid request body',
+            zodIssuesToDetails(body.error.issues)
+         );
+      }
+
+      const creatorId = await resolveCreatorId(params.data.keyId);
+      if (!creatorId) {
+         return sendNotFound(res, 'Key');
+      }
+
+      const result = await rejectWhitelistApplication(
+         creatorId,
+         params.data.wallet,
+         (req as AuthenticatedRequest).user!.wallet,
+         body.data.reason
+      );
+      if (result.outcome === 'not_found') {
+         return sendNotFound(res, 'Whitelist application');
+      }
+      if (result.outcome === 'conflict') {
+         return sendConflict(
+            res,
+            `Application is already ${result.application.status}`
+         );
+      }
+      return sendSuccess(res, result.application);
    } catch (error) {
       next(error);
    }

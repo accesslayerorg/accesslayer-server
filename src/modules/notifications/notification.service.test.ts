@@ -41,6 +41,7 @@ jest.mock('../../utils/prisma.utils', () => ({
       circuitBreakerTrip: { findMany: jest.fn() },
       priceAlert: { findMany: jest.fn() },
       vaultHealth: { findMany: jest.fn().mockResolvedValue([]) },
+      keyWhitelistApplication: { findMany: jest.fn().mockResolvedValue([]) },
    },
 }));
 

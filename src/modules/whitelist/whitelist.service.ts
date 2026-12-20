@@ -572,3 +572,181 @@ export async function creatorExists(creatorId: string): Promise<boolean> {
       return false;
    }
 }
+
+// ── Whitelist applications ───────────────────────────────────
+
+export interface WhitelistApplication {
+   id: string;
+   wallet: string;
+   message: string | null;
+   status: string;
+   reason: string | null;
+   reviewedBy: string | null;
+   reviewedAt: Date | null;
+   createdAt: Date;
+}
+
+const applicationSelect = {
+   id: true,
+   wallet: true,
+   message: true,
+   status: true,
+   reason: true,
+   reviewedBy: true,
+   reviewedAt: true,
+   createdAt: true,
+} as const;
+
+export type SubmitApplicationResult =
+   | { outcome: 'created'; application: WhitelistApplication }
+   | { outcome: 'existing'; application: WhitelistApplication }
+   | { outcome: 'already_whitelisted' };
+
+/**
+ * Stores a whitelist application. A wallet that already applied gets its
+ * existing application back instead of a new row.
+ */
+export async function submitWhitelistApplication(
+   creatorId: string,
+   wallet: string,
+   message?: string
+): Promise<SubmitApplicationResult> {
+   const existing = await prisma.keyWhitelistApplication.findUnique({
+      where: { creatorId_wallet: { creatorId, wallet } },
+      select: applicationSelect,
+   });
+   if (existing) {
+      return { outcome: 'existing', application: existing };
+   }
+
+   const whitelisted = await prisma.whitelist.findFirst({
+      where: { creatorId, address: wallet },
+      select: { id: true },
+   });
+   if (whitelisted) {
+      return { outcome: 'already_whitelisted' };
+   }
+
+   try {
+      const application = await prisma.keyWhitelistApplication.create({
+         data: { creatorId, wallet, message: message || null },
+         select: applicationSelect,
+      });
+      return { outcome: 'created', application };
+   } catch (error) {
+      // Concurrent duplicate submission: unique (creatorId, wallet) fired.
+      if ((error as { code?: string }).code === 'P2002') {
+         const raced = await prisma.keyWhitelistApplication.findUnique({
+            where: { creatorId_wallet: { creatorId, wallet } },
+            select: applicationSelect,
+         });
+         if (raced) return { outcome: 'existing', application: raced };
+      }
+      throw error;
+   }
+}
+
+/**
+ * Returns one page of pending applications, oldest first.
+ */
+export async function listPendingWhitelistApplications(
+   creatorId: string,
+   page: number,
+   pageSize: number
+): Promise<{ items: WhitelistApplication[]; total: number }> {
+   const where = { creatorId, status: 'pending' };
+   const [items, total] = await Promise.all([
+      prisma.keyWhitelistApplication.findMany({
+         where,
+         select: applicationSelect,
+         orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
+         skip: (page - 1) * pageSize,
+         take: pageSize,
+      }),
+      prisma.keyWhitelistApplication.count({ where }),
+   ]);
+   return { items, total };
+}
+
+export type ReviewApplicationResult =
+   | { outcome: 'not_found' }
+   | { outcome: 'conflict'; application: WhitelistApplication }
+   | { outcome: 'ok'; application: WhitelistApplication };
+
+/**
+ * Approves a pending application and adds the wallet to the whitelist in
+ * one transaction. Re-approving an approved application is a no-op.
+ */
+export async function approveWhitelistApplication(
+   creatorId: string,
+   wallet: string,
+   reviewer: string
+): Promise<ReviewApplicationResult> {
+   const application = await prisma.keyWhitelistApplication.findUnique({
+      where: { creatorId_wallet: { creatorId, wallet } },
+      select: applicationSelect,
+   });
+   if (!application) return { outcome: 'not_found' };
+   if (application.status === 'approved') {
+      return { outcome: 'ok', application };
+   }
+   if (application.status !== 'pending') {
+      return { outcome: 'conflict', application };
+   }
+
+   const [, updated] = await prisma.$transaction([
+      prisma.whitelist.createMany({
+         data: [{ address: wallet, creatorId }],
+         skipDuplicates: true,
+      }),
+      prisma.keyWhitelistApplication.update({
+         where: { creatorId_wallet: { creatorId, wallet } },
+         data: {
+            status: 'approved',
+            reason: null,
+            reviewedBy: reviewer,
+            reviewedAt: new Date(),
+         },
+         select: applicationSelect,
+      }),
+   ]);
+
+   await invalidateWhitelistCache(creatorId, wallet);
+   await invalidateWhitelistCache(creatorId);
+   return { outcome: 'ok', application: updated };
+}
+
+/**
+ * Rejects a pending application, recording an optional reason.
+ * Re-rejecting a rejected application is a no-op.
+ */
+export async function rejectWhitelistApplication(
+   creatorId: string,
+   wallet: string,
+   reviewer: string,
+   reason?: string
+): Promise<ReviewApplicationResult> {
+   const application = await prisma.keyWhitelistApplication.findUnique({
+      where: { creatorId_wallet: { creatorId, wallet } },
+      select: applicationSelect,
+   });
+   if (!application) return { outcome: 'not_found' };
+   if (application.status === 'rejected') {
+      return { outcome: 'ok', application };
+   }
+   if (application.status !== 'pending') {
+      return { outcome: 'conflict', application };
+   }
+
+   const updated = await prisma.keyWhitelistApplication.update({
+      where: { creatorId_wallet: { creatorId, wallet } },
+      data: {
+         status: 'rejected',
+         reason: reason || null,
+         reviewedBy: reviewer,
+         reviewedAt: new Date(),
+      },
+      select: applicationSelect,
+   });
+   return { outcome: 'ok', application: updated };
+}
