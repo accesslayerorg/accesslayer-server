@@ -16,7 +16,10 @@ import { BoundedCache } from '../../utils/bounded-cache';
 export const DISCOVERY_CACHE_TTL_MS = 5 * 60 * 1000;
 const MAX_CACHE_ENTRIES = 50;
 
-const _cache = new BoundedCache<string, unknown>(MAX_CACHE_ENTRIES, DISCOVERY_CACHE_TTL_MS);
+const _cache = new BoundedCache<string, unknown>(
+   MAX_CACHE_ENTRIES,
+   DISCOVERY_CACHE_TTL_MS
+);
 
 /** Bumped on trade events and new key deployments to bust all discovery cache entries. */
 let generation = 0;
@@ -25,7 +28,9 @@ export function invalidateDiscoveryCache(): void {
    generation += 1;
    _cache.clear();
 }
-export function getDiscoveryCacheMetrics() { return _cache.metrics(); }
+export function getDiscoveryCacheMetrics() {
+   return _cache.metrics();
+}
 
 export type DiscoveryCacheQuery = 'trending' | 'new' | 'graduating';
 
@@ -49,7 +54,7 @@ function cacheSet<T>(
    body: T,
    _ttlMs: number = DISCOVERY_CACHE_TTL_MS
 ): void {
-   _cache.set(key, body);
+   _cache.set(key, body, _ttlMs);
 }
 
 // ─── Shared types ──────────────────────────────────────────────────────────────

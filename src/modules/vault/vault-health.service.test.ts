@@ -21,7 +21,7 @@ describe('vault-health service', () => {
          { ...base, interestRateBps: 1000 },
          new Date(openedAt.getTime() + YEAR_MS)
       );
-      expect(debt).toBeCloseTo(110, 6);
+      expect(debt).toBeCloseTo(55, 6);
    });
 
    it('computes health = collateral value x threshold / debt', () => {

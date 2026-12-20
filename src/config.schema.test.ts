@@ -101,6 +101,7 @@ describe('.env.example sync', () => {
     */
    const ENV_EXAMPLE_ONLY = new Set([
       'BACKFILL_EVENT_SOURCE_URL', // scripts/backfill.ts only — not read by the app
+      'TEST_DATABASE_URL', // test database connection — not read by the app at runtime
    ]);
 
    /**

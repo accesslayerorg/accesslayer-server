@@ -27,7 +27,10 @@ import { logger } from '../../utils/logger.utils';
 
 const MAX_CACHE_ENTRIES = 200;
 const DISCOVERY_TTL_MS = 60_000; // 60s TTL per the issue
-const responseCache = new BoundedCache<string, unknown>(MAX_CACHE_ENTRIES, DISCOVERY_TTL_MS);
+const responseCache = new BoundedCache<string, unknown>(
+   MAX_CACHE_ENTRIES,
+   DISCOVERY_TTL_MS
+);
 
 /** Bumped whenever a key is created, so discovery results refresh immediately. */
 let cacheGeneration = 0;
@@ -36,13 +39,19 @@ export function invalidateKeysCache(): void {
    cacheGeneration += 1;
    responseCache.clear();
 }
-export function getKeysDiscoveryCacheMetrics() { return responseCache.metrics(); }
+export function getKeysDiscoveryCacheMetrics() {
+   return responseCache.metrics();
+}
 
 function cacheGet(key: string): unknown | undefined {
    return responseCache.get(key);
 }
 
-function cacheSet(key: string, body: unknown, _ttlMs: number = DISCOVERY_TTL_MS): void {
+function cacheSet(
+   key: string,
+   body: unknown,
+   _ttlMs: number = DISCOVERY_TTL_MS
+): void {
    responseCache.set(key, body);
 }
 

@@ -133,8 +133,9 @@ describe('getLeaderboard (#896)', () => {
          { creatorId: 'high', volume: 999n },
          { creatorId: 'mid', volume: 50n },
       ]);
-      mockedPrisma.creatorProfile.findMany.mockImplementation(async (args: any) =>
-         (args.where.id.in as string[]).map((id) => CREATOR(id, id, '10', '5'))
+      mockedPrisma.creatorProfile.findMany.mockImplementation(
+         async (args: any) =>
+            (args.where.id.in as string[]).map(id => CREATOR(id, id, '10', '5'))
       );
 
       const body = await getLeaderboard('24h', 10);

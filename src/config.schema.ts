@@ -246,6 +246,10 @@ export const envSchema = z
       // signing. When absent the server falls back to an ephemeral random keypair.
       STELLAR_AUTH_SECRET: optionalNonEmptyString,
 
+      // Docs visibility (#1224): always on outside production; set to true to
+      // expose Swagger UI in production.
+      DOCS_ENABLED: booleanCoerce.default(false),
+
       // Stellar network
       STELLAR_NETWORK: z
          .enum(['testnet', 'mainnet'], {
