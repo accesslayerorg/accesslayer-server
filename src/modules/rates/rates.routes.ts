@@ -1,4 +1,4 @@
-// src/routes/rates.routes.ts
+// src/modules/rates/rates.routes.ts
 // XLM fiat rate proxy (#1219).
 //
 // GET /xlm?currencies=usd,eur,ngn
@@ -15,17 +15,17 @@ import {
    sendError,
    sendValidationError,
    zodIssuesToDetails,
-} from '../utils/api-response.utils';
-import { sendRateLimitError } from '../utils/rate-limit-response.utils';
-import { logger } from '../utils/logger.utils';
-import { createRateLimitStore } from '../utils/redis-rate-limit-store';
+} from '../../utils/api-response.utils';
+import { sendRateLimitError } from '../../utils/rate-limit-response.utils';
+import { logger } from '../../utils/logger.utils';
+import { createRateLimitStore } from '../../utils/redis-rate-limit-store';
 import {
    FiatRateUpstreamError,
    SUPPORTED_CURRENCIES,
    fiatRateService,
    isSupportedCurrency,
    type SupportedCurrency,
-} from '../services/fiat-rate.service';
+} from '../../services/fiat-rate.service';
 
 /** Window for the per-IP limit on this route. */
 export const FIAT_RATES_RATE_LIMIT_WINDOW_MS = 60_000;

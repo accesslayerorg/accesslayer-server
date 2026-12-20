@@ -1,4 +1,4 @@
-jest.mock('../services/related-keys.service', () => ({
+jest.mock('../../services/related-keys.service', () => ({
    DEFAULT_RELATED_KEYS_LIMIT: 8,
    MAX_RELATED_KEYS_LIMIT: 20,
    RelatedKeysService: {
@@ -8,8 +8,8 @@ jest.mock('../services/related-keys.service', () => ({
 
 import express from 'express';
 import supertest from 'supertest';
-import { RelatedKeysService } from '../services/related-keys.service';
-import keysRouter from './keys.routes';
+import { RelatedKeysService } from '../../services/related-keys.service';
+import keysRouter from './related-keys.routes';
 
 const findMock = RelatedKeysService.find as jest.Mock;
 
