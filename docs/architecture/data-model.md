@@ -2,7 +2,7 @@
 
 Generated from [prisma/schema](../../prisma/schema). Run `pnpm docs:data-model` to regenerate.
 
-<!-- Schema SHA-256: 2757298a7c66bbc826c34a8918b7993312d3101ac7c62ac100c253649740a645 -->
+<!-- Schema SHA-256: 014a6cea4393c4edafedb7330983cd51d0fb874e14402aa5e9e027a82bb014df -->
 
 ## Domains
 
@@ -4590,6 +4590,28 @@ Cached account funding source: the account that issued the `create_account` oper
 
 [Schema source](../../prisma/schema/revenue.prisma)
 
+### CreatorRevenueEvent
+
+Idempotent creator revenue ledger populated by indexers and confirmed claims.
+
+| Field | Type | Attributes | Description |
+| --- | --- | --- | --- |
+| `id` | `String` | `@id @default(cuid())` |  |
+| `wallet` | `String` |  |  |
+| `type` | `String` |  |  |
+| `amount` | `Decimal` | `@db.Decimal(30, 0)` |  |
+| `timestamp` | `DateTime` |  |  |
+| `txHash` | `String` |  |  |
+| `eventIndex` | `Int` | `@default(0)` |  |
+| `sources` | `Json?` |  |  |
+| `createdAt` | `DateTime` | `@default(now())` |  |
+
+**Model attributes**
+
+- `@@unique([txHash, eventIndex])`
+- `@@index([wallet, timestamp(sort: Desc), id(sort: Desc)])`
+- `@@map("creator_revenue_events")`
+
 ### RevenueCycle
 
 One distribution cycle of the protocol revenue pool. Finalized (snapshot) when the cycle first ends and is read/claimed — kept as an audit trail of the fees aggregated into the pool for that window.
@@ -5910,3 +5932,26 @@ One row per successful on-chain VestingClaimed event (or optimistic claim). Lets
 
 - `@@unique([address, creatorId])`
 - `@@index([creatorId])`
+
+### KeyWhitelistApplication
+
+A wallet's request to be added to a key's whitelist. `status` is one of `pending` &#124; `approved` &#124; `rejected`. One application per wallet per key.
+
+| Field | Type | Attributes | Description |
+| --- | --- | --- | --- |
+| `id` | `String` | `@id @default(cuid())` |  |
+| `creatorId` | `String` |  |  |
+| `wallet` | `String` |  |  |
+| `message` | `String?` |  |  |
+| `status` | `String` | `@default("pending")` |  |
+| `reason` | `String?` |  |  |
+| `reviewedBy` | `String?` |  |  |
+| `reviewedAt` | `DateTime?` |  |  |
+| `createdAt` | `DateTime` | `@default(now())` |  |
+| `updatedAt` | `DateTime` | `@updatedAt` |  |
+
+**Model attributes**
+
+- `@@unique([creatorId, wallet])`
+- `@@index([creatorId, status, createdAt])`
+- `@@map("key_whitelist_applications")`
