@@ -1,3 +1,4 @@
+import { randomUUID } from 'crypto';
 import { Prisma } from '@prisma/client';
 import { prisma } from '../utils/prisma.utils';
 import { logger } from '../utils/logger.utils';
@@ -17,6 +18,9 @@ export function floorToUtcHour(date: Date): Date {
       )
    );
 }
+
+/** Rows written per statement; keeps each statement far below the bind-parameter limit. */
+export const BUCKET_WRITE_CHUNK_SIZE = 500;
 
 const DECIMAL_PATTERN = /^[0-9]+(\.[0-9]+)?$/;
 
@@ -49,6 +53,45 @@ export interface HourlyBucketAggregate {
 }
 
 export class HourlyAggregator {
+   /**
+    * Writes buckets with multi-row `INSERT ... ON CONFLICT DO UPDATE` statements
+    * in chunks, so N buckets cost ceil(N / chunk) statements instead of N round
+    * trips. Rerunning with the same buckets leaves identical rows (idempotent).
+    */
+   static async writeBuckets(buckets: HourlyBucketAggregate[]): Promise<void> {
+      if (buckets.length === 0) return;
+      const started = Date.now();
+      let statements = 0;
+
+      for (let i = 0; i < buckets.length; i += BUCKET_WRITE_CHUNK_SIZE) {
+         const chunk = buckets.slice(i, i + BUCKET_WRITE_CHUNK_SIZE);
+         const rows = chunk.map(
+            bucket =>
+               Prisma.sql`(${randomUUID()}, ${bucket.keyId}, ${bucket.bucketStart}, ${bucket.trades}, ${bucket.volumeExact}::numeric, NOW(), NOW())`
+         );
+         await prisma.$executeRaw(Prisma.sql`
+            INSERT INTO "trade_hourly_stats"
+               ("id", "keyId", "bucketStart", "trades", "volume", "createdAt", "updatedAt")
+            VALUES ${Prisma.join(rows)}
+            ON CONFLICT ("keyId", "bucketStart") DO UPDATE SET
+               "trades" = EXCLUDED."trades",
+               "volume" = EXCLUDED."volume",
+               "updatedAt" = NOW()
+         `);
+         statements += 1;
+      }
+
+      logger.info(
+         {
+            type: 'hourly_aggregator_write',
+            rowsWritten: buckets.length,
+            statements,
+            durationMs: Date.now() - started,
+         },
+         'Hourly stat buckets written'
+      );
+   }
+
    /**
     * Backfill check: recomputes `[from, to]` exactly from trades and compares
     * with the stored buckets. Returns the buckets whose stored trades or volume
@@ -165,23 +208,7 @@ export class HourlyAggregator {
          }
       );
 
-      for (const bucket of results) {
-         await prisma.tradeHourlyStat.upsert({
-            where: {
-               keyId_bucketStart: {
-                  keyId: bucket.keyId,
-                  bucketStart: bucket.bucketStart,
-               },
-            },
-            create: {
-               keyId: bucket.keyId,
-               bucketStart: bucket.bucketStart,
-               trades: bucket.trades,
-               volume: bucket.volumeExact,
-            },
-            update: { trades: bucket.trades, volume: bucket.volumeExact },
-         });
-      }
+      await HourlyAggregator.writeBuckets(results);
 
       return results;
    }

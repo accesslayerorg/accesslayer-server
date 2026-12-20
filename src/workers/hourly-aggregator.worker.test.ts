@@ -1,16 +1,19 @@
 import { prisma } from '../utils/prisma.utils';
 import {
+   BUCKET_WRITE_CHUNK_SIZE,
    exactTradeValue,
    HourlyAggregator,
 } from './hourly-aggregator.worker';
 
 jest.mock('../utils/prisma.utils', () => ({
    prisma: {
+      $executeRaw: jest.fn().mockResolvedValue(1),
       trade: { findMany: jest.fn() },
-      tradeHourlyStat: { findMany: jest.fn(), upsert: jest.fn() },
+      tradeHourlyStat: { findMany: jest.fn() },
    },
 }));
 
+const executeRaw = prisma.$executeRaw as unknown as jest.Mock;
 const tradeFindMany = prisma.trade.findMany as unknown as jest.Mock;
 const statFindMany = prisma.tradeHourlyStat.findMany as unknown as jest.Mock;
 
@@ -89,6 +92,59 @@ describe('HourlyAggregator.aggregateRange', () => {
       );
       expect(bucket.trades).toBe(1000);
       expect(bucket.volumeExact).toBe('10.0000000');
+   });
+});
+
+describe('HourlyAggregator.writeBuckets', () => {
+   function buckets(count: number) {
+      return Array.from({ length: count }, (_, i) => ({
+         keyId: `k${i}`,
+         bucketStart: new Date(t0),
+         trades: 1,
+         volume: 1,
+         volumeExact: '1.0000000',
+      }));
+   }
+
+   it('writes nothing for no buckets', async () => {
+      await HourlyAggregator.writeBuckets([]);
+      expect(executeRaw).not.toHaveBeenCalled();
+   });
+
+   it('uses one statement for a small hour', async () => {
+      await HourlyAggregator.writeBuckets(buckets(10));
+      expect(executeRaw).toHaveBeenCalledTimes(1);
+   });
+
+   it('uses a small fixed number of statements for many buckets', async () => {
+      const count = BUCKET_WRITE_CHUNK_SIZE * 2 + 200;
+      await HourlyAggregator.writeBuckets(buckets(count));
+      expect(executeRaw).toHaveBeenCalledTimes(3);
+   });
+
+   it('upserts so a rerun produces identical rows', async () => {
+      await HourlyAggregator.writeBuckets(buckets(2));
+      const sql = executeRaw.mock.calls[0][0];
+      expect(sql.strings.join(' ')).toContain('ON CONFLICT ("keyId", "bucketStart") DO UPDATE');
+      // Same input twice gives the same statement values apart from generated ids.
+      await HourlyAggregator.writeBuckets(buckets(2));
+      const strip = (call: { values: unknown[] }) => call.values.filter((_, i) => i % 5 !== 0);
+      expect(strip(executeRaw.mock.calls[1][0])).toEqual(strip(executeRaw.mock.calls[0][0]));
+   });
+
+   it('is used by aggregateRange and returns the same result shape', async () => {
+      tradeFindMany.mockResolvedValue([trade('k1', '2', '10', t0)]);
+      const result = await HourlyAggregator.aggregateRange(new Date(t0), new Date(t0 + HOUR));
+      expect(result).toEqual([
+         {
+            keyId: 'k1',
+            bucketStart: new Date(t0),
+            trades: 1,
+            volume: 20,
+            volumeExact: '20.0000000',
+         },
+      ]);
+      expect(executeRaw).toHaveBeenCalledTimes(1);
    });
 });
 
