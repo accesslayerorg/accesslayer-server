@@ -131,7 +131,7 @@ import commentsRouter from './comments/comments.routes';
 import { commentsModerationRouter } from './comments/comments.routes';
 import { adminReportsRouter } from './reports/key-reports.routes';
 import { BASE as CREATORS_BASE } from '../constants/creator.constants';
-import { relatedKeysRouter } from '../routes/keys.routes';
+import { relatedKeysRouter } from './keys/related-keys.routes';
 import { paymentAssetsRouter, quotesRouter } from './payments/payment-assets.routes';
 import { bountiesRouter, creatorBountiesRouter } from './bounties/bounty.routes';
 import { dcaRouter } from './dca/dca.routes';

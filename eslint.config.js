@@ -60,6 +60,30 @@ module.exports = [
                   'Math.random() is not allowed: use generateSecureId() from src/utils/secure-id.utils.ts or node:crypto. Only jitter/retry helpers may use it.',
             },
          ],
+         // #1403: retired folder layout. Middleware lives only in
+         // src/middlewares, and feature routes live inside their module under
+         // src/modules/<feature>/.
+         'no-restricted-imports': [
+            'error',
+            {
+               patterns: [
+                  {
+                     group: [
+                        './routes/*',
+                        '../routes/*',
+                        '../../routes/*',
+                        '../../../routes/*',
+                        './middleware/*',
+                        '../middleware/*',
+                        '../../middleware/*',
+                        '../../../middleware/*',
+                     ],
+                     message:
+                        'Retired path: middleware belongs in src/middlewares and feature routes belong in src/modules/<feature>/ (see CONTRIBUTING.md).',
+                  },
+               ],
+            },
+         ],
       },
    },
    {

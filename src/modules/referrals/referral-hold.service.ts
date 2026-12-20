@@ -22,7 +22,10 @@ import {
    decodeCursor,
    encodeCursor,
 } from '../../utils/cursor.utils';
-import { roundXlm } from './referrals.service';
+import {
+   decimalToStroops,
+   stroopsToXlmNumber,
+} from '../../utils/stroops.utils';
 
 export type ReferralHoldStatusValue = 'PENDING' | 'RELEASED' | 'REJECTED';
 export type ReferralHoldResolution = 'RELEASED' | 'REJECTED';
@@ -77,6 +80,7 @@ interface HoldRow {
 }
 
 interface WithheldTotals {
+   rewardStroops: bigint;
    rewardXlm: number;
    trades: number;
 }
@@ -94,12 +98,21 @@ async function withheldTotals(
    const grouped = await db.referralHoldReward.groupBy({
       by: ['holdId'],
       where: { holdId: { in: holdIds } },
-      _sum: { rewardXlm: true },
+      _sum: { rewardXlm: true, rewardStroops: true },
       _count: { _all: true },
    });
    for (const row of grouped) {
+      const sum = row._sum as {
+         rewardStroops?: bigint | number | null;
+         rewardXlm?: unknown;
+      };
+      const rewardStroops =
+         sum.rewardStroops !== null && sum.rewardStroops !== undefined
+            ? BigInt(sum.rewardStroops)
+            : decimalToStroops(String(sum.rewardXlm ?? '0'));
       totals.set(row.holdId, {
-         rewardXlm: roundXlm(Number(row._sum.rewardXlm ?? 0)),
+         rewardStroops,
+         rewardXlm: stroopsToXlmNumber(rewardStroops),
          trades: row._count._all,
       });
    }
@@ -235,13 +248,25 @@ export async function resolveReferralHold(
          if (rewards.length > 0) {
             await tx.referralEvent.createMany({
                data: rewards
-                  .filter(reward => Number(reward.rewardXlm) > 0)
                   .map(reward => ({
+                     reward,
+                     rewardStroops:
+                        reward.rewardStroops !== null &&
+                        reward.rewardStroops !== undefined
+                           ? BigInt(reward.rewardStroops)
+                           : decimalToStroops(String(reward.rewardXlm)),
+                  }))
+                  .filter(entry => entry.rewardStroops > 0n)
+                  .map(({ reward, rewardStroops }) => ({
                      walletAddress: existing.referrerAddress,
                      refereeAddress: existing.refereeAddress,
                      keyId: reward.keyId,
                      amount: reward.rewardXlm,
+                     amountStroops: rewardStroops,
                      tierMultiplier: reward.tierMultiplier,
+                     tierMultiplierBps:
+                        reward.tierMultiplierBps ??
+                        Math.round(reward.tierMultiplier * 10_000),
                      ...(reward.txHash ? { txHash: reward.txHash } : {}),
                      ...(reward.eventIndex !== null &&
                      reward.eventIndex !== undefined
@@ -276,6 +301,7 @@ export async function resolveReferralHold(
          referrerAddress: hold.referrerAddress,
          refereeAddress: hold.refereeAddress,
          rewardXlm: totals?.rewardXlm ?? 0,
+         rewardStroops: (totals?.rewardStroops ?? 0n).toString(),
          withheldTrades: totals?.trades ?? 0,
       },
       'Referral hold resolved'

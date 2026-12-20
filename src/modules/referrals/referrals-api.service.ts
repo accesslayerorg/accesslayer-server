@@ -8,6 +8,7 @@ import {
 } from '@stellar/stellar-base';
 import { prisma } from '../../utils/prisma.utils';
 import { envConfig } from '../../config';
+import { decimalToStroops, stroopsToXlmNumber } from '../../utils/stroops.utils';
 import { horizonGet } from '../../clients/horizon.client';
 import {
    encodeCursor,
@@ -117,7 +118,11 @@ export async function getReferralHistory(
       items: page.map((row) => ({
          id: row.id,
          keyId: row.keyId,
-         amountXlm: Number(row.amount),
+         amountXlm: stroopsToXlmNumber(
+            row.amountStroops !== null && row.amountStroops !== undefined
+               ? BigInt(row.amountStroops)
+               : decimalToStroops(String(row.amount))
+         ),
          txHash: row.txHash,
          eventIndex: row.eventIndex,
          refereeAddress: row.refereeAddress,

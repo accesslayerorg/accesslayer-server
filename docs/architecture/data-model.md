@@ -2,7 +2,7 @@
 
 Generated from [prisma/schema](../../prisma/schema). Run `pnpm docs:data-model` to regenerate.
 
-<!-- Schema SHA-256: 2757298a7c66bbc826c34a8918b7993312d3101ac7c62ac100c253649740a645 -->
+<!-- Schema SHA-256: eb906e8f0c2d3f59f3dc829c80230ff10a0c2bbbe3a4abc0d16c1b7dd2dc58c7 -->
 
 ## Domains
 
@@ -4378,8 +4378,10 @@ Referral fee earnings indexed from the on-chain `referral_fee_paid` event. One r
 | `keyId` | `String` |  | Key (creator id) whose trade generated the fee |
 | `creatorId` | `String?` |  | Optional denormalised creator id for joins |
 | `refereeAddress` | `String?` |  | Referred wallet whose trade generated the fee. Null for fees that were not attributed to a specific referee (e.g. raw on-chain events). |
-| `amount` | `Decimal` |  | Fee amount in XLM |
-| `tierMultiplier` | `Float` | `@default(1.0)` | Tier multiplier applied at the time of this reward (1.0, 1.5, or 2.0) |
+| `amount` | `Decimal` |  | Fee amount in XLM (legacy; kept for rolling-deploy compatibility). |
+| `amountStroops` | `BigInt?` |  | Fee amount in integer stroops (1 XLM = 10^7 stroops). Source of truth for reward arithmetic and reconstruction of `amount`. |
+| `tierMultiplier` | `Float` | `@default(1.0)` | Tier multiplier applied at the time of this reward (legacy float 1.0, 1.5, or 2.0; kept for rolling-deploy compatibility). |
+| `tierMultiplierBps` | `Int` | `@default(10000)` | Tier multiplier in basis points (10000 = 1x, 15000 = 1.5x, 20000 = 2x). |
 | `txHash` | `String?` |  | Transaction correlation |
 | `eventIndex` | `Int?` |  |  |
 | `createdAt` | `DateTime` | `@default(now())` |  |
@@ -4442,7 +4444,8 @@ Referral reward earnings indexed from the on-chain `ReferralRewardDistributed` e
 | `referrerWallet` | `String` |  | Wallet that earned the reward |
 | `sourceWallet` | `String` |  | Referred wallet whose activity generated the reward |
 | `tier` | `Int` |  | Referral tier (1, 2 or 3) |
-| `amount` | `Decimal` | `@db.Decimal(20, 7)` | Reward amount in XLM |
+| `amount` | `Decimal` | `@db.Decimal(20, 7)` | Reward amount in XLM (legacy; kept for rolling-deploy compatibility). |
+| `amountStroops` | `BigInt?` |  | Reward amount in integer stroops. Source of truth for reward sums. |
 | `ledger` | `Int` |  | Chain correlation |
 | `txHash` | `String` |  |  |
 | `eventIndex` | `Int` |  |  |
@@ -4491,8 +4494,10 @@ One reward withheld by a PENDING `ReferralHold` (#1241): everything needed to wr
 | `holdId` | `String` |  |  |
 | `hold` | [`ReferralHold`](#referralhold) | `@relation(fields: [holdId], references: [id], onDelete: Cascade)` |  |
 | `keyId` | `String` |  |  |
-| `rewardXlm` | `Decimal` | `@db.Decimal(20, 7)` |  |
-| `tierMultiplier` | `Float` | `@default(1.0)` | Tier multiplier in effect when the reward was earned. |
+| `rewardXlm` | `Decimal` | `@db.Decimal(20, 7)` | Reward amount in XLM (legacy; kept for rolling-deploy compatibility). |
+| `rewardStroops` | `BigInt?` |  | Reward amount in integer stroops. Source of truth for reward totals. |
+| `tierMultiplier` | `Float` | `@default(1.0)` | Tier multiplier in effect when the reward was earned (legacy float). |
+| `tierMultiplierBps` | `Int` | `@default(10000)` | Tier multiplier in basis points (10000 = 1x, 15000 = 1.5x, 20000 = 2x). |
 | `txHash` | `String?` |  |  |
 | `eventIndex` | `Int?` |  |  |
 | `tradedAt` | `DateTime` |  |  |

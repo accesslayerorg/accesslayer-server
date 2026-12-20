@@ -3,16 +3,16 @@ import {
    DEFAULT_RELATED_KEYS_LIMIT,
    MAX_RELATED_KEYS_LIMIT,
    RelatedKeysService,
-} from '../services/related-keys.service';
+} from '../../services/related-keys.service';
 import {
    getPriceCeilingStatus,
    KeyNotFoundError,
-} from '../modules/keys/price-ceiling.service';
+} from './price-ceiling.service';
 import {
    sendNotFound,
    sendSuccess,
    sendValidationError,
-} from '../utils/api-response.utils';
+} from '../../utils/api-response.utils';
 
 export function parseRelatedKeysLimit(raw: unknown): number | null {
    if (raw === undefined || raw === null || raw === '') {
