@@ -2,7 +2,7 @@
 
 Generated from [prisma/schema](../../prisma/schema). Run `pnpm docs:data-model` to regenerate.
 
-<!-- Schema SHA-256: f97b0f0195bffa622e07e49f78a3b574042e35f19a4141f963f724150e9d9ba9 -->
+<!-- Schema SHA-256: fe738fce01d0278c436c2ef69361336c18dca52ffc6d37cf02677940efb8605f -->
 
 ## Domains
 
@@ -6088,3 +6088,26 @@ One row per successful on-chain VestingClaimed event (or optimistic claim). Lets
 
 - `@@unique([address, creatorId])`
 - `@@index([creatorId])`
+
+### KeyWhitelistApplication
+
+A wallet's request to be added to a key's whitelist. `status` is one of `pending` &#124; `approved` &#124; `rejected`. One application per wallet per key.
+
+| Field | Type | Attributes | Description |
+| --- | --- | --- | --- |
+| `id` | `String` | `@id @default(cuid())` |  |
+| `creatorId` | `String` |  |  |
+| `wallet` | `String` |  |  |
+| `message` | `String?` |  |  |
+| `status` | `String` | `@default("pending")` |  |
+| `reason` | `String?` |  |  |
+| `reviewedBy` | `String?` |  |  |
+| `reviewedAt` | `DateTime?` |  |  |
+| `createdAt` | `DateTime` | `@default(now())` |  |
+| `updatedAt` | `DateTime` | `@updatedAt` |  |
+
+**Model attributes**
+
+- `@@unique([creatorId, wallet])`
+- `@@index([creatorId, status, createdAt])`
+- `@@map("key_whitelist_applications")`
