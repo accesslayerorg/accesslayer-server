@@ -235,6 +235,32 @@ jobs:
          - name: Verify contract error catalog
            run: pnpm exec ts-node --transpile-only scripts/build-error-catalog.ts --contracts-dir contracts-src --check
 
+   contract-event-fixtures:
+      # Fails when an event of the pinned contracts revision changed, or when an
+      # event is neither handled by the server nor listed as ignored (#1495).
+      # Update the pin as described in docs/contract-event-fixtures.md.
+      runs-on: ubuntu-latest
+
+      steps:
+         - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+         - name: Read pinned contracts revision
+           id: pin
+           run: echo "sha=$(tr -d '[:space:]' < contracts-revision.txt)" >> "$GITHUB_OUTPUT"
+
+         - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+           with:
+              repository: accesslayerorg/accesslayer-contracts
+              ref: ${{ steps.pin.outputs.sha }}
+              path: contracts-src
+
+         - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+           with:
+              node-version: 20
+
+         - name: Check contract event fixtures
+           run: node scripts/check-event-fixtures.cjs --contracts-dir contracts-src --check
+
    migration-safety:
       # Checks only migrations added or changed by the pull request against the
       # base branch. See docs/migrations.md (#1344).
