@@ -12,6 +12,7 @@ export const NOTIFICATION_TYPES = {
    MILESTONE_CROSSED: 'milestone_crossed',
    CIRCUIT_BREAKER_TRIPPED: 'circuit_breaker_tripped',
    VAULT_HEALTH_WARNING: 'vault_health_warning',
+   WHITELIST_APPLICATION_APPROVED: 'whitelist_application_approved',
 } as const;
 
 export type NotificationType =

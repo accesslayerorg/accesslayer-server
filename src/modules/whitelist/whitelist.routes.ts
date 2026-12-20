@@ -1,7 +1,14 @@
 import { NextFunction, Request, Response, Router } from 'express';
-import { requireKeyCreator } from '../../middlewares/jwt-auth.middleware';
+import {
+   requireJwtAuth,
+   requireKeyCreator,
+} from '../../middlewares/jwt-auth.middleware';
 import {
    httpAddToWhitelist,
+   httpApplyToWhitelist,
+   httpApproveWhitelistApplication,
+   httpListWhitelistApplications,
+   httpRejectWhitelistApplication,
    httpCheckWhitelistBulk,
    httpGetWhitelistStatus,
    httpListWhitelist,
@@ -26,6 +33,57 @@ whitelistRouter.post(
    ['/:key_id/whitelist/check', '/:keyId/whitelist/check'],
    normalizeKeyId,
    httpCheckWhitelistBulk
+);
+
+/**
+ * POST /keys/:keyId/whitelist/apply
+ * Authenticated (JWT). Submits a whitelist application for the caller.
+ */
+whitelistRouter.post(
+   ['/:key_id/whitelist/apply', '/:keyId/whitelist/apply'],
+   normalizeKeyId,
+   requireJwtAuth,
+   httpApplyToWhitelist
+);
+
+/**
+ * GET /keys/:keyId/whitelist/applications
+ * Creator-only (JWT). Paginated pending applications. Registered before the
+ * public `/whitelist/:wallet` route so "applications" is not read as a wallet.
+ */
+whitelistRouter.get(
+   ['/:key_id/whitelist/applications', '/:keyId/whitelist/applications'],
+   normalizeKeyId,
+   requireKeyCreator('keyId'),
+   httpListWhitelistApplications
+);
+
+/**
+ * POST /keys/:keyId/whitelist/applications/:wallet/approve
+ * Creator-only (JWT). Whitelists the applicant.
+ */
+whitelistRouter.post(
+   [
+      '/:key_id/whitelist/applications/:wallet/approve',
+      '/:keyId/whitelist/applications/:wallet/approve',
+   ],
+   normalizeKeyId,
+   requireKeyCreator('keyId'),
+   httpApproveWhitelistApplication
+);
+
+/**
+ * POST /keys/:keyId/whitelist/applications/:wallet/reject
+ * Creator-only (JWT). Rejects the application with an optional reason.
+ */
+whitelistRouter.post(
+   [
+      '/:key_id/whitelist/applications/:wallet/reject',
+      '/:keyId/whitelist/applications/:wallet/reject',
+   ],
+   normalizeKeyId,
+   requireKeyCreator('keyId'),
+   httpRejectWhitelistApplication
 );
 
 /**
