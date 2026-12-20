@@ -35,7 +35,6 @@ Generated from [prisma/schema](../../prisma/schema). Run `pnpm docs:data-model` 
 - [conviction.prisma](#convictionprisma)
 - [creator-verification.prisma](#creator-verificationprisma)
 - [creator.prisma](#creatorprisma)
-- [curve-update.prisma]���q�^
 - [curve-update.prisma](#curve-updateprisma)
 - [dca.prisma](#dcaprisma)
 - [disclosure.prisma](#disclosureprisma)
