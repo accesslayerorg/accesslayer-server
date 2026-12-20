@@ -154,6 +154,19 @@ Complete reference for all server configuration environment variables.
 
 ## Performance & Observability
 
+### Inbound HTTP Server
+
+| Variable                     | Type   | Required | Default  | Description                                                                                             |
+| ---------------------------- | ------ | -------- | -------- | ------------------------------------------------------------------------------------------------------- |
+| `HTTP_REQUEST_TIMEOUT_MS`    | number | No       | `120000` | Maximum time to receive a complete request, including its body; slow requests receive HTTP 408.         |
+| `HTTP_HEADERS_TIMEOUT_MS`    | number | No       | `60000`  | Maximum time to receive complete HTTP headers; must not exceed `HTTP_REQUEST_TIMEOUT_MS`.               |
+| `HTTP_KEEP_ALIVE_TIMEOUT_MS` | number | No       | `65000`  | Idle keep-alive time after a response; default exceeds the common 60-second load-balancer idle timeout. |
+
+These settings apply while the server receives requests and while a connection is idle
+between requests. They do not impose a response-duration limit, so active SSE streams are
+not cut off by these timeouts. If a load balancer uses an idle timeout longer than 65 seconds,
+set `HTTP_KEEP_ALIVE_TIMEOUT_MS` higher than that value.
+
 ### Logging
 
 | Variable                          | Type    | Required | Default                | Description                                                                                                              |
