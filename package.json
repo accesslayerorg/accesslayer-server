@@ -106,6 +106,7 @@
       "zod-validation-error": "^3.5.2"
    },
    "devDependencies": {
+      "@eslint/js": "^9.26.0",
       "@seriousme/openapi-schema-validator": "^1.7.1",
       "@types/bcrypt": "^6.0.0",
       "@types/cors": "^2.8.17",
@@ -127,6 +128,7 @@
       "@typescript-eslint/eslint-plugin": "^8.32.0",
       "@typescript-eslint/parser": "^8.32.0",
       "eslint": "^9.26.0",
+      "globals": "^14.0.0",
       "husky": "^9.1.7",
       "jest": "^30.3.0",
       "lint-staged": "^15.5.2",
