@@ -25,3 +25,15 @@ model LpEventLog {
 
   @@unique([txHash, eventIndex])
 }
+
+// One row per reward accrual run for a key; the APR is computed over a recent
+// window of these rows (#1482).
+model LpRewardAccrual {
+  id         String   @id @default(cuid())
+  keyId      String
+  amount     Decimal
+  recordedAt DateTime @default(now())
+
+  @@index([keyId, recordedAt])
+  @@map("lp_reward_accruals")
+}
