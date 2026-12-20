@@ -16,13 +16,20 @@ type CreatorListCacheStats = {
 };
 
 const MAX_CREATOR_LIST_CACHE_ENTRIES = 250;
-const creatorListCache = new BoundedCache<string, CreatorListCacheEntry>(MAX_CREATOR_LIST_CACHE_ENTRIES, CREATOR_PUBLIC_ROUTE_CACHE_MAX_AGE_SECONDS.publicRead * 1000);
+const creatorListCache = new BoundedCache<string, CreatorListCacheEntry>(
+   MAX_CREATOR_LIST_CACHE_ENTRIES,
+   getCreatorListCacheTtlMs()
+);
 const creatorListCacheStats: CreatorListCacheStats = {
    hits: 0,
    misses: 0,
 };
 
 export function getCreatorListCacheMetrics() { return creatorListCache.metrics(); }
+
+function getCreatorListCacheTtlMs(): number {
+   return CREATOR_PUBLIC_ROUTE_CACHE_MAX_AGE_SECONDS.publicRead * 1000;
+}
 
 function logCreatorListCacheLookup(input: {
    cacheKey: string;
