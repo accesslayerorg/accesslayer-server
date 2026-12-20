@@ -11,3 +11,16 @@ model Spotlight {
 
   @@index([endsAt])
 }
+
+model KeySpotlightBid {
+  id        String   @id @default(cuid())
+  keyId     String
+  wallet    String
+  amount    Decimal  @db.Decimal(30, 7)
+  epochId   String
+  createdAt DateTime @default(now())
+
+  @@index([keyId, epochId, amount(sort: Desc)])
+  @@index([keyId, epochId, wallet])
+  @@map("key_spotlight_bids")
+}
