@@ -2,3 +2,5 @@ docs/openapi.json
 error-catalog.json
 
 docs/architecture/data-model.md
+src/__fixtures__/contract-events.json
+packages/sdk/src/generated/schema.ts

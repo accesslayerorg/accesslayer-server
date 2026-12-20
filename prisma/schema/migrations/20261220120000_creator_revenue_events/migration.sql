@@ -1,3 +1,6 @@
+SET lock_timeout = '5s';
+SET statement_timeout = '30s';
+
 CREATE TABLE "creator_revenue_events" (
   "id" TEXT NOT NULL,
   "wallet" TEXT NOT NULL,
