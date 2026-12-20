@@ -1,0 +1,133 @@
+{
+   "description": "Curve vectors for creator-keys math::compute_price and apply_percentage_fee. Amounts are stroops as decimal strings. Shared with the contracts repository.",
+   "vectors": [
+      {
+         "basePrice": "10000000",
+         "slope": "1000000",
+         "curve": "linear",
+         "supply": 0,
+         "amount": 1,
+         "feeBps": 0,
+         "price": "10000000",
+         "buyCost": "10000000"
+      },
+      {
+         "basePrice": "10000000",
+         "slope": "1000000",
+         "curve": "linear",
+         "supply": 10,
+         "amount": 5,
+         "feeBps": 0,
+         "price": "110000000",
+         "buyCost": "110000000",
+         "sellPayout": "85000000"
+      },
+      {
+         "basePrice": "10000000",
+         "slope": "1000000",
+         "curve": "linear",
+         "supply": 0,
+         "amount": 1,
+         "feeBps": 100,
+         "price": "10000000",
+         "buyCost": "10100000"
+      },
+      {
+         "basePrice": "10000000",
+         "slope": "1000000",
+         "curve": "linear",
+         "supply": 1000,
+         "amount": 50,
+         "feeBps": 500,
+         "price": "51725000000",
+         "buyCost": "54311250000",
+         "sellPayout": "46763750000"
+      },
+      {
+         "basePrice": "10000000",
+         "slope": "1000000",
+         "curve": "linear",
+         "supply": 7,
+         "amount": 3,
+         "feeBps": 333,
+         "price": "54000000",
+         "buyCost": "55798200",
+         "sellPayout": "43501500"
+      },
+      {
+         "basePrice": "10000000",
+         "slope": "1000000",
+         "curve": "linear",
+         "supply": 123456,
+         "amount": 200,
+         "feeBps": 250,
+         "price": "24713100000000",
+         "buyCost": "25330927500000",
+         "sellPayout": "24056272500000"
+      },
+      {
+         "basePrice": "5000000",
+         "slope": "0",
+         "curve": "flat",
+         "supply": 40,
+         "amount": 10,
+         "feeBps": 500,
+         "price": "50000000",
+         "buyCost": "52500000",
+         "sellPayout": "47500000"
+      },
+      {
+         "basePrice": "5000000",
+         "slope": "2000",
+         "curve": "quadratic",
+         "supply": 0,
+         "amount": 4,
+         "feeBps": 0,
+         "price": "20028000",
+         "buyCost": "20028000"
+      },
+      {
+         "basePrice": "5000000",
+         "slope": "2000",
+         "curve": "quadratic",
+         "supply": 25,
+         "amount": 10,
+         "feeBps": 500,
+         "price": "67570000",
+         "buyCost": "70948500",
+         "sellPayout": "54881500"
+      },
+      {
+         "basePrice": "5000000",
+         "slope": "2000",
+         "curve": "quadratic",
+         "supply": 100000,
+         "amount": 100,
+         "feeBps": 1234,
+         "price": "2001981156700000",
+         "buyCost": "2249025631436780",
+         "sellPayout": "1751430299495220"
+      },
+      {
+         "basePrice": "1",
+         "slope": "1",
+         "curve": "linear",
+         "supply": 3,
+         "amount": 1,
+         "feeBps": 1,
+         "price": "4",
+         "buyCost": "4",
+         "sellPayout": "3"
+      },
+      {
+         "basePrice": "9999",
+         "slope": "1",
+         "curve": "flat",
+         "supply": 0,
+         "amount": 3,
+         "feeBps": 1,
+         "price": "29997",
+         "buyCost": "29999"
+      }
+   ]
+}
