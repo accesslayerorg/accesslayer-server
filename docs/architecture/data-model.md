@@ -2,7 +2,7 @@
 
 Generated from [prisma/schema](../../prisma/schema). Run `pnpm docs:data-model` to regenerate.
 
-<!-- Schema SHA-256: b243472781450226ca854a54e572aa92c5bd133405e0dc18c017b8d56bfc5253 -->
+<!-- Schema SHA-256: 9017bcf06cd194fc2e93fb98f3120a30096253339f0bc9450f5e26db8448b4f6 -->
 
 ## Domains
 
@@ -3479,6 +3479,22 @@ Latest health computed for a lending position by the monitor; one row per positi
 **Model attributes**
 
 - `@@unique([txHash, eventIndex])`
+
+### LpRewardAccrual
+
+One row per reward accrual run for a key; the APR is computed over a recent window of these rows (#1482).
+
+| Field | Type | Attributes | Description |
+| --- | --- | --- | --- |
+| `id` | `String` | `@id @default(cuid())` |  |
+| `keyId` | `String` |  |  |
+| `amount` | `Decimal` |  |  |
+| `recordedAt` | `DateTime` | `@default(now())` |  |
+
+**Model attributes**
+
+- `@@index([keyId, recordedAt])`
+- `@@map("lp_reward_accruals")`
 
 ## lp-allocation.prisma
 
