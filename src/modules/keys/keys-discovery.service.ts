@@ -1,4 +1,5 @@
 import { prisma } from '../../utils/prisma.utils';
+import { BoundedCache } from '../../utils/bounded-cache';
 import { logger } from '../../utils/logger.utils';
 
 /**
@@ -24,10 +25,9 @@ import { logger } from '../../utils/logger.utils';
 // Cache (generation-keyed TTL map)
 // ─────────────────────────────────────────────────────────────────────────────
 
-type CacheEntry = { body: unknown; expiresAt: number };
-
-const responseCache = new Map<string, CacheEntry>();
 const MAX_CACHE_ENTRIES = 200;
+const DISCOVERY_TTL_MS = 60_000; // 60s TTL per the issue
+const responseCache = new BoundedCache<string, unknown>(MAX_CACHE_ENTRIES, DISCOVERY_TTL_MS);
 
 /** Bumped whenever a key is created, so discovery results refresh immediately. */
 let cacheGeneration = 0;
@@ -36,31 +36,14 @@ export function invalidateKeysCache(): void {
    cacheGeneration += 1;
    responseCache.clear();
 }
+export function getKeysDiscoveryCacheMetrics() { return responseCache.metrics(); }
 
 function cacheGet(key: string): unknown | undefined {
-   const entry = responseCache.get(key);
-   if (!entry) return undefined;
-   if (entry.expiresAt <= Date.now()) {
-      responseCache.delete(key);
-      return undefined;
-   }
-   return entry.body;
+   return responseCache.get(key);
 }
 
-function cacheSet(
-   key: string,
-   body: unknown,
-   ttlMs: number = DISCOVERY_TTL_MS
-): void {
-   if (responseCache.size >= MAX_CACHE_ENTRIES) {
-      const oldest = [...responseCache.entries()].sort(
-         (a, b) => a[1].expiresAt - b[1].expiresAt
-      );
-      for (let i = 0; i < Math.min(10, oldest.length); i += 1) {
-         responseCache.delete(oldest[i][0]);
-      }
-   }
-   responseCache.set(key, { body, expiresAt: Date.now() + ttlMs });
+function cacheSet(key: string, body: unknown, _ttlMs: number = DISCOVERY_TTL_MS): void {
+   responseCache.set(key, body);
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -91,21 +74,25 @@ const WINDOW_MS: Record<'24h' | '7d' | '30d', number> = {
  * that traded, so callers merge with the creator list for the zero-volume
  * tail.
  *
- * `Trade.price` is a String column (stroops), so Prisma cannot sum it
- * server-side — rows are fetched and summed client-side as BigInt.
+ * `Trade.price` is a String column (stroops), so the sum is cast to numeric
+ * and aggregated inside PostgreSQL. Aggregating in one indexed pass keeps the
+ * leaderboard and discovery queries independent of trade-row count; streaming
+ * every row into the process made `GET /v1/discovery/trending` and the
+ * leaderboard degrade as the trade table grew (#1524).
  */
 export async function aggregateVolumeByCreator(
    window: '24h' | '7d' | '30d'
 ): Promise<Map<string, bigint>> {
    const since = new Date(Date.now() - WINDOW_MS[window]);
-   const rows = await prisma.trade.findMany({
-      where: { timestamp: { gte: since } },
-      select: { creatorId: true, price: true },
-   });
+   const rows = await prisma.$queryRaw<
+      Array<{ creatorId: string; volume: bigint | string | null }>
+   >`SELECT "creatorId", SUM("price"::numeric)::bigint AS volume
+     FROM "Trade"
+     WHERE "timestamp" >= ${since}
+     GROUP BY "creatorId"`;
    const out = new Map<string, bigint>();
    for (const row of rows) {
-      const prev = out.get(row.creatorId) ?? 0n;
-      out.set(row.creatorId, prev + BigInt(row.price));
+      out.set(row.creatorId, BigInt(row.volume ?? 0));
    }
    return out;
 }
@@ -158,7 +145,6 @@ export interface DiscoveryResponse {
    cached_at: number;
 }
 
-const DISCOVERY_TTL_MS = 60_000; // 60s TTL per the issue
 const TRENDING_LIMIT = 5;
 const NEW_LISTINGS_LIMIT = 10;
 

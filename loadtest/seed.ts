@@ -13,6 +13,21 @@ export const SEED_USER_ID = 'seed-loadtest-user-id';
 export const SEED_KEY_PREFIX = 'seed-key-';
 export const SEED_TRADE_PREFIX = 'seed-trade-';
 
+async function ensureSearchVector(db: any): Promise<void> {
+   await db.$executeRawUnsafe(`
+    ALTER TABLE "CreatorProfile"
+    ADD COLUMN IF NOT EXISTS "search_vector" tsvector
+    GENERATED ALWAYS AS (
+      setweight(to_tsvector('english', coalesce("displayName", '')), 'A') ||
+      setweight(to_tsvector('english', coalesce("bio", '')), 'B')
+    ) STORED
+  `);
+   await db.$executeRawUnsafe(`
+    CREATE INDEX IF NOT EXISTS "CreatorProfile_search_vector_idx"
+    ON "CreatorProfile" USING GIN ("search_vector")
+  `);
+}
+
 /**
  * Idempotently seeds 10,000 keys and 100,000 trades.
  * Safe to run repeatedly.
@@ -31,6 +46,9 @@ export async function seedLoadTestData(db: any = defaultPrisma): Promise<void> {
             return String(this.value);
          }
       };
+
+   // Prisma db push cannot create this PostgreSQL-only generated column.
+   await ensureSearchVector(db);
 
    console.log('--- Starting load test data seeding ---');
 
@@ -162,7 +180,7 @@ export async function seedLoadTestData(db: any = defaultPrisma): Promise<void> {
                buyer: SEED_WALLET_ADDRESS,
                creatorId: `${SEED_KEY_PREFIX}${keyIndex}`,
                quantity: '1',
-               price: ((index % 100) + 1).toFixed(2),
+               price: String(((index % 100) + 1) * 10_000_000),
                ledger: 1000000 + Math.floor(index / 10),
                txHash: `0xseedtx${paddedIndex}${String(index).padStart(20, '0')}`,
                timestamp: new Date(now - (TARGET_TRADES - index) * 1000),
