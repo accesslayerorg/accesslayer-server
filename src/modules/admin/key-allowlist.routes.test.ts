@@ -44,7 +44,12 @@ function address(seed: number): string {
 
 const adminToken = jwt.sign(
    { role: 'admin', sub: 'admin-1' },
-   process.env.JWT_SECRET as string
+   process.env.JWT_SECRET as string,
+   {
+      algorithm: 'HS256',
+      issuer: process.env.JWT_ISSUER || 'accesslayer-server',
+      audience: process.env.JWT_AUDIENCE || 'accesslayer-server',
+   }
 );
 
 function postCsv(csv: Buffer | string, query = '') {
