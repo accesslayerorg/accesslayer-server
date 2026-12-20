@@ -38,7 +38,9 @@ See [Backend Domain Model and Endpoint Boundaries](./docs/architecture/domain-bo
 
 ## Local setup
 
-New contributors should follow the [Local Development Setup Guide](./docs/local-development-setup.md) — it covers prerequisites, environment configuration, migrations, seeding, starting the API server and indexer, and verifying the result end to end.
+New contributors should follow the [Local Development Setup Guide](./docs/local-development-setup.md) — it covers prerequisites, environment configuration, migrations, seeding, starting the API server, and verifying the result end to end.
+
+See also the [Documentation Index](./docs/README.md) for every guide in this repository.
 
 Condensed version for returning contributors:
 

@@ -6,11 +6,12 @@ for the generic Zod-based validation layer that wraps these parameters.
 
 ## Overview
 
-Creator lookup endpoints accept three optional identifier fields. Each field is
-read directly from `req.query` by
-[`parseCreatorPublicQuery`](../../src/utils/creator-public-query.util.ts) and
-forwarded to the service layer as-is. No coercion, trimming, or case-folding is
-applied at the utility level — normalization is the caller's responsibility.
+Creator lookup endpoints accept three optional identifier fields. The key names
+are defined in
+[`src/constants/creator-public-query.constants.ts`](../../src/constants/creator-public-query.constants.ts).
+Fields are read from `req.query` and validated through `parsePublicQuery`; apply
+the normalization rules below in the Zod schema so every caller gets the same
+behavior.
 
 | Query key        | Constant                                    | Typical format          |
 | :--------------- | :------------------------------------------ | :---------------------- |
@@ -103,7 +104,6 @@ const creatorLookupSchema = z.object({
 
 ## Related files
 
-- [`src/utils/creator-public-query.util.ts`](../../src/utils/creator-public-query.util.ts) — raw query extraction
 - [`src/utils/public-query-parse.utils.ts`](../../src/utils/public-query-parse.utils.ts) — Zod-based parse + validation
 - [`src/constants/creator-public-query.constants.ts`](../../src/constants/creator-public-query.constants.ts) — query key constants
 - [`src/modules/creator/`](../../src/modules/creator/) — creator module routes and services

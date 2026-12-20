@@ -4,6 +4,23 @@
 
 The query normalization debug helper provides diagnostic snapshots of query parsing and normalization for troubleshooting and validation purposes. It's designed to be optional, secure, and zero-overhead when not in use.
 
+## Quick start
+
+1. Enable debug logging with an environment variable:
+
+   ```bash
+   LOG_LEVEL=debug pnpm dev
+   ```
+
+2. Add `debugContext` where the query is parsed (for example `parsePublicQuery(YourQuerySchema, req.query, { debugContext: 'your-endpoint-name' })`).
+3. Make a request and look for the `Query normalization debug snapshot` log entry:
+
+   ```bash
+   curl "http://localhost:3000/api/v1/creators?limit=10&search=alice"
+   ```
+
+4. Disable it again by returning the logger to `info` level (`LOG_LEVEL=info pnpm start` or the default).
+
 ## Features
 
 ### 1. Optional Debug Logging
@@ -94,7 +111,7 @@ export const logger = pino({
 Or via environment variable:
 
 ```bash
-LOG_LEVEL=debug npm run dev
+LOG_LEVEL=debug pnpm dev
 ```
 
 ### Disable Debug Logging (Default)
@@ -102,7 +119,7 @@ LOG_LEVEL=debug npm run dev
 Keep logger at `info` level or higher:
 
 ```bash
-LOG_LEVEL=info npm start
+LOG_LEVEL=info pnpm start
 ```
 
 ## Debug Output Example
@@ -291,7 +308,7 @@ edgeCases.forEach(query => {
 Run the test suite to verify functionality:
 
 ```bash
-npx ts-node src/utils/test/query-normalization-debug.utils.test.ts
+pnpm exec ts-node src/utils/test/query-normalization-debug.utils.test.ts
 ```
 
 Tests cover:

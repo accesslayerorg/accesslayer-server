@@ -108,7 +108,7 @@ Re-run this whenever any file under `prisma/schema/` changes.
 pnpm migrate
 ```
 
-This applies every migration under `prisma/schema/migrations/` to your local database. See [Database Migrations](./database-migrations.md) for naming conventions and rollback workflows.
+This applies every migration under `prisma/schema/migrations/` to your local database. See [Database Migrations](./migrations.md) for naming conventions, CI safety rules, and rollback workflows.
 
 ### Step 7 — Seed the database
 
@@ -194,6 +194,10 @@ curl http://localhost:3000/api/v1/health/ready
 
 See [Health and Readiness Endpoints](./health-endpoints.md) for all four health contracts.
 
+### 5.1b Interactive API docs
+
+Open `http://localhost:3000/api-docs` in a browser for the generated API docs. The OpenAPI JSON is also served at `http://localhost:3000/api/v1/openapi.json`.
+
 ### 5.2 First creator list response
 
 ```bash
@@ -243,6 +247,7 @@ All three passing on a clean clone confirms your toolchain matches CI.
 | `Use pnpm for this repository. Run: pnpm install`                    | You ran npm or yarn. Use pnpm.                                                                                                                                                |
 | `P1001: Can't reach database server at localhost:5432`               | Postgres is not running. Run `pnpm db:up` and wait for the container health check, or verify your own instance and `DATABASE_URL`.                                            |
 | Port `5432` already in use when starting the container               | Another Postgres is bound to `5432`. Stop it, or change the port mapping in `docker-compose.yml` **and** the port in `DATABASE_URL`.                                          |
+| Port `3000` already in use                                           | Another process owns port `3000`. Stop it, or set `PORT=3001` in `.env` and use that port in the verification URLs.                                                           |
 | `@prisma/client did not initialize yet` or missing Prisma types      | The client was never generated or is stale. Run `pnpm generate` (again after every schema change).                                                                            |
 | Migration checksum/drift errors on startup                           | Local schema has drifted. Run `pnpm exec prisma migrate status` to inspect; a destructive local reset is `pnpm exec prisma migrate reset --force` (drops data), then re-seed. |
 | `GET /api/v1/health/indexer` returns `"unknown"`                     | Expected locally — no indexer worker has recorded a heartbeat. See [Starting the indexer](#4-starting-the-indexer).                                                           |
@@ -253,7 +258,7 @@ All three passing on a clean clone confirms your toolchain matches CI.
 
 - [Configuration Guide](./configuration.md) — full environment variable reference
 - [Local seed and fixture guide](./contributor-seed.md) — seeded accounts and example requests
-- [Database Migrations](./database-migrations.md) — migration naming, status, rollback
+- [Database Migrations](./migrations.md) — migration naming, status, rollback, and CI safety rules
 - [Health and Readiness Endpoints](./health-endpoints.md) — endpoint contracts used in verification
 - [Indexer Architecture](./indexer/ARCHITECTURE.md) — how the external worker feeds this server
 - [CONTRIBUTING.md](../CONTRIBUTING.md) — contribution workflow and test expectations

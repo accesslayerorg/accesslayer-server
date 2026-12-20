@@ -161,28 +161,44 @@ Tests invalid parameter handling:
 
 ## Running the Tests
 
+Use `pnpm` — `npm` is rejected by the repository's preinstall guard.
+
 ### Run All Creator Tests
 
 ```bash
-npm test -- creators
+pnpm test -- creators
 ```
 
 ### Run This Specific Test File
 
 ```bash
-npm test -- creator-feed-empty-filters.integration.test.ts
+pnpm test -- creator-feed-empty-filters.integration.test.ts
+```
+
+The expected output is one passing suite with 30 tests:
+
+```text
+PASS  src/modules/creators/creator-feed-empty-filters.integration.test.ts
+Test Suites: 1 passed, 1 total
+Tests:       30 passed, 30 total
 ```
 
 ### Run with Coverage
 
 ```bash
-npm test -- --coverage creator-feed-empty-filters.integration.test.ts
+pnpm test -- --coverage creator-feed-empty-filters.integration.test.ts
 ```
 
 ### Run in Watch Mode
 
 ```bash
-npm test -- --watch creator-feed-empty-filters.integration.test.ts
+pnpm test -- --watch creator-feed-empty-filters.integration.test.ts
+```
+
+### Run a Single Test
+
+```bash
+pnpm test -- -t "returns stable response envelope with items array"
 ```
 
 ## Test Coverage
@@ -334,6 +350,10 @@ If default values change:
 **Cause:** Controller logic changed
 
 **Fix:** Verify `httpListCreators` still calls `fetchCreatorList`
+
+### Tests Fail: "Cannot find module"
+
+**Fix:** Run `pnpm install` to install dependencies.
 
 ## Related Files
 

@@ -63,5 +63,5 @@ When you add a `logger.*` call or an error report:
 
 ## Related
 
-- [Environment variables](./ENVIRONMENT_VARIABLES.md#logging)
+- [Environment variables](./configuration.md#logging)
 - [Sensitive field masking](../src/utils/mask-sensitive.utils.ts) and [config masking](../src/utils/config-mask.utils.ts) cover other log-shape concerns.

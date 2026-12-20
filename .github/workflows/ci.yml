@@ -34,6 +34,9 @@ jobs:
          - name: Generate Prisma client
            run: pnpm exec prisma generate
 
+         - name: Check documentation links and index
+           run: pnpm check:docs
+
          - name: Check Prisma data model reference
            run: pnpm docs:data-model --check
 

@@ -12,8 +12,7 @@ import { z } from 'zod';
  * in isolation (via `.safeParse()`) without triggering the eager
  * `envSchema.parse(process.env)` side-effect in `config.ts`.
  *
- * See docs/configuration.md for complete documentation.
- * See docs/CONFIG_SOURCE_PRECEDENCE.md for visual reference.
+ * See docs/configuration.md for complete documentation and a visual flow.
  */
 /**
  * Helper to correctly coerce boolean strings from environment variables.
