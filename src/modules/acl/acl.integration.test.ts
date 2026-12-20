@@ -173,6 +173,7 @@ describe('ACL whitelist management (#966)', () => {
             contractAddress: CONTRACT_ADDRESS,
             permittedFunctions: ['transfer'],
             addedBy: 'admin-wallet',
+            status: 'pending',
             createdAt: new Date(),
             updatedAt: new Date(),
          };
@@ -193,8 +194,11 @@ describe('ACL whitelist management (#966)', () => {
                signatures: [sig1, sig2],
             });
 
-         expect(res.status).toBe(201);
+         // The whitelist_contract call is not submitted yet, so the entry is
+         // recorded as pending rather than reported as an on-chain success.
+         expect(res.status).toBe(202);
          expect(res.body.data.contractAddress).toBe(CONTRACT_ADDRESS);
+         expect(res.body.data.status).toBe('pending');
       });
 
       it('returns 409 when the contract is already whitelisted', async () => {
@@ -264,8 +268,10 @@ describe('ACL whitelist management (#966)', () => {
             .set('Authorization', `Bearer ${adminToken}`)
             .send({ signatures: [sig1, sig2] });
 
-         expect(res.status).toBe(200);
-         expect(res.body.data.removed).toBe(true);
+         // The revoke_contract call is not submitted yet, so the row is kept
+         // and marked removing rather than deleted.
+         expect(res.status).toBe(202);
+         expect(res.body.data.status).toBe('removing');
       });
 
       it('returns 404 for an unknown contractId', async () => {

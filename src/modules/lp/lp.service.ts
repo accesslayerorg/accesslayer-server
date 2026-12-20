@@ -174,21 +174,44 @@ export async function getLpPositionDetailWithLiveRewards(
    };
 }
 
+/** Default window for the APR: the last 7 days. */
+export const DEFAULT_APR_WINDOW_SECONDS = 7 * 24 * 60 * 60;
+/** Shortest span of history an APR is reported for; shorter is too noisy. */
+export const MIN_APR_OBSERVATION_SECONDS = 60 * 60;
+const SECONDS_PER_YEAR = 365 * 24 * 60 * 60;
+
+export interface LpAprWindow {
+   /** Length of the window actually used, in seconds. */
+   seconds: number;
+   from: string;
+   to: string;
+}
+
 export interface LpPoolSummary {
    keyId: string;
    totalPoolSize: string;
    /**
-    * Simplified APR estimate: recent accrued rewards across the pool,
-    * annualized against pool size. This is NOT a precise on-chain yield
-    * figure — it ignores compounding, time-weighting of individual
-    * positions, and reward-rate changes over time. Treat as a rough
-    * indicator only.
+    * Annualized rate of reward accrual over the recent window, in percent:
+    *
+    *    apr = rewards accrued in the window / pool amount
+    *          * (seconds per year / window seconds) * 100
+    *
+    * The window is the requested one, shortened to the pool's age when the pool
+    * is younger. `null` when there is not enough data: an empty pool, less than
+    * an hour of history, or no accrual at all in the window (a quiet pool is
+    * not reported as a high or zero yield).
     */
-   estimatedApr: number;
+   estimatedApr: number | null;
+   /** The window `estimatedApr` was computed over, `null` when it is `null`. */
+   aprWindow: LpAprWindow | null;
 }
 
-/** Total active pool size and a simplified APR estimate for a key. */
-export async function getLpPoolSummary(keyId: string): Promise<LpPoolSummary> {
+/** Total active pool size and the windowed APR for a key. */
+export async function getLpPoolSummary(
+   keyId: string,
+   windowSeconds: number = DEFAULT_APR_WINDOW_SECONDS,
+   now: Date = new Date()
+): Promise<LpPoolSummary> {
    const positions = await prisma.lpPosition.findMany({
       where: { keyId, status: 'active' },
    });
@@ -197,20 +220,44 @@ export async function getLpPoolSummary(keyId: string): Promise<LpPoolSummary> {
       (sum, p) => sum + Number(p.sharePercent),
       0
    );
-   const totalRewards = positions.reduce(
-      (sum, p) => sum + Number(p.accruedRewards),
-      0
-   );
-
-   // Simplified placeholder: annualize accrued-to-date rewards against pool
-   // size as if the current accrual rate held for a full year. Real APR
-   // would need a time-windowed reward rate, not lifetime accrued rewards.
-   const estimatedApr =
-      totalPoolSize > 0 ? (totalRewards / totalPoolSize) * 100 : 0;
-
-   return {
+   const summary: LpPoolSummary = {
       keyId,
       totalPoolSize: String(totalPoolSize),
-      estimatedApr,
+      estimatedApr: null,
+      aprWindow: null,
+   };
+
+   const poolAmount = positions.reduce((sum, p) => sum + Number(p.amount), 0);
+   if (positions.length === 0 || !(poolAmount > 0)) {
+      return summary;
+   }
+
+   const requestedStart = now.getTime() - windowSeconds * 1000;
+   const poolStart = Math.min(...positions.map(p => new Date(p.createdAt).getTime()));
+   const start = Math.max(requestedStart, poolStart);
+   const observedSeconds = (now.getTime() - start) / 1000;
+   if (observedSeconds < MIN_APR_OBSERVATION_SECONDS) {
+      return summary;
+   }
+
+   const accrued = await prisma.lpRewardAccrual.aggregate({
+      where: { keyId, recordedAt: { gte: new Date(start), lte: now } },
+      _sum: { amount: true },
+      _count: { _all: true },
+   });
+   if (!accrued._count?._all) {
+      return summary;
+   }
+
+   const rewards = Number(accrued._sum.amount ?? 0);
+   return {
+      ...summary,
+      estimatedApr:
+         (rewards / poolAmount) * (SECONDS_PER_YEAR / observedSeconds) * 100,
+      aprWindow: {
+         seconds: observedSeconds,
+         from: new Date(start).toISOString(),
+         to: now.toISOString(),
+      },
    };
 }

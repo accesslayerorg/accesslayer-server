@@ -330,24 +330,20 @@ export async function signMultisigProposal(
     const thresholdMet = approvalCount >= proposal.threshold;
 
     let updatedProposal = proposal;
-    let executed = false;
 
     if (thresholdMet) {
       updatedProposal = await tx.multisigProposal.update({
         where: { proposalId },
-        data: {
-          status: 'executed',
-          executedAt: new Date(),
-        },
+        data: { status: 'pending_execution' },
         include: { signatures: true },
       });
-      executed = true;
 
-      await executeProposal(updatedProposal, signer);
-
+      // The change is approved but not submitted on-chain. The executor (and
+      // its transaction hash) is recorded separately once the contract call
+      // lands, so this is an approval, not an execution.
       await emitAuditEvent({
         actor: signer,
-        action: 'multisig_proposal_executed',
+        action: 'multisig_proposal_approved',
         target: 'MultisigProposal',
         targetId: proposalId,
         metadata: {
@@ -362,7 +358,7 @@ export async function signMultisigProposal(
 
       await createAuditEntry({
         actorWallet: signer,
-        actionType: 'multisig_proposal_executed',
+        actionType: 'multisig_proposal_approved',
         targetId: proposalId,
         payload: {
           proposalId,
@@ -406,9 +402,11 @@ export async function signMultisigProposal(
         signer,
         approvalCount,
         threshold: proposal.threshold,
-        executed,
+        status: updatedProposal.status,
       },
-      executed ? 'Multisig proposal executed' : 'Multisig proposal signed'
+      thresholdMet
+        ? 'Multisig proposal approved, awaiting on-chain execution'
+        : 'Multisig proposal signed'
     );
 
     return {
@@ -416,7 +414,7 @@ export async function signMultisigProposal(
       status: updatedProposal.status,
       approvalCount,
       threshold: proposal.threshold,
-      executed,
+      executed: false,
       signature: {
         id: signature.id,
         proposalId: signature.proposalId,
@@ -509,29 +507,6 @@ export async function rejectMultisigProposal(
       rejectionReason: reason ?? null,
     };
   });
-}
-
-async function executeProposal(
-  proposal: {
-    proposalId: string;
-    changeType: string;
-    payload: Prisma.JsonValue;
-  },
-  _executor: string
-): Promise<void> {
-  logger.info(
-    {
-      proposalId: proposal.proposalId,
-      changeType: proposal.changeType,
-      payload: proposal.payload,
-    },
-    'Executing multisig proposal (placeholder - implement actual execution logic)'
-  );
-
-  // TODO: Implement actual execution logic based on changeType
-  // This would typically interact with the Stellar network via Soroban SDK
-  // to submit the transaction corresponding to the changeType and payload.
-  // For now, we just log the execution.
 }
 
 function serializeProposal(

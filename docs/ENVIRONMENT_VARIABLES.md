@@ -193,7 +193,52 @@ Variables are grouped by domain; each domain corresponds to a file in `src/confi
 
 ---
 
-## Indexer
+## Performance & Observability
+
+### Inbound HTTP Server
+
+| Variable                     | Type   | Required | Default  | Description                                                                                             |
+| ---------------------------- | ------ | -------- | -------- | ------------------------------------------------------------------------------------------------------- |
+| `HTTP_REQUEST_TIMEOUT_MS`    | number | No       | `120000` | Maximum time to receive a complete request, including its body; slow requests receive HTTP 408.         |
+| `HTTP_HEADERS_TIMEOUT_MS`    | number | No       | `60000`  | Maximum time to receive complete HTTP headers; must not exceed `HTTP_REQUEST_TIMEOUT_MS`.               |
+| `HTTP_KEEP_ALIVE_TIMEOUT_MS` | number | No       | `65000`  | Idle keep-alive time after a response; default exceeds the common 60-second load-balancer idle timeout. |
+
+These settings apply while the server receives requests and while a connection is idle
+between requests. They do not impose a response-duration limit, so active SSE streams are
+not cut off by these timeouts. If a load balancer uses an idle timeout longer than 65 seconds,
+set `HTTP_KEEP_ALIVE_TIMEOUT_MS` higher than that value.
+
+### Logging
+
+| Variable                          | Type    | Required | Default                | Description                                                                                                              |
+| --------------------------------- | ------- | -------- | ---------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| `ENABLE_REQUEST_LOGGING`          | boolean | No       | `true`                 | Log incoming HTTP requests                                                                                               |
+| `ENABLE_RESPONSE_TIMING`          | boolean | No       | `true`                 | Include response timing in logs and headers                                                                              |
+| `ENABLE_API_VERSION_HEADER`       | boolean | No       | `true`                 | Include `X-API-Version` header in responses                                                                              |
+| `ENABLE_SCHEMA_VERSION_HEADER`    | boolean | No       | `true`                 | Include `X-Schema-Version` header in responses                                                                           |
+| `LOG_LEVEL`                       | string  | No       | `info`                 | Minimum Pino log level (`debug`, `info`, `warn`, `error`, `fatal`)                                                       |
+| `SCRUB_EXTRA_FIELDS`              | string  | No       | -                      | Comma-separated extra field names redacted from logs and error reports (see [PII scrubbing](./logging-pii-scrubbing.md)) |
+| `SCRUB_WALLET_HASH_SECRET`        | string  | No       | _(random per process)_ | Key for the rotating salt that hashes wallet addresses in logs. Set it in production so hashes correlate across restarts |
+| `SCRUB_WALLET_SALT_ROTATION_DAYS` | number  | No       | `7`                    | How often the wallet-hash salt rotates; hashes do not correlate across rotations                                         |
+
+Logs are emitted via [Pino](https://getpino.io/). In `development` mode they are pretty-printed
+via `pino-pretty`; in `test` and `production` they are newline-delimited JSON with `time`,
+`level`, and — whenever the log call happens within a request's call stack — `traceId`.
+
+#### Distributed tracing
+
+| Variable                 | Type   | Required | Default | Description                                                                                                                                                  |
+| ------------------------ | ------ | -------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `TRACE_ID_TRUSTED_TOKEN` | string | No       | (unset) | Shared secret. A caller presenting it in `x-internal-service-token` may supply its own `X-Trace-Id` header, which is reused instead of generating a new one. |
+
+Every request is assigned a trace ID by `requestIdMiddleware`, stored in `AsyncLocalStorage`
+(`src/utils/als.utils.ts`) for the lifetime of the request, and returned in both the
+`X-Request-ID` and `X-Trace-Id` response headers. Because Pino's logger reads the trace ID out of
+`AsyncLocalStorage` via a `mixin`, every log line emitted anywhere in that request's call
+stack — middleware, service, or database layer — automatically carries the same `traceId`, with
+no need to thread it through function arguments.
+
+### Query Performance
 
 | Variable                                  | Type    | Required | Default  | Description                                                           |
 | ----------------------------------------- | ------- | -------- | -------- | --------------------------------------------------------------------- |

@@ -18,6 +18,7 @@ import {
 } from '../utils/api-response.utils';
 import { sendRateLimitError } from '../utils/rate-limit-response.utils';
 import { logger } from '../utils/logger.utils';
+import { createRateLimitStore } from '../utils/redis-rate-limit-store';
 import {
    FiatRateUpstreamError,
    SUPPORTED_CURRENCIES,
@@ -94,6 +95,7 @@ export function createXlmRatesRateLimit() {
       max: FIAT_RATES_RATE_LIMIT_MAX,
       standardHeaders: true,
       legacyHeaders: false,
+      store: createRateLimitStore('fiat-rates'),
       handler: (req, res) => {
          logger.warn(
             {

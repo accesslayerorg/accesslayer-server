@@ -12,6 +12,9 @@ The load test suite targets the highest-throughput endpoints across read and wri
 | `GET`  | `/v1/keys/:id`                  | Read  | Detailed profile for an individual creator key              |
 | `GET`  | `/v1/wallets/:address/holdings` | Read  | Portfolio key holdings for a given Stellar wallet address   |
 | `POST` | `/v1/orders`                    | Write | Authenticated order placement updating ownership and trades |
+| `GET`  | `/v1/keys/search?q=`            | Read  | Search and autocomplete over creator keys (`search.js`)     |
+| `GET`  | `/v1/discovery/trending`, `/v1/keys/leaderboard` | Read | Discovery feeds (`discovery.js`)                  |
+| `GET`  | `/v1/subscriptions/:id/stream`  | SSE   | Held server-sent event connections (`sse.js`)               |
 
 ## Performance Thresholds & Budgets
 
@@ -143,3 +146,22 @@ Pull requests trigger the `loadtest` job in `.github/workflows/ci.yml`:
 3. Builds and boots the application server.
 4. Executes `pnpm run loadtest:smoke` (60s smoke profile).
 5. Uploads `loadtest-summary.json` as a GitHub Actions artifact for inspection on both success and failure.
+
+## Search, discovery and SSE scenarios
+
+`search.js` and `discovery.js` run against a seeded database (`pnpm run loadtest:seed`) and are also part of the smoke profile. Budgets are set above a first baseline and fail the run when exceeded:
+
+| Scenario  | Budget                                   |
+| --------- | ---------------------------------------- |
+| search    | `p(95) < 400ms`, error rate `< 1%`       |
+| discovery | `p(95) < 500ms`, error rate `< 1%`       |
+| SSE       | `sse_connection_drops` rate `< 5%`, `sse_connections_opened > 0` |
+
+`sse.js` holds `SSE_VUS` (default 5) streams open for `SSE_HOLD_SECONDS` (default 15) each and reports two metrics: `sse_connections_opened` (connection count) and `sse_connection_drops` (streams that ended before the hold time, including refusals). It needs a JWT secret like the orders scenario and is run on its own because streams are long-lived:
+
+```bash
+k6 run loadtest/sse.js
+k6 run -e SSE_VUS=5 -e SSE_HOLD_SECONDS=30 loadtest/sse.js
+```
+
+The wallet may hold only a limited number of concurrent streams, so raise `SSE_VUS` together with the server limit.
