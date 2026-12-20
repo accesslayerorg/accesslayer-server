@@ -169,6 +169,10 @@ jobs:
          - name: Push database schema
            run: pnpm exec prisma db push --skip-generate
 
+         # db push does not create PostgreSQL generated columns defined in SQL migrations.
+         - name: Provision full-text search index
+           run: pnpm exec ts-node --transpile-only scripts/setup-loadtest-db.ts
+
          - name: Seed database (10,000 keys, 100,000 trades)
            run: pnpm exec ts-node --transpile-only loadtest/seed.ts
 
