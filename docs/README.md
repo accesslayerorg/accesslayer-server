@@ -9,6 +9,7 @@ index lists every guide.
 
 - [Local Development Setup](./local-development-setup.md) — fresh clone to verified local API server, database, migrations, seed, and troubleshooting.
 - [Configuration Guide](./configuration.md) — environment variables, source precedence, validation, and startup summary.
+- [Environment Variables Reference](./ENVIRONMENT_VARIABLES.md) — auto-generated reference for every server environment variable.
 - [Local Seed and Fixture Guide](./contributor-seed.md) — seeded users, reset workflow, and example requests.
 - [Release Checklist](./release-checklist.md) — pre-deploy checks for backend changes.
 - [Contributing Guide](../CONTRIBUTING.md) — repository workflow, integration tests, and verification commands.

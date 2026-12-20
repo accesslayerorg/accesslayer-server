@@ -8,6 +8,10 @@
       "url": "https://github.com/accesslayerorg/accesslayer-server.git"
    },
    "packageManager": "pnpm@10.6.5",
+   "engines": {
+      "node": ">=20.0.0 <21",
+      "pnpm": ">=10.6.5 <11"
+   },
    "pnpm": {
       "overrides": {
          "cross-spawn@<7.1.0": "7.1.2"

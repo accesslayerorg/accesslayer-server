@@ -2,7 +2,7 @@
 
 Generated from [prisma/schema](../../prisma/schema). Run `pnpm docs:data-model` to regenerate.
 
-<!-- Schema SHA-256: 9017bcf06cd194fc2e93fb98f3120a30096253339f0bc9450f5e26db8448b4f6 -->
+<!-- Schema SHA-256: 2757298a7c66bbc826c34a8918b7993312d3101ac7c62ac100c253649740a645 -->
 
 ## Domains
 
@@ -189,7 +189,7 @@ A request to delete an account. Deletion is held for a 14-day grace period and c
 
 ### AclWhitelist
 
-One row per whitelisted external contract, with the set of functions it is permitted to call. `contractAddress` is unique — a contract is either whitelisted (one row) or not.
+One row per whitelisted external contract, with the set of functions it is permitted to call. `contractAddress` is unique — a contract is either whitelisted (one row) or not.  Whitelisting and revoking are recorded as `pending` / `removing` until the corresponding contract call is submitted and confirmed; `txHash` is filled in once it lands.
 
 | Field | Type | Attributes | Description |
 | --- | --- | --- | --- |
@@ -197,6 +197,8 @@ One row per whitelisted external contract, with the set of functions it is permi
 | `contractAddress` | `String` | `@unique` |  |
 | `permittedFunctions` | `String[]` |  |  |
 | `addedBy` | `String` |  |  |
+| `status` | `String` | `@default("pending")` | pending &#124; confirmed &#124; removing |
+| `txHash` | `String?` |  |  |
 | `createdAt` | `DateTime` | `@default(now())` |  |
 | `updatedAt` | `DateTime` | `@updatedAt` |  |
 
@@ -2292,6 +2294,8 @@ Per-wallet voting weight frozen at proposal creation (#878).  The server cannot 
 | `voter` | `String` |  |  |
 | `optionIndex` | `Int` |  |  |
 | `weight` | `Decimal` | `@default(0)` |  |
+| `status` | `String` | `@default("pending")` | Voting records are written as `pending` and only folded into the proposal tally once the cast_vote transaction is confirmed; `txHash` is set when it lands. pending &#124; confirmed |
+| `txHash` | `String?` |  |  |
 | `createdAt` | `DateTime` | `@default(now())` |  |
 
 **Model attributes**
@@ -3690,7 +3694,8 @@ Holder tenure milestone reward claimed on-chain.
 | `proposalId` | `String` | `@unique` |  |
 | `changeType` | `String` |  |  |
 | `payload` | `Json` |  |  |
-| `status` | `String` | `@default("pending")` | pending &#124; executed &#124; rejected |
+| `status` | `String` | `@default("pending")` | pending until the threshold is met, then pending_execution while the change awaits submission on-chain. `executed` is only set once the transaction hash is known. pending &#124; pending_execution &#124; executed &#124; rejected |
+| `txHash` | `String?` |  |  |
 | `threshold` | `Int` | `@default(2)` |  |
 | `totalSigners` | `Int` | `@default(3)` |  |
 | `proposedBy` | `String` |  |  |
@@ -3777,13 +3782,15 @@ Holder tenure milestone reward claimed on-chain.
 
 ### OracleCaller
 
-External contract addresses approved to call the oracle (#873).
+External contract addresses approved to call the oracle (#873).  This table mirrors the on-chain approved-caller set. Approvals and revocations are recorded as `pending` until the contract call is submitted and confirmed, at which point `txHash` is filled in. A row must never imply the chain applied a change that was not submitted.
 
 | Field | Type | Attributes | Description |
 | --- | --- | --- | --- |
 | `id` | `String` | `@id @default(cuid())` |  |
 | `address` | `String` | `@unique` |  |
 | `addedBy` | `String?` |  |  |
+| `status` | `String` | `@default("pending")` | pending &#124; confirmed &#124; removing |
+| `txHash` | `String?` |  |  |
 | `createdAt` | `DateTime` | `@default(now())` |  |
 
 ### OraclePrice
@@ -3845,6 +3852,7 @@ Payment record for a holder buyback on a deprecated key (#882). Written in the s
 | `quantity` | `Decimal` |  |  |
 | `pricePerKeyXlm` | `Decimal` | `@db.Decimal(20, 7)` |  |
 | `amountXlm` | `Decimal` | `@db.Decimal(20, 7)` |  |
+| `status` | `String` | `@default("pending")` | pending until the XLM payout transaction is submitted and confirmed. pending &#124; confirmed |
 | `txHash` | `String?` |  |  |
 | `processedAt` | `DateTime` | `@default(now())` |  |
 | `createdAt` | `DateTime` | `@default(now())` |  |
@@ -4838,6 +4846,7 @@ No FK to the read model: terminal events can arrive ahead of their schedule.
 | `id` | `String` | `@id @default(cuid())` |  |
 | `type` | `String` |  |  |
 | `payload` | `Json` |  |  |
+| `requestId` | `String?` |  |  |
 | `createdAt` | `DateTime` | `@default(now())` |  |
 | `publishedAt` | `DateTime?` |  |  |
 | `attempts` | `Int` | `@default(0)` |  |

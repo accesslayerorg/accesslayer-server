@@ -47,6 +47,19 @@ describe('Config Validation and Source Precedence', () => {
          expect(defaults.API_VERSION).toBe('1.0.0');
          expect(defaults.ENABLE_INDEXER_DEDUPE).toBe(true);
          expect(defaults.INDEXER_LEDGER_GAP_THRESHOLD_LEDGERS).toBe(50);
+         expect(defaults.HTTP_REQUEST_TIMEOUT_MS).toBe(120_000);
+         expect(defaults.HTTP_HEADERS_TIMEOUT_MS).toBe(60_000);
+         expect(defaults.HTTP_KEEP_ALIVE_TIMEOUT_MS).toBe(65_000);
+      });
+
+      it('validates inbound HTTP timeout ordering', () => {
+         expect(
+            envSchema.safeParse({
+               ...BASE_ENV,
+               HTTP_REQUEST_TIMEOUT_MS: '30000',
+               HTTP_HEADERS_TIMEOUT_MS: '60000',
+            }).success
+         ).toBe(false);
       });
 
       it('accepts an explicit ledger gap threshold', () => {

@@ -100,6 +100,7 @@ import {
 } from './utils/sse-fanout.utils';
 import { buildStartupConfigSummary } from './utils/config-summary.utils';
 import { initKeyCreationMetadataSync } from './modules/keys/key-metadata-sync.service';
+import { configureHttpServerTimeouts } from './utils/http-server-timeouts.utils';
 import {
    startOrderMatcherWorker,
    stopOrderMatcherWorker,
@@ -181,6 +182,7 @@ async function startServer() {
       const server = app.listen(envConfig.PORT, () => {
          logger.info(`Server running on port ${envConfig.PORT}`);
       });
+      configureHttpServerTimeouts(server, envConfig);
       attachPriceWebSocketGateway(server);
 
       return server;

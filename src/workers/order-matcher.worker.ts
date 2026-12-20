@@ -15,6 +15,7 @@
 // only after that transaction commits.
 
 import { logger } from '../utils/logger.utils';
+import { runScheduledJob } from '../utils/als.utils';
 import { prisma } from '../utils/prisma.utils';
 import type { OrderSide } from '../modules/orders/order.schemas';
 import {
@@ -257,7 +258,7 @@ export function startOrderMatcherWorker(): void {
       }
       matcherRunning = true;
       try {
-         await runOrderMatcher();
+         await runScheduledJob('order-matcher', () => runOrderMatcher());
       } catch (error) {
          logger.error({ err: error }, 'order matcher: batch failed');
       } finally {

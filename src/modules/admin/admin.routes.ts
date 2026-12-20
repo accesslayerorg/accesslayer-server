@@ -546,6 +546,7 @@ adminRouter.get(
             callers.map(c => ({
                address: c.address,
                addedBy: c.addedBy,
+               status: c.status,
                createdAt: c.createdAt.toISOString(),
             }))
          );
@@ -584,9 +585,8 @@ adminRouter.post(
             return;
          }
 
-         // TODO: submit add_approved_caller contract call via Stellar SDK
-         // On-chain failure should return 502 before reaching this point.
-
+         // The add_approved_caller contract call is not submitted yet, so the
+         // approval is recorded as pending and must not be read as on-chain.
          const caller = await prisma.oracleCaller.create({
             data: { address, addedBy: req.adminId },
          });
@@ -595,9 +595,10 @@ adminRouter.post(
             {
                address: caller.address,
                addedBy: caller.addedBy,
+               status: caller.status,
                createdAt: caller.createdAt.toISOString(),
             },
-            201
+            202
          );
       } catch (error) {
          logger.error({ error }, 'Oracle caller add failed');
@@ -624,11 +625,13 @@ adminRouter.delete(
             return;
          }
 
-         // TODO: submit remove_approved_caller contract call via Stellar SDK
-         // On-chain failure should return 502 before reaching this point.
-
-         await prisma.oracleCaller.delete({ where: { address } });
-         sendSuccess(res, { address, removed: true });
+         // The remove_approved_caller contract call is not submitted yet, so the
+         // caller is marked removing rather than deleted.
+         await prisma.oracleCaller.update({
+            where: { address },
+            data: { status: 'removing' },
+         });
+         sendSuccess(res, { address, status: 'removing' }, 202);
       } catch (error) {
          logger.error(
             { error, address: req.params.address },
