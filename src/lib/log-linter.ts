@@ -26,10 +26,23 @@ interface LintRuleDefinition {
 }
 
 const RULES: LintRuleDefinition[] = [
-   { rule: 'email', pattern: /[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}/g },
-   { rule: 'bearer-token', pattern: /\bBearer\s+(?!\[REDACTED)[A-Za-z0-9\-._~+/]{8,}/g },
-   { rule: 'jwt', pattern: /\beyJ[A-Za-z0-9_-]{4,}\.[A-Za-z0-9_-]{4,}\.[A-Za-z0-9_-]{4,}/g },
-   { rule: 'api-key', pattern: /\b(?:sk|pk|rk)_(?:live|test)_[A-Za-z0-9]{8,}\b/g },
+   {
+      rule: 'email',
+      pattern:
+         /[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}/g,
+   },
+   {
+      rule: 'bearer-token',
+      pattern: /\bBearer\s+(?!\[REDACTED)[A-Za-z0-9\-._~+/]{8,}/g,
+   },
+   {
+      rule: 'jwt',
+      pattern: /\beyJ[A-Za-z0-9_-]{4,}\.[A-Za-z0-9_-]{4,}\.[A-Za-z0-9_-]{4,}/g,
+   },
+   {
+      rule: 'api-key',
+      pattern: /\b(?:sk|pk|rk)_(?:live|test)_[A-Za-z0-9]{8,}\b/g,
+   },
    { rule: 'stellar-seed', pattern: /\bS[A-Z2-7]{55}\b/g },
    {
       // A JSON field whose name looks sensitive and whose value is not redacted.
@@ -44,11 +57,19 @@ const MAX_MATCH_LENGTH = 24;
 
 function safeMatch(rule: LogLintRule, text: string): string {
    // Never echo a full secret back into a report.
-   const secretRules: LogLintRule[] = ['bearer-token', 'jwt', 'api-key', 'stellar-seed', 'secret-field'];
+   const secretRules: LogLintRule[] = [
+      'bearer-token',
+      'jwt',
+      'api-key',
+      'stellar-seed',
+      'secret-field',
+   ];
    if (secretRules.includes(rule)) {
       return text.slice(0, 8) + '…';
    }
-   return text.length > MAX_MATCH_LENGTH ? text.slice(0, MAX_MATCH_LENGTH) + '…' : text;
+   return text.length > MAX_MATCH_LENGTH
+      ? text.slice(0, MAX_MATCH_LENGTH) + '…'
+      : text;
 }
 
 /**
@@ -63,7 +84,11 @@ export function lintLogLines(lines: string[]): LogLintFinding[] {
          pattern.lastIndex = 0;
          let match: RegExpExecArray | null;
          while ((match = pattern.exec(line)) !== null) {
-            findings.push({ line: index + 1, rule, match: safeMatch(rule, match[0]) });
+            findings.push({
+               line: index + 1,
+               rule,
+               match: safeMatch(rule, match[0]),
+            });
             if (match[0].length === 0) pattern.lastIndex++;
          }
       }

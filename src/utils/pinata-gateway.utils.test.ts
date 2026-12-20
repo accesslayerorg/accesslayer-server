@@ -96,7 +96,9 @@ describe('isValidIpfsCid', () => {
 
    it('accepts a valid CIDv1 (base32)', () => {
       expect(
-         isValidIpfsCid('bafybeigdyrzt5sfp7udm7hu76uh7y26nf3efuylqabf3oclgtqy55fbzdi')
+         isValidIpfsCid(
+            'bafybeigdyrzt5sfp7udm7hu76uh7y26nf3efuylqabf3oclgtqy55fbzdi'
+         )
       ).toBe(true);
    });
 

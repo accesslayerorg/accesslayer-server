@@ -6,7 +6,9 @@ jest.mock('../../utils/prisma.utils', () => ({
    prisma: {
       launchWindow: { findUnique: (...args: any[]) => mockFindWindow(...args) },
       launchCommit: { findUnique: (...args: any[]) => mockFindCommit(...args) },
-      indexedLedger: { findUnique: (...args: any[]) => mockFindLedger(...args) },
+      indexedLedger: {
+         findUnique: (...args: any[]) => mockFindLedger(...args),
+      },
    },
 }));
 
@@ -44,9 +46,9 @@ describe('CommitRevealLaunchService (#1264)', () => {
 
    it('throws LaunchWindowNotFoundError (404) when key has no launch window', async () => {
       mockFindWindow.mockResolvedValue(null);
-      await expect(CommitRevealLaunchService.getStatus('missing')).rejects.toThrow(
-         LaunchWindowNotFoundError
-      );
+      await expect(
+         CommitRevealLaunchService.getStatus('missing')
+      ).rejects.toThrow(LaunchWindowNotFoundError);
       await expect(
          CommitRevealLaunchService.getWalletStatus('missing', 'GWALLET')
       ).rejects.toThrow(LaunchWindowNotFoundError);
@@ -74,7 +76,10 @@ describe('CommitRevealLaunchService (#1264)', () => {
          filledAmount: null,
       });
 
-      const res = await CommitRevealLaunchService.getWalletStatus('key-1', 'GWALLET1');
+      const res = await CommitRevealLaunchService.getWalletStatus(
+         'key-1',
+         'GWALLET1'
+      );
       expect(res.phase).toBe('commit');
       expect(res.ledgersRemaining).toBe(20);
       expect(res.committed).toBe(true);

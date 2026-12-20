@@ -3,10 +3,7 @@
 
 import supertest from 'supertest';
 import app from '../../app';
-import {
-   resetStatusStore,
-   recordProbeForTesting,
-} from './status.service';
+import { resetStatusStore, recordProbeForTesting } from './status.service';
 import {
    setAdminWalletsForTesting,
    clearAdminWalletsForTesting,
@@ -86,7 +83,9 @@ describe('Platform Status API Integration Tests', () => {
          expect(res.body.windowDays).toBe(30);
          expect(Array.isArray(res.body.services)).toBe(true);
 
-         const dbService = res.body.services.find((s: any) => s.name === 'database');
+         const dbService = res.body.services.find(
+            (s: any) => s.name === 'database'
+         );
          expect(dbService).toBeDefined();
          expect(dbService.uptimePercentage).toBe(90);
          expect(dbService.totalChecks).toBe(10);
@@ -116,7 +115,9 @@ describe('Platform Status API Integration Tests', () => {
             });
 
          expect(res.status).toBe(403);
-         expect(res.body.error.message).toContain('Admin authorization required');
+         expect(res.body.error.message).toContain(
+            'Admin authorization required'
+         );
       });
 
       it('rejects invalid payload with 400', async () => {
@@ -178,7 +179,9 @@ describe('Platform Status API Integration Tests', () => {
       });
 
       it('returns all incidents with correct fields and pagination', async () => {
-         const res = await supertest(app).get('/status/incidents?page=1&limit=4');
+         const res = await supertest(app).get(
+            '/status/incidents?page=1&limit=4'
+         );
 
          expect(res.status).toBe(200);
          expect(res.body.success).toBe(true);

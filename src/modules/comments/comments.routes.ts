@@ -47,13 +47,23 @@ const CreateCommentBodySchema = z.object({
    parentId: z.string().min(1).optional().nullable(),
 });
 
-function errorForService(err: unknown): { status: number; code: string; message: string } | null {
+function errorForService(
+   err: unknown
+): { status: number; code: string; message: string } | null {
    const msg = err instanceof Error ? err.message : String(err);
    if (msg === 'INVALID_PARENT') {
-      return { status: 400, code: ErrorCode.VALIDATION_ERROR, message: 'Invalid parent comment' };
+      return {
+         status: 400,
+         code: ErrorCode.VALIDATION_ERROR,
+         message: 'Invalid parent comment',
+      };
    }
    if (msg === 'REPLY_TO_REPLY') {
-      return { status: 400, code: ErrorCode.VALIDATION_ERROR, message: 'Replies to replies are not allowed' };
+      return {
+         status: 400,
+         code: ErrorCode.VALIDATION_ERROR,
+         message: 'Replies to replies are not allowed',
+      };
    }
    return null;
 }
@@ -73,13 +83,20 @@ const httpListComments: AsyncController = async (req, res, next) => {
          return sendValidationError(
             res,
             'Invalid comments query',
-            parsedQuery.error.issues.map(i => ({ field: i.path.join('.'), message: i.message }))
+            parsedQuery.error.issues.map(i => ({
+               field: i.path.join('.'),
+               message: i.message,
+            }))
          );
       }
 
       return sendSuccess(
          res,
-         await listComments(keyId, parsedQuery.data.limit, parsedQuery.data.cursor)
+         await listComments(
+            keyId,
+            parsedQuery.data.limit,
+            parsedQuery.data.cursor
+         )
       );
    } catch (error) {
       next(error);
@@ -101,7 +118,10 @@ const httpCreateComment: AsyncController = async (req, res, next) => {
       return sendValidationError(
          res,
          'Invalid comment body',
-         parsed.error.issues.map(i => ({ field: i.path.join('.'), message: i.message }))
+         parsed.error.issues.map(i => ({
+            field: i.path.join('.'),
+            message: i.message,
+         }))
       );
    }
 
@@ -112,16 +132,31 @@ const httpCreateComment: AsyncController = async (req, res, next) => {
 
    const author = stellarReq.walletAddress;
    if (!author) {
-      return sendError(res, 401, ErrorCode.UNAUTHORIZED, 'Wallet authentication required');
+      return sendError(
+         res,
+         401,
+         ErrorCode.UNAUTHORIZED,
+         'Wallet authentication required'
+      );
    }
 
    try {
-      const comment = await createComment(keyId, author, parsed.data.body, parsed.data.parentId ?? null);
+      const comment = await createComment(
+         keyId,
+         author,
+         parsed.data.body,
+         parsed.data.parentId ?? null
+      );
       return sendSuccess(res, comment, 201);
    } catch (error) {
       const mapped = errorForService(error);
       if (mapped) {
-         return sendError(res, mapped.status, mapped.code as any, mapped.message);
+         return sendError(
+            res,
+            mapped.status,
+            mapped.code as any,
+            mapped.message
+         );
       }
       next(error);
    }
@@ -156,12 +191,22 @@ const httpPatchComment: AsyncController = async (req, res, next) => {
    const creatorWallet = await getKeyCreatorWallet(existing.keyId);
    const caller = stellarReq.walletAddress;
    if (!caller || !creatorWallet || caller !== creatorWallet) {
-      return sendError(res, 403, ErrorCode.FORBIDDEN, 'Only the key creator can moderate comments');
+      return sendError(
+         res,
+         403,
+         ErrorCode.FORBIDDEN,
+         'Only the key creator can moderate comments'
+      );
    }
 
    const hidden = req.body?.hidden;
    if (typeof hidden !== 'boolean') {
-      return sendError(res, 400, ErrorCode.VALIDATION_ERROR, 'hidden must be a boolean');
+      return sendError(
+         res,
+         400,
+         ErrorCode.VALIDATION_ERROR,
+         'hidden must be a boolean'
+      );
    }
 
    try {

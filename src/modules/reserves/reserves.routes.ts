@@ -94,7 +94,11 @@ const httpGetKeyReserveHistory: AsyncController = async (req, res, next) => {
       }
       return sendSuccess(
          res,
-         await getKeyReserveHistory(keyId, parsed.data.limit, parsed.data.offset)
+         await getKeyReserveHistory(
+            keyId,
+            parsed.data.limit,
+            parsed.data.offset
+         )
       );
    } catch (error) {
       next(error);

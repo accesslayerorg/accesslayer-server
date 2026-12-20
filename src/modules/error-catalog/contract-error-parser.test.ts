@@ -93,13 +93,17 @@ describe('isCatalogSourcePath', () => {
    it('rejects build output, VCS data, tests and non-Rust files', () => {
       expect(isCatalogSourcePath('target/debug/build/x.rs')).toBe(false);
       expect(isCatalogSourcePath('creator-keys/tests/flow.rs')).toBe(false);
-      expect(isCatalogSourcePath('creator-keys/src/test_timelock.rs')).toBe(false);
+      expect(isCatalogSourcePath('creator-keys/src/test_timelock.rs')).toBe(
+         false
+      );
       expect(isCatalogSourcePath('creator-keys/src/lib.md')).toBe(false);
    });
 });
 
 describe('crateNameForPath', () => {
    it('uses the first path segment as the crate name', () => {
-      expect(crateNameForPath('creator-keys/src/events.rs')).toBe('creator-keys');
+      expect(crateNameForPath('creator-keys/src/events.rs')).toBe(
+         'creator-keys'
+      );
    });
 });

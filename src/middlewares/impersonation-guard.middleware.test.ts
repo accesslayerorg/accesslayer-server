@@ -22,7 +22,10 @@ import request from 'supertest';
 import { envConfig } from '../config';
 import { prisma } from '../utils/prisma.utils';
 import { createAuditEntry } from '../modules/admin/audit-log.service';
-import { closeExpiredImpersonation, isMfaFresh } from '../modules/admin/impersonation.service';
+import {
+   closeExpiredImpersonation,
+   isMfaFresh,
+} from '../modules/admin/impersonation.service';
 import {
    impersonationDenyReason,
    impersonationGuard,
@@ -31,18 +34,31 @@ import {
 
 const TARGET = 'GAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA';
 const SESSION_ID = 'session-1';
-const findUnique = prisma.impersonationSession.findUnique as unknown as jest.Mock;
+const findUnique = prisma.impersonationSession
+   .findUnique as unknown as jest.Mock;
 const update = prisma.impersonationSession.update as unknown as jest.Mock;
 
-function signImpersonation(exp?: number, secret: string = envConfig.JWT_SECRET) {
+function signImpersonation(
+   exp?: number,
+   secret: string = envConfig.JWT_SECRET
+) {
    return jwt.sign(
       {
          wallet: TARGET,
          ...(exp !== undefined ? { exp } : {}),
-         impersonation: { sessionId: SESSION_ID, adminId: 'admin-1', readOnly: true },
+         impersonation: {
+            sessionId: SESSION_ID,
+            adminId: 'admin-1',
+            readOnly: true,
+         },
       },
       secret,
-      { subject: TARGET, issuer: envConfig.JWT_ISSUER, jwtid: SESSION_ID, ...(exp === undefined ? { expiresIn: 900 } : {}) }
+      {
+         subject: TARGET,
+         issuer: envConfig.JWT_ISSUER,
+         jwtid: SESSION_ID,
+         ...(exp === undefined ? { expiresIn: 900 } : {}),
+      }
    );
 }
 
@@ -88,7 +104,9 @@ describe('impersonation rules', () => {
    });
 
    it('blocks sensitive route groups, with or without the version prefix', () => {
-      expect(isSensitiveImpersonationPath('/api/v1/admin/audit-log')).toBe(true);
+      expect(isSensitiveImpersonationPath('/api/v1/admin/audit-log')).toBe(
+         true
+      );
       expect(isSensitiveImpersonationPath('/v1/api-keys')).toBe(true);
       expect(isSensitiveImpersonationPath('/v1/export/creators')).toBe(true);
       expect(isSensitiveImpersonationPath('/v1/keys/123')).toBe(false);
@@ -140,7 +158,7 @@ describe('impersonationGuard', () => {
             payload: expect.objectContaining({ method: 'GET', allowed: true }),
          })
       );
-    });
+   });
 
    it('rejects writes with 403 and audits the denied attempt', async () => {
       findUnique.mockResolvedValue(activeSession());
@@ -154,7 +172,10 @@ describe('impersonationGuard', () => {
       expect(res.body.success).toBe(false);
       expect(createAuditEntry).toHaveBeenCalledWith(
          expect.objectContaining({
-            payload: expect.objectContaining({ allowed: false, method: 'POST' }),
+            payload: expect.objectContaining({
+               allowed: false,
+               method: 'POST',
+            }),
          })
       );
    });

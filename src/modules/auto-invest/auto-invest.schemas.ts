@@ -23,15 +23,15 @@ export const CategoryInput = z
 
 /** Minimum rating: optional, 0 to 5 inclusive. Null means no rating floor. */
 export const MinRatingInput = z
-  .union([z.string(), z.number(), z.null()])
-  .optional()
-  .transform((val) => {
-    if (val === undefined || val === null || val === '') return null;
-    const n = Number(val);
-    if (!Number.isFinite(n) || n < 0 || n > 5)
-      throw new Error('minRating must be between 0 and 5');
-    return n;
-  });
+   .union([z.string(), z.number(), z.null()])
+   .optional()
+   .transform(val => {
+      if (val === undefined || val === null || val === '') return null;
+      const n = Number(val);
+      if (!Number.isFinite(n) || n < 0 || n > 5)
+         throw new Error('minRating must be between 0 and 5');
+      return n;
+   });
 
 /** Maximum price per key in XLM: required, positive, 7 decimal places. */
 export const MaxPriceInput = DecimalInput.refine(val => {

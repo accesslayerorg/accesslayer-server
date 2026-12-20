@@ -53,9 +53,9 @@ describe('BountyService & Indexer (#1307)', () => {
          expect(computeBountyStatus({ ...base, winnersCount: 2 }, 400)).toBe(
             'completed'
          );
-         expect(computeBountyStatus({ ...base, reclaimedAtLedger: 510 }, 520)).toBe(
-            'reclaimed'
-         );
+         expect(
+            computeBountyStatus({ ...base, reclaimedAtLedger: 510 }, 520)
+         ).toBe('reclaimed');
       });
 
       it('computes reclaimable amount only when expired', () => {
@@ -98,7 +98,10 @@ describe('BountyService & Indexer (#1307)', () => {
          ]);
 
          const service = new BountyService();
-         const res = await service.listBounties({ keyId: 'k1', status: 'open' });
+         const res = await service.listBounties({
+            keyId: 'k1',
+            status: 'open',
+         });
          expect(res.items).toHaveLength(1);
          expect(res.items[0].status).toBe('open');
          expect(res.hasMore).toBe(false);

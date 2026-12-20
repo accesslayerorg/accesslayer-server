@@ -250,9 +250,8 @@ export async function processTradeEvents(
             pricePerKeyXlm,
             new Date(tradeAt)
          );
-         const { recordBalanceCheckpoint } = await import(
-            './balance-checkpoint-indexer.service'
-         );
+         const { recordBalanceCheckpoint } =
+            await import('./balance-checkpoint-indexer.service');
          await recordBalanceCheckpoint({
             holder: actor,
             keyId: creatorId,
@@ -283,9 +282,8 @@ export async function processTradeEvents(
                }
             );
          }
-         const { recordBalanceCheckpoint } = await import(
-            './balance-checkpoint-indexer.service'
-         );
+         const { recordBalanceCheckpoint } =
+            await import('./balance-checkpoint-indexer.service');
          await recordBalanceCheckpoint({
             holder: actor,
             keyId: creatorId,
@@ -302,9 +300,8 @@ export async function processTradeEvents(
       // Holder balances just changed, so drop the cached content-gate
       // access checks for this key rather than waiting out the 30s TTL
       // (#1137).
-      const { invalidateContentAccessCache } = await import(
-         '../content-access/content-access.service'
-      );
+      const { invalidateContentAccessCache } =
+         await import('../content-access/content-access.service');
       await invalidateContentAccessCache(creatorId);
 
       // 4. upsertPriceSnapshot — records the price snapshot atomically with
@@ -401,25 +398,46 @@ export async function processIndexerEvents(
    events: IndexerChainEvent[],
    options: { advanceCursor?: boolean } = {}
 ): Promise<void> {
-   const feeEvents = events.filter(event => ['fee_schedule_set', 'FEE_SCHEDULE_SET'].includes(event.eventType));
+   const feeEvents = events.filter(event =>
+      ['fee_schedule_set', 'FEE_SCHEDULE_SET'].includes(event.eventType)
+   );
    if (feeEvents.length > 0) {
-      const { upsertFeeSchedule } = await import('../keys/fee-schedule.service');
+      const { upsertFeeSchedule } =
+         await import('../keys/fee-schedule.service');
       for (const event of feeEvents) {
          const data = event as any;
-         if (typeof data.keyId !== 'string' || !Number.isInteger(Number(data.startBps)) || !Number.isInteger(Number(data.floorBps)) || !Number.isInteger(Number(data.decayLedgers)) || !Number.isInteger(Number(data.ledger))) continue;
-         await upsertFeeSchedule({ keyId: data.keyId, startBps: Number(data.startBps), floorBps: Number(data.floorBps), decayLedgers: Number(data.decayLedgers), startLedger: Number(data.ledger) });
+         if (
+            typeof data.keyId !== 'string' ||
+            !Number.isInteger(Number(data.startBps)) ||
+            !Number.isInteger(Number(data.floorBps)) ||
+            !Number.isInteger(Number(data.decayLedgers)) ||
+            !Number.isInteger(Number(data.ledger))
+         )
+            continue;
+         await upsertFeeSchedule({
+            keyId: data.keyId,
+            startBps: Number(data.startBps),
+            floorBps: Number(data.floorBps),
+            decayLedgers: Number(data.decayLedgers),
+            startLedger: Number(data.ledger),
+         });
       }
    }
    // #1349: launch cap config and buy events keep per-wallet cap status fresh.
    const launchCapConfigEvents = events.filter(event =>
-      ['launch_cap_set', 'LAUNCH_CAP_SET'].includes(event.eventType),
+      ['launch_cap_set', 'LAUNCH_CAP_SET'].includes(event.eventType)
    );
    if (launchCapConfigEvents.length > 0) {
-      const { upsertLaunchCapConfig } = await import('../keys/launch-cap.service');
+      const { upsertLaunchCapConfig } =
+         await import('../keys/launch-cap.service');
       for (const event of launchCapConfigEvents) {
          const data = event as any;
          if (typeof data.keyId !== 'string') continue;
-         if (!Number.isInteger(Number(data.startLedger)) || !Number.isInteger(Number(data.endLedger))) continue;
+         if (
+            !Number.isInteger(Number(data.startLedger)) ||
+            !Number.isInteger(Number(data.endLedger))
+         )
+            continue;
          try {
             await upsertLaunchCapConfig({
                keyId: data.keyId,
@@ -427,19 +445,29 @@ export async function processIndexerEvents(
                endLedger: Number(data.endLedger),
                startCap: BigInt(data.startCap ?? 0),
                endCap: BigInt(data.endCap ?? 0),
-               exemptWallets: Array.isArray(data.exemptWallets) ? data.exemptWallets.map(String) : [],
+               exemptWallets: Array.isArray(data.exemptWallets)
+                  ? data.exemptWallets.map(String)
+                  : [],
             });
-         } catch { /* malformed event ignored */ }
+         } catch {
+            /* malformed event ignored */
+         }
       }
    }
    const launchBuyEvents = events.filter(event =>
-      ['launch_buy', 'LAUNCH_BUY'].includes(event.eventType),
+      ['launch_buy', 'LAUNCH_BUY'].includes(event.eventType)
    );
    if (launchBuyEvents.length > 0) {
-      const { recordLaunchPurchase } = await import('../keys/launch-cap.service');
+      const { recordLaunchPurchase } =
+         await import('../keys/launch-cap.service');
       for (const event of launchBuyEvents) {
          const data = event as any;
-         if (typeof data.id !== 'string' || typeof data.keyId !== 'string' || typeof data.wallet !== 'string') continue;
+         if (
+            typeof data.id !== 'string' ||
+            typeof data.keyId !== 'string' ||
+            typeof data.wallet !== 'string'
+         )
+            continue;
          if (!Number.isInteger(Number(data.ledger))) continue;
          try {
             await recordLaunchPurchase({
@@ -449,37 +477,59 @@ export async function processIndexerEvents(
                amount: BigInt(data.amount ?? 0),
                ledger: Number(data.ledger),
             });
-         } catch { /* malformed event ignored */ }
+         } catch {
+            /* malformed event ignored */
+         }
       }
    }
    // #1350: social recovery guardians and recovery lifecycle.
    const guardianSetEvents = events.filter(event =>
-      ['guardians_set', 'GUARDIANS_SET'].includes(event.eventType),
+      ['guardians_set', 'GUARDIANS_SET'].includes(event.eventType)
    );
    if (guardianSetEvents.length > 0) {
-      const { handleGuardiansSet } = await import('../wallets/social-recovery.service');
+      const { handleGuardiansSet } =
+         await import('../wallets/social-recovery.service');
       for (const event of guardianSetEvents) {
          const data = event as any;
-         if (typeof data.walletAddress !== 'string' || !Array.isArray(data.guardians)) continue;
+         if (
+            typeof data.walletAddress !== 'string' ||
+            !Array.isArray(data.guardians)
+         )
+            continue;
          if (!Number.isInteger(Number(data.threshold))) continue;
          await handleGuardiansSet({
             walletAddress: data.walletAddress,
             guardians: data.guardians.map(String),
             threshold: Number(data.threshold),
-            delayLedgers: Number.isFinite(Number(data.delayLedgers)) ? Number(data.delayLedgers) : 0,
+            delayLedgers: Number.isFinite(Number(data.delayLedgers))
+               ? Number(data.delayLedgers)
+               : 0,
          });
       }
    }
    const recoveryInitiatedEvents = events.filter(event =>
-      ['recovery_initiated', 'RECOVERY_INITIATED'].includes(event.eventType),
+      ['recovery_initiated', 'RECOVERY_INITIATED'].includes(event.eventType)
    );
    if (recoveryInitiatedEvents.length > 0) {
-      const { handleRecoveryInitiated } = await import('../wallets/social-recovery.service');
+      const { handleRecoveryInitiated } =
+         await import('../wallets/social-recovery.service');
       for (const event of recoveryInitiatedEvents) {
          const data = event as any;
-         if (typeof data.requestId !== 'string' || typeof data.walletAddress !== 'string') continue;
-         if (typeof data.initiator !== 'string' || typeof data.newOwner !== 'string') continue;
-         if (!Number.isInteger(Number(data.initiatedLedger)) || !Number.isInteger(Number(data.earliestExecute))) continue;
+         if (
+            typeof data.requestId !== 'string' ||
+            typeof data.walletAddress !== 'string'
+         )
+            continue;
+         if (
+            typeof data.initiator !== 'string' ||
+            typeof data.newOwner !== 'string'
+         )
+            continue;
+         if (
+            !Number.isInteger(Number(data.initiatedLedger)) ||
+            !Number.isInteger(Number(data.earliestExecute))
+         )
+            continue;
          await handleRecoveryInitiated({
             requestId: data.requestId,
             walletAddress: data.walletAddress,
@@ -491,21 +541,30 @@ export async function processIndexerEvents(
       }
    }
    const recoveryApprovedEvents = events.filter(event =>
-      ['recovery_approved', 'RECOVERY_APPROVED'].includes(event.eventType),
+      ['recovery_approved', 'RECOVERY_APPROVED'].includes(event.eventType)
    );
    if (recoveryApprovedEvents.length > 0) {
-      const { handleRecoveryApproved } = await import('../wallets/social-recovery.service');
+      const { handleRecoveryApproved } =
+         await import('../wallets/social-recovery.service');
       for (const event of recoveryApprovedEvents) {
          const data = event as any;
-         if (typeof data.requestId !== 'string' || typeof data.guardian !== 'string') continue;
-         await handleRecoveryApproved({ requestId: data.requestId, guardian: data.guardian });
+         if (
+            typeof data.requestId !== 'string' ||
+            typeof data.guardian !== 'string'
+         )
+            continue;
+         await handleRecoveryApproved({
+            requestId: data.requestId,
+            guardian: data.guardian,
+         });
       }
    }
    const recoveryCancelledEvents = events.filter(event =>
-      ['recovery_cancelled', 'RECOVERY_CANCELLED'].includes(event.eventType),
+      ['recovery_cancelled', 'RECOVERY_CANCELLED'].includes(event.eventType)
    );
    if (recoveryCancelledEvents.length > 0) {
-      const { handleRecoveryCancelled } = await import('../wallets/social-recovery.service');
+      const { handleRecoveryCancelled } =
+         await import('../wallets/social-recovery.service');
       for (const event of recoveryCancelledEvents) {
          const data = event as any;
          if (typeof data.requestId !== 'string') continue;
@@ -513,10 +572,11 @@ export async function processIndexerEvents(
       }
    }
    const recoveryExecutedEvents = events.filter(event =>
-      ['recovery_executed', 'RECOVERY_EXECUTED'].includes(event.eventType),
+      ['recovery_executed', 'RECOVERY_EXECUTED'].includes(event.eventType)
    );
    if (recoveryExecutedEvents.length > 0) {
-      const { handleRecoveryExecuted } = await import('../wallets/social-recovery.service');
+      const { handleRecoveryExecuted } =
+         await import('../wallets/social-recovery.service');
       for (const event of recoveryExecutedEvents) {
          const data = event as any;
          if (typeof data.requestId !== 'string') continue;
@@ -525,13 +585,19 @@ export async function processIndexerEvents(
    }
    // #1351: limit order escrow lifecycle (create / fill / cancel / expiry reclaim).
    const escrowCreatedEvents = events.filter(event =>
-      ['order_created', 'ORDER_CREATED'].includes(event.eventType),
+      ['order_created', 'ORDER_CREATED'].includes(event.eventType)
    );
    if (escrowCreatedEvents.length > 0) {
-      const { handleOrderCreated } = await import('../orders/escrow-order.service');
+      const { handleOrderCreated } =
+         await import('../orders/escrow-order.service');
       for (const event of escrowCreatedEvents) {
          const data = event as any;
-         if (typeof data.orderId !== 'string' || typeof data.wallet !== 'string' || typeof data.keyId !== 'string') continue;
+         if (
+            typeof data.orderId !== 'string' ||
+            typeof data.wallet !== 'string' ||
+            typeof data.keyId !== 'string'
+         )
+            continue;
          if (!Number.isInteger(Number(data.ledger))) continue;
          try {
             await handleOrderCreated({
@@ -541,20 +607,30 @@ export async function processIndexerEvents(
                side: typeof data.side === 'string' ? data.side : 'buy',
                lockedAmount: BigInt(data.lockedAmount ?? 0),
                limitPrice: BigInt(data.limitPrice ?? 0),
-               expiryLedger: Number.isFinite(Number(data.expiryLedger)) ? Number(data.expiryLedger) : undefined,
+               expiryLedger: Number.isFinite(Number(data.expiryLedger))
+                  ? Number(data.expiryLedger)
+                  : undefined,
                ledger: Number(data.ledger),
             });
-         } catch { /* malformed event ignored */ }
+         } catch {
+            /* malformed event ignored */
+         }
       }
    }
    const escrowFilledEvents = events.filter(event =>
-      ['order_filled', 'ORDER_FILLED'].includes(event.eventType),
+      ['order_filled', 'ORDER_FILLED'].includes(event.eventType)
    );
    if (escrowFilledEvents.length > 0) {
-      const { handleOrderFilled } = await import('../orders/escrow-order.service');
+      const { handleOrderFilled } =
+         await import('../orders/escrow-order.service');
       for (const event of escrowFilledEvents) {
          const data = event as any;
-         if (typeof data.fillId !== 'string' || typeof data.orderId !== 'string' || typeof data.keeper !== 'string') continue;
+         if (
+            typeof data.fillId !== 'string' ||
+            typeof data.orderId !== 'string' ||
+            typeof data.keeper !== 'string'
+         )
+            continue;
          if (!Number.isInteger(Number(data.ledger))) continue;
          try {
             await handleOrderFilled({
@@ -566,14 +642,17 @@ export async function processIndexerEvents(
                keeperReward: BigInt(data.keeperReward ?? 0),
                ledger: Number(data.ledger),
             });
-         } catch { /* malformed event ignored */ }
+         } catch {
+            /* malformed event ignored */
+         }
       }
    }
    const escrowCancelledEvents = events.filter(event =>
-      ['order_cancelled', 'ORDER_CANCELLED'].includes(event.eventType),
+      ['order_cancelled', 'ORDER_CANCELLED'].includes(event.eventType)
    );
    if (escrowCancelledEvents.length > 0) {
-      const { handleOrderCancelled } = await import('../orders/escrow-order.service');
+      const { handleOrderCancelled } =
+         await import('../orders/escrow-order.service');
       for (const event of escrowCancelledEvents) {
          const data = event as any;
          if (typeof data.orderId !== 'string') continue;
@@ -581,33 +660,52 @@ export async function processIndexerEvents(
       }
    }
    const escrowExpiredEvents = events.filter(event =>
-      ['order_expired', 'ORDER_EXPIRED', 'order_expiry_reclaim', 'ORDER_EXPIRY_RECLAIM'].includes(event.eventType),
+      [
+         'order_expired',
+         'ORDER_EXPIRED',
+         'order_expiry_reclaim',
+         'ORDER_EXPIRY_RECLAIM',
+      ].includes(event.eventType)
    );
    if (escrowExpiredEvents.length > 0) {
-      const { handleOrderExpiryReclaim } = await import('../orders/escrow-order.service');
+      const { handleOrderExpiryReclaim } =
+         await import('../orders/escrow-order.service');
       for (const event of escrowExpiredEvents) {
          const data = event as any;
          if (typeof data.orderId !== 'string') continue;
          await handleOrderExpiryReclaim({ orderId: data.orderId });
       }
    }
-   const tradedKeys = new Set(events.filter(isTradeEvent).map(event => event.creatorId).filter((id): id is string => typeof id === 'string'));
+   const tradedKeys = new Set(
+      events
+         .filter(isTradeEvent)
+         .map(event => event.creatorId)
+         .filter((id): id is string => typeof id === 'string')
+   );
    if (tradedKeys.size > 0) {
       const { lockFeeSchedule } = await import('../keys/fee-schedule.service');
       for (const keyId of tradedKeys) await lockFeeSchedule(keyId);
    }
    const upgradeEvents = events.filter(event =>
-      ['upgrade_scheduled', 'upgrade_executed', 'upgrade_cancelled'].includes(event.eventType)
+      ['upgrade_scheduled', 'upgrade_executed', 'upgrade_cancelled'].includes(
+         event.eventType
+      )
    );
    if (upgradeEvents.length > 0) {
-      const { processContractUpgradeEvents } = await import('../protocol/upgrade.service');
+      const { processContractUpgradeEvents } =
+         await import('../protocol/upgrade.service');
       await processContractUpgradeEvents(upgradeEvents);
    }
    const protocolFeeChangeEvents = events.filter(event =>
-      ['fee_change_queued', 'fee_change_executed', 'fee_change_cancelled'].includes(event.eventType)
+      [
+         'fee_change_queued',
+         'fee_change_executed',
+         'fee_change_cancelled',
+      ].includes(event.eventType)
    );
    if (protocolFeeChangeEvents.length > 0) {
-      const { processProtocolFeeChangeEvents } = await import('../protocol/fee-change.service');
+      const { processProtocolFeeChangeEvents } =
+         await import('../protocol/fee-change.service');
       await processProtocolFeeChangeEvents(protocolFeeChangeEvents);
    }
    const invoiceEvents = events.filter(event =>
@@ -621,10 +719,16 @@ export async function processIndexerEvents(
       await processInvoiceProtocolEvents(invoiceEvents);
    }
    const spotlightBidEvents = events.filter(event =>
-      ['SpotlightBidPlaced', 'SPOTLIGHT_BID_PLACED', 'SpotlightAwarded', 'SPOTLIGHT_AWARDED'].includes(event.eventType)
+      [
+         'SpotlightBidPlaced',
+         'SPOTLIGHT_BID_PLACED',
+         'SpotlightAwarded',
+         'SPOTLIGHT_AWARDED',
+      ].includes(event.eventType)
    );
    if (spotlightBidEvents.length > 0) {
-      const { processSpotlightBidEvents } = await import('./spotlight-bid-indexer.service');
+      const { processSpotlightBidEvents } =
+         await import('./spotlight-bid-indexer.service');
       await processSpotlightBidEvents(spotlightBidEvents);
    }
    const tradeEvents = events.filter(isTradeEvent);
@@ -647,7 +751,9 @@ export async function processIndexerEvents(
       event => event.eventType === SOCIAL_METADATA_UPDATED_EVENT_TYPE
    );
    const subscriptionEvents = events.filter(
-      event => event.eventType === 'SubscriptionCreated' || event.eventType === 'SUBSCRIPTION_CREATED'
+      event =>
+         event.eventType === 'SubscriptionCreated' ||
+         event.eventType === 'SUBSCRIPTION_CREATED'
    );
 
    if (socialEvents.length > 0) {
@@ -716,9 +822,8 @@ export async function processIndexerEvents(
          event.eventType === 'WHITELIST_REMOVED'
    );
    if (whitelistEvents.length > 0) {
-      const { processWhitelistEvents } = await import(
-         './whitelist-indexer.service'
-      );
+      const { processWhitelistEvents } =
+         await import('./whitelist-indexer.service');
       await processWhitelistEvents(whitelistEvents);
    }
 
@@ -747,10 +852,8 @@ export async function processIndexerEvents(
 
    // Protocol pause and escape-hatch events (#1265). Awaited before the cursor
    // moves; the unique (txHash, eventIndex) keys keep replays idempotent.
-   const {
-      isProtocolEscapeEvent,
-      processProtocolEscapeEvents,
-   } = await import('./protocol-escape-indexer.service');
+   const { isProtocolEscapeEvent, processProtocolEscapeEvents } =
+      await import('./protocol-escape-indexer.service');
    const protocolEscapeEvents = events.filter(isProtocolEscapeEvent);
    if (protocolEscapeEvents.length > 0) {
       await processProtocolEscapeEvents(protocolEscapeEvents);
@@ -758,10 +861,8 @@ export async function processIndexerEvents(
 
    // Token rescues (#1271). Awaited before the cursor moves, so a failed write
    // redelivers the batch and the unique (txHash, eventIndex) key keeps it idempotent.
-   const {
-      isTokenRescueEvent,
-      processTokenRescueEvents,
-   } = await import('./token-rescue-indexer.service');
+   const { isTokenRescueEvent, processTokenRescueEvents } =
+      await import('./token-rescue-indexer.service');
    const tokenRescueEvents = events.filter(isTokenRescueEvent);
    if (tokenRescueEvents.length > 0) {
       await processTokenRescueEvents(tokenRescueEvents);
@@ -776,10 +877,8 @@ export async function processIndexerEvents(
       await processKeyPollEvents(keyPollEvents);
    }
 
-   const {
-      isBalanceChangeEvent,
-      processBalanceChangeEvents,
-   } = await import('./balance-checkpoint-indexer.service');
+   const { isBalanceChangeEvent, processBalanceChangeEvents } =
+      await import('./balance-checkpoint-indexer.service');
    const balanceChangeEvents = events.filter(isBalanceChangeEvent);
    if (balanceChangeEvents.length > 0) {
       await processBalanceChangeEvents(balanceChangeEvents);
@@ -837,9 +936,8 @@ export async function processIndexerEvents(
       await processKeyLaunchAuctionEvents(launchAuctionEvents);
    }
 
-   const { DUTCH_AUCTION_EVENT_TYPES, processDutchAuctionEvents } = await import(
-      './dutch-auction-indexer.service'
-   );
+   const { DUTCH_AUCTION_EVENT_TYPES, processDutchAuctionEvents } =
+      await import('./dutch-auction-indexer.service');
    const dutchAuctionEvents = events.filter(event =>
       DUTCH_AUCTION_EVENT_TYPES.has(event.eventType)
    );
@@ -847,9 +945,8 @@ export async function processIndexerEvents(
       await processDutchAuctionEvents(dutchAuctionEvents);
    }
 
-   const { SELL_BLOCK_EVENT_TYPES, processSellBlockEvents } = await import(
-      './sell-block-indexer.service'
-   );
+   const { SELL_BLOCK_EVENT_TYPES, processSellBlockEvents } =
+      await import('./sell-block-indexer.service');
    const sellBlockEvents = events.filter(event =>
       SELL_BLOCK_EVENT_TYPES.has(event.eventType)
    );
@@ -857,10 +954,8 @@ export async function processIndexerEvents(
       await processSellBlockEvents(sellBlockEvents);
    }
 
-   const {
-      COMMIT_REVEAL_LAUNCH_EVENT_TYPES,
-      processCommitRevealLaunchEvents,
-   } = await import('./commit-reveal-launch-indexer.service');
+   const { COMMIT_REVEAL_LAUNCH_EVENT_TYPES, processCommitRevealLaunchEvents } =
+      await import('./commit-reveal-launch-indexer.service');
    const commitRevealLaunchEvents = events.filter(event =>
       COMMIT_REVEAL_LAUNCH_EVENT_TYPES.has(event.eventType)
    );
@@ -868,9 +963,8 @@ export async function processIndexerEvents(
       await processCommitRevealLaunchEvents(commitRevealLaunchEvents);
    }
 
-   const { PASS_EVENT_TYPES, processPassEvents } = await import(
-      './pass-event-indexer.service'
-   );
+   const { PASS_EVENT_TYPES, processPassEvents } =
+      await import('./pass-event-indexer.service');
    const passEvents = events.filter(event =>
       PASS_EVENT_TYPES.has(event.eventType)
    );
@@ -915,9 +1009,8 @@ export async function processIndexerEvents(
          event.eventType === 'cc_rm'
    );
    if (coCreatorEvents.length > 0) {
-      const { processCoCreatorEvents } = await import(
-         './co-creator-indexer.service'
-      );
+      const { processCoCreatorEvents } =
+         await import('./co-creator-indexer.service');
       await processCoCreatorEvents(coCreatorEvents);
    }
 
@@ -930,9 +1023,8 @@ export async function processIndexerEvents(
          event.eventType === 'ReserveDeployed'
    );
    if (reserveEvents.length > 0) {
-      const { processReserveEvents } = await import(
-         './reserve-indexer.service'
-      );
+      const { processReserveEvents } =
+         await import('./reserve-indexer.service');
       await processReserveEvents(reserveEvents);
    }
 
@@ -969,10 +1061,8 @@ export async function processIndexerEvents(
       await processEarlySlotFilledEvents(earlySlotEvents);
    }
 
-   const {
-      ISSUER_VERIFICATION_EVENT_TYPES,
-      processIssuerVerificationEvents,
-   } = await import('./issuer-verification-indexer.service');
+   const { ISSUER_VERIFICATION_EVENT_TYPES, processIssuerVerificationEvents } =
+      await import('./issuer-verification-indexer.service');
    const verificationEvents = events.filter(event =>
       ISSUER_VERIFICATION_EVENT_TYPES.has(event.eventType)
    );
@@ -980,10 +1070,8 @@ export async function processIndexerEvents(
       await processIssuerVerificationEvents(verificationEvents);
    }
 
-   const {
-      HEALTH_SCORE_UPDATED_EVENT_TYPES,
-      processHealthScoreEvents,
-   } = await import('./health-score-indexer.service');
+   const { HEALTH_SCORE_UPDATED_EVENT_TYPES, processHealthScoreEvents } =
+      await import('./health-score-indexer.service');
    const healthScoreEvents = events.filter(event =>
       HEALTH_SCORE_UPDATED_EVENT_TYPES.has(event.eventType)
    );
@@ -1009,47 +1097,92 @@ export async function processIndexerEvents(
       await processStakingEpochEvents(stakingEpochEvents);
    }
 
-   const campaignEvents = events.filter(event =>
-      ['CampaignCreated', 'CAMPAIGN_CREATED', 'campaign_created', 'WalletQualified',
-         'WALLET_QUALIFIED', 'wallet_qualified', 'RewardClaimed', 'REWARD_CLAIMED',
-         'reward_claimed', 'camp_new', 'qual', 'claim'].includes(event.eventType) &&
-         (event.campaignId !== undefined || event.campaign_id !== undefined));
+   const campaignEvents = events.filter(
+      event =>
+         [
+            'CampaignCreated',
+            'CAMPAIGN_CREATED',
+            'campaign_created',
+            'WalletQualified',
+            'WALLET_QUALIFIED',
+            'wallet_qualified',
+            'RewardClaimed',
+            'REWARD_CLAIMED',
+            'reward_claimed',
+            'camp_new',
+            'qual',
+            'claim',
+         ].includes(event.eventType) &&
+         (event.campaignId !== undefined || event.campaign_id !== undefined)
+   );
    if (campaignEvents.length) {
-      const { processCampaignEvents } = await import('./campaign-indexer.service');
+      const { processCampaignEvents } =
+         await import('./campaign-indexer.service');
       await processCampaignEvents(campaignEvents);
    }
    const delegationEvents = events.filter(event =>
-      ['DELEGATION_SET', 'VotingDelegated', 'VOTING_DELEGATED', 'voting_delegated',
-         'DELEGATION_REVOKED', 'DelegationRevoked', 'delegation_revoked'].includes(event.eventType));
+      [
+         'DELEGATION_SET',
+         'VotingDelegated',
+         'VOTING_DELEGATED',
+         'voting_delegated',
+         'DELEGATION_REVOKED',
+         'DelegationRevoked',
+         'delegation_revoked',
+      ].includes(event.eventType)
+   );
    if (delegationEvents.length) {
       const { processVotingDelegationEvents } =
          await import('../governance/governance-delegation-indexer.service');
       await processVotingDelegationEvents(delegationEvents);
    }
    const polEvents = events.filter(event =>
-      ['pol_funded', 'POL_FUNDED', 'PolFunded', 'backstop_applied', 'BACKSTOP_APPLIED',
-         'BackstopApplied', 'backstop_repaid', 'BACKSTOP_REPAID', 'BackstopRepaid'].includes(event.eventType));
+      [
+         'pol_funded',
+         'POL_FUNDED',
+         'PolFunded',
+         'backstop_applied',
+         'BACKSTOP_APPLIED',
+         'BackstopApplied',
+         'backstop_repaid',
+         'BACKSTOP_REPAID',
+         'BackstopRepaid',
+      ].includes(event.eventType)
+   );
    if (polEvents.length) {
       const { processPolEvents } = await import('../pol/pol-indexer.service');
       await processPolEvents(polEvents);
    }
    const scheduledEvents = events.filter(event =>
-      /^(transfer_scheduled|TransferScheduled|TRANSFER_SCHEDULED|transfer_claimed|TransferClaimed|TRANSFER_CLAIMED|transfer_cancelled|TransferCancelled|TRANSFER_CANCELLED)$/.test(event.eventType));
+      /^(transfer_scheduled|TransferScheduled|TRANSFER_SCHEDULED|transfer_claimed|TransferClaimed|TRANSFER_CLAIMED|transfer_cancelled|TransferCancelled|TRANSFER_CANCELLED)$/.test(
+         event.eventType
+      )
+   );
    if (scheduledEvents.length) {
-      const { processScheduledTransferEvents } = await import('./scheduled-transfer-indexer.service');
+      const { processScheduledTransferEvents } =
+         await import('./scheduled-transfer-indexer.service');
       await processScheduledTransferEvents(scheduledEvents);
    }
    const marketplaceEvents = events.filter(event =>
-      ['marketplaceapproved', 'marketplacerevoked', 'royaltyenforcementset'].includes(
-         event.eventType.replace(/[^a-z]/gi, '').toLowerCase()));
+      [
+         'marketplaceapproved',
+         'marketplacerevoked',
+         'royaltyenforcementset',
+      ].includes(event.eventType.replace(/[^a-z]/gi, '').toLowerCase())
+   );
    if (marketplaceEvents.length) {
-      const { processMarketplaceEvents } = await import('./marketplace-indexer.service');
+      const { processMarketplaceEvents } =
+         await import('./marketplace-indexer.service');
       await processMarketplaceEvents(marketplaceEvents);
    }
    const airdropEvents = events.filter(event =>
-      ['airdrop_claimed', 'AirdropClaimed', 'AIRDROP_CLAIMED'].includes(event.eventType));
+      ['airdrop_claimed', 'AirdropClaimed', 'AIRDROP_CLAIMED'].includes(
+         event.eventType
+      )
+   );
    if (airdropEvents.length) {
-      const { processAirdropClaimEvents } = await import('./airdrop-indexer.service');
+      const { processAirdropClaimEvents } =
+         await import('./airdrop-indexer.service');
       await processAirdropClaimEvents(airdropEvents);
    }
 

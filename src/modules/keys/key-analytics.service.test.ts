@@ -19,10 +19,12 @@ jest.mock('../../utils/redis.utils', () => {
          const raw = mockCache.get(key);
          return raw === undefined ? null : JSON.parse(raw);
       }),
-      cacheSetJson: jest.fn(async (key: string, value: unknown, ttl: number) => {
-         mockCache.set(key, JSON.stringify(value));
-         mockTtls.set(key, ttl);
-      }),
+      cacheSetJson: jest.fn(
+         async (key: string, value: unknown, ttl: number) => {
+            mockCache.set(key, JSON.stringify(value));
+            mockTtls.set(key, ttl);
+         }
+      ),
       cacheInvalidate: jest.fn(async (...patterns: string[]) => {
          for (const pattern of patterns) {
             const re = toRegex(pattern);
@@ -66,19 +68,51 @@ type Row = {
 };
 
 const TRADES: Row[] = [
-   { buyer: 'GA', creatorId: 'key-1', price: '100', quantity: '2', timestamp: new Date('2026-09-01T00:00:00Z') },
-   { buyer: 'GB', creatorId: 'key-1', price: '150', quantity: '1', timestamp: new Date('2026-09-10T00:00:00Z') },
-   { buyer: 'GA', creatorId: 'key-1', price: '200', quantity: '3', timestamp: new Date('2026-09-20T00:00:00Z') },
-   { buyer: 'GC', creatorId: 'key-2', price: '50', quantity: '4', timestamp: new Date('2026-09-15T00:00:00Z') },
-   { buyer: 'GA', creatorId: 'key-2', price: '10', quantity: '1', timestamp: new Date('2026-09-25T00:00:00Z') },
+   {
+      buyer: 'GA',
+      creatorId: 'key-1',
+      price: '100',
+      quantity: '2',
+      timestamp: new Date('2026-09-01T00:00:00Z'),
+   },
+   {
+      buyer: 'GB',
+      creatorId: 'key-1',
+      price: '150',
+      quantity: '1',
+      timestamp: new Date('2026-09-10T00:00:00Z'),
+   },
+   {
+      buyer: 'GA',
+      creatorId: 'key-1',
+      price: '200',
+      quantity: '3',
+      timestamp: new Date('2026-09-20T00:00:00Z'),
+   },
+   {
+      buyer: 'GC',
+      creatorId: 'key-2',
+      price: '50',
+      quantity: '4',
+      timestamp: new Date('2026-09-15T00:00:00Z'),
+   },
+   {
+      buyer: 'GA',
+      creatorId: 'key-2',
+      price: '10',
+      quantity: '1',
+      timestamp: new Date('2026-09-25T00:00:00Z'),
+   },
 ];
 
 /** Emulate Prisma's where { creatorId, timestamp: { gte, lte } } over TRADES. */
 function applyWhere(where: any = {}): Row[] {
    return TRADES.filter(t => {
       if (where.creatorId && t.creatorId !== where.creatorId) return false;
-      if (where.timestamp?.gte && t.timestamp < where.timestamp.gte) return false;
-      if (where.timestamp?.lte && t.timestamp > where.timestamp.lte) return false;
+      if (where.timestamp?.gte && t.timestamp < where.timestamp.gte)
+         return false;
+      if (where.timestamp?.lte && t.timestamp > where.timestamp.lte)
+         return false;
       return true;
    });
 }
@@ -88,9 +122,13 @@ beforeEach(() => {
    mockCache.clear();
    mockTtls.clear();
    creatorFindUnique.mockImplementation(async ({ where }: any) =>
-      ['key-1', 'key-2', 'key-empty'].includes(where.id) ? { id: where.id } : null
+      ['key-1', 'key-2', 'key-empty'].includes(where.id)
+         ? { id: where.id }
+         : null
    );
-   tradeFindMany.mockImplementation(async ({ where }: any) => applyWhere(where));
+   tradeFindMany.mockImplementation(async ({ where }: any) =>
+      applyWhere(where)
+   );
 });
 
 describe('aggregateTrades', () => {
@@ -179,7 +217,9 @@ describe('getKeyAnalytics', () => {
       expect(KEY_ANALYTICS_CACHE_TTL_SECONDS).toBe(60);
 
       // different window → separate cache entry
-      await getKeyAnalytics('key-1', { from: new Date('2026-09-15T00:00:00Z') });
+      await getKeyAnalytics('key-1', {
+         from: new Date('2026-09-15T00:00:00Z'),
+      });
       expect(tradeFindMany).toHaveBeenCalledTimes(2);
       expect(mockCache.size).toBe(2);
    });
@@ -202,7 +242,9 @@ describe('getKeyAnalytics', () => {
 describe('cache invalidation', () => {
    it('invalidateKeyAnalyticsCache drops every window for the key and platform, but not other keys', async () => {
       await getKeyAnalytics('key-1');
-      await getKeyAnalytics('key-1', { from: new Date('2026-09-15T00:00:00Z') });
+      await getKeyAnalytics('key-1', {
+         from: new Date('2026-09-15T00:00:00Z'),
+      });
       await getKeyAnalytics('key-2');
       await getPlatformAnalytics();
 
@@ -310,7 +352,9 @@ describe('analyticsWindowQuerySchema', () => {
    });
 
    it('rejects non-ISO values', () => {
-      expect(analyticsWindowQuerySchema.safeParse({ from: 'yesterday' }).success).toBe(false);
+      expect(
+         analyticsWindowQuerySchema.safeParse({ from: 'yesterday' }).success
+      ).toBe(false);
    });
 
    it('rejects from after to', () => {

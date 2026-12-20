@@ -45,7 +45,8 @@ export function validateMilestones(raw: unknown): Milestone[] {
       if (
          typeof item !== 'object' ||
          item === null ||
-         typeof (item as Record<string, unknown>).supplyThreshold !== 'number' ||
+         typeof (item as Record<string, unknown>).supplyThreshold !==
+            'number' ||
          typeof (item as Record<string, unknown>).exponent !== 'number'
       ) {
          throw new Error(
@@ -120,8 +121,7 @@ function computeInterval(s0: number, s1: number, exponent: number): bigint {
    if (s1 <= s0) return 0n;
    const p = BigInt(exponent + 1);
    const basePart = BASE_PRICE * BigInt(s1 - s0);
-   const curvePart =
-      (CURVE_K * (BigInt(s1) ** p - BigInt(s0) ** p)) / p;
+   const curvePart = (CURVE_K * (BigInt(s1) ** p - BigInt(s0) ** p)) / p;
    return basePart + curvePart;
 }
 

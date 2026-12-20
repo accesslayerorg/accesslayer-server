@@ -45,23 +45,32 @@ export function findUnpinnedActions(text) {
 }
 
 function main() {
-   const dir = process.argv[2] ?? path.join(process.cwd(), '.github', 'workflows');
+   const dir =
+      process.argv[2] ?? path.join(process.cwd(), '.github', 'workflows');
    const files = readdirSync(dir).filter(name => /\.ya?ml$/.test(name));
 
    let failures = 0;
    for (const file of files) {
       const full = path.join(dir, file);
-      for (const { line, reference } of findUnpinnedActions(readFileSync(full, 'utf8'))) {
+      for (const { line, reference } of findUnpinnedActions(
+         readFileSync(full, 'utf8')
+      )) {
          failures += 1;
-         console.error(`::error file=${full},line=${line}::Action is not pinned to a commit SHA: ${reference}`);
+         console.error(
+            `::error file=${full},line=${line}::Action is not pinned to a commit SHA: ${reference}`
+         );
       }
    }
 
    if (failures > 0) {
-      console.error(`${failures} unpinned action reference(s). Pin each to a full commit SHA with a "# vN" comment.`);
+      console.error(
+         `${failures} unpinned action reference(s). Pin each to a full commit SHA with a "# vN" comment.`
+      );
       process.exit(1);
    }
-   console.log(`All action references in ${files.length} workflow file(s) are pinned.`);
+   console.log(
+      `All action references in ${files.length} workflow file(s) are pinned.`
+   );
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1]).href) {

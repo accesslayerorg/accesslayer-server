@@ -102,7 +102,9 @@ describe('OutboxService.enqueue request correlation', () => {
       const tx = fakeTx();
 
       await runWithRequestContext({ requestId: 'req-xyz' }, () =>
-         OutboxService.enqueue(tx as never, 'order_executable', { orderId: 'o1' })
+         OutboxService.enqueue(tx as never, 'order_executable', {
+            orderId: 'o1',
+         })
       );
 
       expect(tx.outboxEvent.create).toHaveBeenCalledWith({

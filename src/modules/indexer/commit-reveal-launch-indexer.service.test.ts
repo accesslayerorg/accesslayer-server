@@ -30,7 +30,9 @@ const prismaMock: any = {
                const next = { ...row };
                for (const [field, val] of Object.entries(data)) {
                   next[field] =
-                     val && typeof val === 'object' && 'increment' in (val as any)
+                     val &&
+                     typeof val === 'object' &&
+                     'increment' in (val as any)
                         ? row[field] + (val as any).increment
                         : val;
                }
@@ -107,7 +109,12 @@ const prismaMock: any = {
 
 jest.mock('../../utils/prisma.utils', () => ({ prisma: prismaMock }));
 jest.mock('../../utils/logger.utils', () => ({
-   logger: { info: jest.fn(), warn: jest.fn(), error: jest.fn(), debug: jest.fn() },
+   logger: {
+      info: jest.fn(),
+      warn: jest.fn(),
+      error: jest.fn(),
+      debug: jest.fn(),
+   },
 }));
 
 import {
@@ -116,7 +123,9 @@ import {
 } from './commit-reveal-launch-indexer.service';
 import { IndexerChainEvent } from '../../utils/indexer-event-processor.utils';
 
-const commitEvent = (overrides: Partial<IndexerChainEvent> = {}): IndexerChainEvent => ({
+const commitEvent = (
+   overrides: Partial<IndexerChainEvent> = {}
+): IndexerChainEvent => ({
    eventType: 'buy_committed',
    txHash: 'tx-commit-1',
    eventIndex: 0,
@@ -129,7 +138,9 @@ const commitEvent = (overrides: Partial<IndexerChainEvent> = {}): IndexerChainEv
    ...overrides,
 });
 
-const revealEvent = (overrides: Partial<IndexerChainEvent> = {}): IndexerChainEvent => ({
+const revealEvent = (
+   overrides: Partial<IndexerChainEvent> = {}
+): IndexerChainEvent => ({
    eventType: 'buy_revealed',
    txHash: 'tx-reveal-1',
    eventIndex: 0,
@@ -141,7 +152,9 @@ const revealEvent = (overrides: Partial<IndexerChainEvent> = {}): IndexerChainEv
    ...overrides,
 });
 
-const settledEvent = (overrides: Partial<IndexerChainEvent> = {}): IndexerChainEvent => ({
+const settledEvent = (
+   overrides: Partial<IndexerChainEvent> = {}
+): IndexerChainEvent => ({
    eventType: 'launch_settled',
    txHash: 'tx-settle-1',
    eventIndex: 0,

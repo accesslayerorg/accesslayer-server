@@ -181,11 +181,17 @@ export class ConvictionService {
       let totalStaked = 0n;
       let threshold = lastSnapshot?.threshold ?? 0n;
       let lastLedger = snapshots[0]?.ledger ?? currentLedger;
-      let executed = snapshots.some(s => s.executed) || proposal?.status === 'executed';
+      let executed =
+         snapshots.some(s => s.executed) || proposal?.status === 'executed';
 
       for (const snap of snapshots) {
          const delta = Math.max(0, snap.ledger - lastLedger);
-         conviction = stepConviction(conviction, totalStaked, delta, this.alphaBps);
+         conviction = stepConviction(
+            conviction,
+            totalStaked,
+            delta,
+            this.alphaBps
+         );
          totalStaked = snap.totalStaked;
          if (snap.threshold > 0n) threshold = snap.threshold;
          lastLedger = snap.ledger;
@@ -266,29 +272,30 @@ export class ConvictionService {
          if (cached !== null) return cached;
       }
 
-      const [proposal, executedSnap, exits, latestLedgerRow] = await Promise.all([
-         prisma.governanceProposal.findFirst({
-            where: { OR: [{ id: proposalId }, { proposalId }] },
-            select: {
-               proposalId: true,
-               snapshotLedger: true,
-               snapshotTotalWeight: true,
-               executedAt: true,
-               status: true,
-            },
-         }),
-         prisma.convictionSnapshot.findFirst({
-            where: { proposalId, executed: true },
-            orderBy: { ledger: 'desc' },
-         }),
-         prisma.ragequitExit.findMany({
-            where: { proposalId },
-         }),
-         prisma.ledgerCheckpoint.findFirst({
-            orderBy: { ledger: 'desc' },
-            select: { ledger: true },
-         }),
-      ]);
+      const [proposal, executedSnap, exits, latestLedgerRow] =
+         await Promise.all([
+            prisma.governanceProposal.findFirst({
+               where: { OR: [{ id: proposalId }, { proposalId }] },
+               select: {
+                  proposalId: true,
+                  snapshotLedger: true,
+                  snapshotTotalWeight: true,
+                  executedAt: true,
+                  status: true,
+               },
+            }),
+            prisma.convictionSnapshot.findFirst({
+               where: { proposalId, executed: true },
+               orderBy: { ledger: 'desc' },
+            }),
+            prisma.ragequitExit.findMany({
+               where: { proposalId },
+            }),
+            prisma.ledgerCheckpoint.findFirst({
+               orderBy: { ledger: 'desc' },
+               select: { ledger: true },
+            }),
+         ]);
 
       if (!proposal && !executedSnap && exits.length === 0) {
          throw new ConvictionProposalNotFoundError(proposalId);

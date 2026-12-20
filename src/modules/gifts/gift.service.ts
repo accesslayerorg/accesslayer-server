@@ -58,7 +58,10 @@ export class GiftService {
       } catch (err: any) {
          // Prisma unique constraint violation (race between check and insert)
          if (err?.code === 'P2002') {
-            throw new GiftError('Gift for this transaction already exists', 409);
+            throw new GiftError(
+               'Gift for this transaction already exists',
+               409
+            );
          }
          throw err;
       }
@@ -87,7 +90,10 @@ export class GiftService {
          throw new GiftError('Gift not found', 404);
       }
       if (gift.recipient !== requesterAddress) {
-         throw new GiftError('Only the recipient can mark this gift as seen', 403);
+         throw new GiftError(
+            'Only the recipient can mark this gift as seen',
+            403
+         );
       }
       if (gift.seenAt) {
          return gift;

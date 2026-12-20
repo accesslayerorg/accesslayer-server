@@ -30,10 +30,20 @@ export interface ProofProviderClient {
 
 export interface ProofCheckResult {
    passed: boolean;
-   results: Array<{ proofId: string; passed: boolean; failureReason: string | null }>;
+   results: Array<{
+      proofId: string;
+      passed: boolean;
+      failureReason: string | null;
+   }>;
 }
 
-const INTERNAL_SUFFIXES = ['.localhost', '.local', '.internal', '.lan', '.home.arpa'];
+const INTERNAL_SUFFIXES = [
+   '.localhost',
+   '.local',
+   '.internal',
+   '.lan',
+   '.home.arpa',
+];
 
 /** True when the hostname names a public host (not an IP, localhost or internal name). */
 export function isPublicHostname(hostname: string): boolean {
@@ -96,7 +106,9 @@ export const httpProofProviderClient: ProofProviderClient = {
    fetchPage: fetchPublicPage,
 };
 
-export const DEFAULT_PROOF_CLIENTS: Readonly<Record<ProofProvider, ProofProviderClient>> = {
+export const DEFAULT_PROOF_CLIENTS: Readonly<
+   Record<ProofProvider, ProofProviderClient>
+> = {
    twitter: httpProofProviderClient,
    github: httpProofProviderClient,
    website: httpProofProviderClient,
@@ -104,14 +116,19 @@ export const DEFAULT_PROOF_CLIENTS: Readonly<Record<ProofProvider, ProofProvider
 
 export class ProofCheckService {
    constructor(
-      private readonly clients: Readonly<Record<ProofProvider, ProofProviderClient>> = DEFAULT_PROOF_CLIENTS
+      private readonly clients: Readonly<
+         Record<ProofProvider, ProofProviderClient>
+      > = DEFAULT_PROOF_CLIENTS
    ) {}
 
    /**
     * Checks each link for the proof code. Unsafe links are failed without any
     * request. A link that cannot be loaded fails with a generic reason.
     */
-   async verify(application: { proofCode: string; proofs: ProofLink[] }): Promise<ProofCheckResult> {
+   async verify(application: {
+      proofCode: string;
+      proofs: ProofLink[];
+   }): Promise<ProofCheckResult> {
       const results: ProofCheckResult['results'] = [];
 
       for (const proof of application.proofs) {
@@ -119,18 +136,23 @@ export class ProofCheckService {
             results.push({
                proofId: proof.id,
                passed: false,
-               failureReason: 'Link is not a public HTTPS page on the expected site',
+               failureReason:
+                  'Link is not a public HTTPS page on the expected site',
             });
             continue;
          }
 
          try {
-            const page = await this.clients[proof.provider].fetchPage(proof.url);
+            const page = await this.clients[proof.provider].fetchPage(
+               proof.url
+            );
             const found = page.includes(application.proofCode);
             results.push({
                proofId: proof.id,
                passed: found,
-               failureReason: found ? null : 'Proof code was not found on this page',
+               failureReason: found
+                  ? null
+                  : 'Proof code was not found on this page',
             });
          } catch {
             results.push({

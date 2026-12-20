@@ -33,12 +33,16 @@ import {
 } from './creator-verification.service';
 import { ProofCheckService } from './proof-check.service';
 
-const db = prisma as unknown as Record<string, Record<string, jest.Mock>> & { $transaction: jest.Mock };
+const db = prisma as unknown as Record<string, Record<string, jest.Mock>> & {
+   $transaction: jest.Mock;
+};
 const NOW = new Date('2026-11-24T12:00:00Z');
 
 function setTransaction(tx: Record<string, Record<string, jest.Mock>>) {
    db.$transaction.mockImplementation(async (arg: unknown) =>
-      typeof arg === 'function' ? (arg as (t: unknown) => unknown)(tx) : Promise.all(arg as unknown[])
+      typeof arg === 'function'
+         ? (arg as (t: unknown) => unknown)(tx)
+         : Promise.all(arg as unknown[])
    );
 }
 
@@ -72,11 +76,15 @@ beforeEach(() => {
 
 describe('validateProofLinks', () => {
    it('rejects a provider link on the wrong site and names the field', () => {
-      expect(() => validateProofLinks([{ provider: 'github', url: 'https://gitlab.com/ada' }])).toThrow(
-         InvalidProofLinkError
-      );
+      expect(() =>
+         validateProofLinks([
+            { provider: 'github', url: 'https://gitlab.com/ada' },
+         ])
+      ).toThrow(InvalidProofLinkError);
       try {
-         validateProofLinks([{ provider: 'github', url: 'https://gitlab.com/ada' }]);
+         validateProofLinks([
+            { provider: 'github', url: 'https://gitlab.com/ada' },
+         ]);
       } catch (error) {
          expect((error as InvalidProofLinkError).field).toBe('links.0.url');
       }
@@ -87,15 +95,19 @@ describe('validateProofLinks', () => {
    });
 
    it('returns normalized URLs for valid links', () => {
-      expect(validateProofLinks([{ provider: 'github', url: 'https://github.com/ada' }])).toEqual([
-         { provider: 'github', url: 'https://github.com/ada' },
-      ]);
+      expect(
+         validateProofLinks([
+            { provider: 'github', url: 'https://github.com/ada' },
+         ])
+      ).toEqual([{ provider: 'github', url: 'https://github.com/ada' }]);
    });
 });
 
 describe('legal name and proof code', () => {
    it('hashes the normalized name so spacing and case do not change it', () => {
-      expect(hashLegalName('  Ada   Lovelace ')).toBe(hashLegalName('ada lovelace'));
+      expect(hashLegalName('  Ada   Lovelace ')).toBe(
+         hashLegalName('ada lovelace')
+      );
       expect(hashLegalName('Ada Lovelace')).not.toContain('Ada');
    });
 
@@ -113,50 +125,70 @@ describe('submitVerificationApplication', () => {
 
    it('requires a creator profile', async () => {
       db.creatorProfile.findFirst.mockResolvedValue(null);
-      await expect(submitVerificationApplication('user-1', input, NOW)).rejects.toBeInstanceOf(
-         CreatorProfileMissingError
-      );
+      await expect(
+         submitVerificationApplication('user-1', input, NOW)
+      ).rejects.toBeInstanceOf(CreatorProfileMissingError);
    });
 
    it('refuses an already verified creator', async () => {
-      db.creatorProfile.findFirst.mockResolvedValue({ id: 'creator-1', isVerified: true });
-      await expect(submitVerificationApplication('user-1', input, NOW)).rejects.toBeInstanceOf(
-         VerificationConflictError
-      );
+      db.creatorProfile.findFirst.mockResolvedValue({
+         id: 'creator-1',
+         isVerified: true,
+      });
+      await expect(
+         submitVerificationApplication('user-1', input, NOW)
+      ).rejects.toBeInstanceOf(VerificationConflictError);
    });
 
    it('refuses while an application is still open', async () => {
-      db.creatorProfile.findFirst.mockResolvedValue({ id: 'creator-1', isVerified: false });
+      db.creatorProfile.findFirst.mockResolvedValue({
+         id: 'creator-1',
+         isVerified: false,
+      });
       db.verificationApplication.findFirst.mockResolvedValue({ id: 'app-0' });
-      await expect(submitVerificationApplication('user-1', input, NOW)).rejects.toBeInstanceOf(
-         VerificationConflictError
-      );
+      await expect(
+         submitVerificationApplication('user-1', input, NOW)
+      ).rejects.toBeInstanceOf(VerificationConflictError);
       expect(db.verificationApplication.create).not.toHaveBeenCalled();
    });
 
    it('files a submitted application with a unique proof code and one proof per link', async () => {
-      db.creatorProfile.findFirst.mockResolvedValue({ id: 'creator-1', isVerified: false });
+      db.creatorProfile.findFirst.mockResolvedValue({
+         id: 'creator-1',
+         isVerified: false,
+      });
       db.verificationApplication.findFirst.mockResolvedValue(null);
-      db.verificationApplication.create.mockImplementation(async ({ data }) => ({
-         id: 'app-2',
-         creatorId: data.creatorId,
-         status: data.status,
-         proofCode: data.proofCode,
-         reviewerId: null,
-         decisionNote: null,
-         submittedAt: NOW,
-         decidedAt: null,
-         proofs: [
-            { id: 'p9', provider: 'github', url: 'https://github.com/ada', status: 'pending', failureReason: null, checkedAt: null },
-         ],
-      }));
+      db.verificationApplication.create.mockImplementation(
+         async ({ data }) => ({
+            id: 'app-2',
+            creatorId: data.creatorId,
+            status: data.status,
+            proofCode: data.proofCode,
+            reviewerId: null,
+            decisionNote: null,
+            submittedAt: NOW,
+            decidedAt: null,
+            proofs: [
+               {
+                  id: 'p9',
+                  provider: 'github',
+                  url: 'https://github.com/ada',
+                  status: 'pending',
+                  failureReason: null,
+                  checkedAt: null,
+               },
+            ],
+         })
+      );
 
       const view = await submitVerificationApplication('user-1', input, NOW);
 
       const created = db.verificationApplication.create.mock.calls[0][0].data;
       expect(created.status).toBe('submitted');
       expect(created.legalNameHash).toBe(hashLegalName('Ada Lovelace'));
-      expect(created.proofs.create).toEqual([{ provider: 'github', url: 'https://github.com/ada' }]);
+      expect(created.proofs.create).toEqual([
+         { provider: 'github', url: 'https://github.com/ada' },
+      ]);
       expect(view.proofCode).toMatch(/^AL-VERIFY-/);
       expect(view.proofs[0].status).toBe('pending');
    });
@@ -168,7 +200,9 @@ describe('claimVerificationApplication', () => {
          .mockResolvedValueOnce({ status: 'submitted' })
          .mockResolvedValueOnce(appRow());
       const tx = {
-         verificationApplication: { updateMany: jest.fn().mockResolvedValue({ count: 1 }) },
+         verificationApplication: {
+            updateMany: jest.fn().mockResolvedValue({ count: 1 }),
+         },
          verificationDecision: { create: jest.fn() },
       };
       setTransaction(tx);
@@ -180,24 +214,38 @@ describe('claimVerificationApplication', () => {
          data: { status: 'in_review', reviewerId: 'admin-1', reviewedAt: NOW },
       });
       expect(tx.verificationDecision.create).toHaveBeenCalledWith({
-         data: expect.objectContaining({ applicationId: 'app-1', status: 'in_review', reviewerId: 'admin-1' }),
+         data: expect.objectContaining({
+            applicationId: 'app-1',
+            status: 'in_review',
+            reviewerId: 'admin-1',
+         }),
       });
    });
 
    it('refuses to claim an application that is already in review', async () => {
-      db.verificationApplication.findUnique.mockResolvedValue({ status: 'in_review' });
-      await expect(claimVerificationApplication('app-1', 'admin-2', NOW)).rejects.toBeInstanceOf(
-         VerificationConflictError
-      );
+      db.verificationApplication.findUnique.mockResolvedValue({
+         status: 'in_review',
+      });
+      await expect(
+         claimVerificationApplication('app-1', 'admin-2', NOW)
+      ).rejects.toBeInstanceOf(VerificationConflictError);
    });
 });
 
 describe('runVerificationProofCheck', () => {
    it('refuses a check on a decided application', async () => {
-      db.verificationApplication.findUnique.mockResolvedValue({ id: 'app-1', status: 'approved', proofs: [] });
-      await expect(runVerificationProofCheck('app-1', new ProofCheckService({} as never), NOW)).rejects.toBeInstanceOf(
-         VerificationConflictError
-      );
+      db.verificationApplication.findUnique.mockResolvedValue({
+         id: 'app-1',
+         status: 'approved',
+         proofs: [],
+      });
+      await expect(
+         runVerificationProofCheck(
+            'app-1',
+            new ProofCheckService({} as never),
+            NOW
+         )
+      ).rejects.toBeInstanceOf(VerificationConflictError);
    });
 
    it('stores each link result on its proof', async () => {
@@ -206,12 +254,16 @@ describe('runVerificationProofCheck', () => {
             id: 'app-1',
             status: 'in_review',
             proofCode: 'AL-VERIFY-ABCDEF123456',
-            proofs: [{ id: 'p1', provider: 'github', url: 'https://github.com/ada' }],
+            proofs: [
+               { id: 'p1', provider: 'github', url: 'https://github.com/ada' },
+            ],
          })
          .mockResolvedValueOnce(appRow());
       db.verificationProof.update.mockResolvedValue({});
       const checker = new ProofCheckService({
-         github: { fetchPage: jest.fn().mockResolvedValue('AL-VERIFY-ABCDEF123456') },
+         github: {
+            fetchPage: jest.fn().mockResolvedValue('AL-VERIFY-ABCDEF123456'),
+         },
          twitter: { fetchPage: jest.fn() },
          website: { fetchPage: jest.fn() },
       });
@@ -237,7 +289,12 @@ describe('decideVerificationApplication', () => {
          })
       );
       await expect(
-         decideVerificationApplication('app-1', 'admin-1', { decision: 'approved', note: 'Looks good' }, NOW)
+         decideVerificationApplication(
+            'app-1',
+            'admin-1',
+            { decision: 'approved', note: 'Looks good' },
+            NOW
+         )
       ).rejects.toBeInstanceOf(VerificationConflictError);
       expect(db.$transaction).not.toHaveBeenCalled();
    });
@@ -245,23 +302,43 @@ describe('decideVerificationApplication', () => {
    it('refuses a decision from a different reviewer', async () => {
       db.verificationApplication.findUnique.mockResolvedValue(appRow());
       await expect(
-         decideVerificationApplication('app-1', 'admin-2', { decision: 'rejected', note: 'Not a match' }, NOW)
+         decideVerificationApplication(
+            'app-1',
+            'admin-2',
+            { decision: 'rejected', note: 'Not a match' },
+            NOW
+         )
       ).rejects.toBeInstanceOf(VerificationConflictError);
    });
 
    it('refuses a decision on an application that was never claimed', async () => {
-      db.verificationApplication.findUnique.mockResolvedValue(appRow({ status: 'submitted', reviewerId: null }));
+      db.verificationApplication.findUnique.mockResolvedValue(
+         appRow({ status: 'submitted', reviewerId: null })
+      );
       await expect(
-         decideVerificationApplication('app-1', 'admin-1', { decision: 'approved', note: 'Looks good' }, NOW)
+         decideVerificationApplication(
+            'app-1',
+            'admin-1',
+            { decision: 'approved', note: 'Looks good' },
+            NOW
+         )
       ).rejects.toBeInstanceOf(VerificationConflictError);
    });
 
    it('approves and sets the verified flag with its timestamp in the same transaction', async () => {
       db.verificationApplication.findUnique
          .mockResolvedValueOnce(appRow())
-         .mockResolvedValueOnce(appRow({ status: 'approved', decidedAt: NOW, decisionNote: 'Verified on GitHub' }));
+         .mockResolvedValueOnce(
+            appRow({
+               status: 'approved',
+               decidedAt: NOW,
+               decisionNote: 'Verified on GitHub',
+            })
+         );
       const tx = {
-         verificationApplication: { updateMany: jest.fn().mockResolvedValue({ count: 1 }) },
+         verificationApplication: {
+            updateMany: jest.fn().mockResolvedValue({ count: 1 }),
+         },
          verificationDecision: { create: jest.fn() },
          creatorProfile: { update: jest.fn() },
       };
@@ -280,16 +357,30 @@ describe('decideVerificationApplication', () => {
          data: { isVerified: true, verifiedAt: NOW },
       });
       expect(tx.verificationDecision.create).toHaveBeenCalledWith({
-         data: expect.objectContaining({ status: 'approved', reviewerId: 'admin-1', note: 'Verified on GitHub' }),
+         data: expect.objectContaining({
+            status: 'approved',
+            reviewerId: 'admin-1',
+            note: 'Verified on GitHub',
+         }),
       });
    });
 
    it('rejects without changing the creator and keeps the decision on record', async () => {
       db.verificationApplication.findUnique
-         .mockResolvedValueOnce(appRow({ proofs: [{ id: 'p1', status: 'failed' }] }))
-         .mockResolvedValueOnce(appRow({ status: 'rejected', decidedAt: NOW, decisionNote: 'Name mismatch' }));
+         .mockResolvedValueOnce(
+            appRow({ proofs: [{ id: 'p1', status: 'failed' }] })
+         )
+         .mockResolvedValueOnce(
+            appRow({
+               status: 'rejected',
+               decidedAt: NOW,
+               decisionNote: 'Name mismatch',
+            })
+         );
       const tx = {
-         verificationApplication: { updateMany: jest.fn().mockResolvedValue({ count: 1 }) },
+         verificationApplication: {
+            updateMany: jest.fn().mockResolvedValue({ count: 1 }),
+         },
          verificationDecision: { create: jest.fn() },
          creatorProfile: { update: jest.fn() },
       };

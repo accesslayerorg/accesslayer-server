@@ -6,15 +6,15 @@ This directory contains automated k6 performance and load testing suites for the
 
 The load test suite targets the highest-throughput endpoints across read and write operations:
 
-| Method | Endpoint                        | Type  | Description                                                 |
-| ------ | ------------------------------- | ----- | ----------------------------------------------------------- |
-| `GET`  | `/v1/keys`                      | Read  | Paginated listing of creator keys with query filters        |
-| `GET`  | `/v1/keys/:id`                  | Read  | Detailed profile for an individual creator key              |
-| `GET`  | `/v1/wallets/:address/holdings` | Read  | Portfolio key holdings for a given Stellar wallet address   |
-| `POST` | `/v1/orders`                    | Write | Authenticated order placement updating ownership and trades |
-| `GET`  | `/v1/keys/search?q=`            | Read  | Search and autocomplete over creator keys (`search.js`)     |
-| `GET`  | `/v1/discovery/trending`, `/v1/keys/leaderboard` | Read | Discovery feeds (`discovery.js`)                  |
-| `GET`  | `/v1/subscriptions/:id/stream`  | SSE   | Held server-sent event connections (`sse.js`)               |
+| Method | Endpoint                                         | Type  | Description                                                 |
+| ------ | ------------------------------------------------ | ----- | ----------------------------------------------------------- |
+| `GET`  | `/v1/keys`                                       | Read  | Paginated listing of creator keys with query filters        |
+| `GET`  | `/v1/keys/:id`                                   | Read  | Detailed profile for an individual creator key              |
+| `GET`  | `/v1/wallets/:address/holdings`                  | Read  | Portfolio key holdings for a given Stellar wallet address   |
+| `POST` | `/v1/orders`                                     | Write | Authenticated order placement updating ownership and trades |
+| `GET`  | `/v1/keys/search?q=`                             | Read  | Search and autocomplete over creator keys (`search.js`)     |
+| `GET`  | `/v1/discovery/trending`, `/v1/keys/leaderboard` | Read  | Discovery feeds (`discovery.js`)                            |
+| `GET`  | `/v1/subscriptions/:id/stream`                   | SSE   | Held server-sent event connections (`sse.js`)               |
 
 ## Performance Thresholds & Budgets
 
@@ -151,10 +151,10 @@ Pull requests trigger the `loadtest` job in `.github/workflows/ci.yml`:
 
 `search.js` and `discovery.js` run against a seeded database (`pnpm run loadtest:seed`) and are also part of the smoke profile. Budgets are set above a first baseline and fail the run when exceeded:
 
-| Scenario  | Budget                                   |
-| --------- | ---------------------------------------- |
-| search    | `p(95) < 400ms`, error rate `< 1%`       |
-| discovery | `p(95) < 500ms`, error rate `< 1%`       |
+| Scenario  | Budget                                                           |
+| --------- | ---------------------------------------------------------------- |
+| search    | `p(95) < 400ms`, error rate `< 1%`                               |
+| discovery | `p(95) < 500ms`, error rate `< 1%`                               |
 | SSE       | `sse_connection_drops` rate `< 5%`, `sse_connections_opened > 0` |
 
 `sse.js` holds `SSE_VUS` (default 5) streams open for `SSE_HOLD_SECONDS` (default 15) each and reports two metrics: `sse_connections_opened` (connection count) and `sse_connection_drops` (streams that ended before the hold time, including refusals). It needs a JWT secret like the orders scenario and is run on its own because streams are long-lived:

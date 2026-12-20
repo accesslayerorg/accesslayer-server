@@ -58,7 +58,9 @@ export async function processBountyEvents(
          const title = String(raw.title ?? 'Untitled Bounty');
          const description =
             typeof raw.description === 'string' ? raw.description : null;
-         const rewardAmount = BigInt(String(raw.rewardAmount ?? raw.amount ?? '0'));
+         const rewardAmount = BigInt(
+            String(raw.rewardAmount ?? raw.amount ?? '0')
+         );
          const maxWinners =
             typeof raw.maxWinners === 'number' && raw.maxWinners > 0
                ? raw.maxWinners

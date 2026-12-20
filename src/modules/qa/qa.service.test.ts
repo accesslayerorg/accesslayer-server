@@ -92,7 +92,10 @@ describe('qa.service', () => {
             authorWallet: 'GHOLDER',
             body: 'a'.repeat(201),
          })
-      ).rejects.toMatchObject({ statusCode: 400, code: 'INVALID_QUESTION_LENGTH' });
+      ).rejects.toMatchObject({
+         statusCode: 400,
+         code: 'INVALID_QUESTION_LENGTH',
+      });
 
       mockPrisma.qaSession.findUnique.mockResolvedValue({
          id: 'qa-1',
@@ -118,7 +121,10 @@ describe('qa.service', () => {
             authorWallet: 'GHOLDER',
             body: 'When staking?',
          })
-      ).rejects.toMatchObject({ statusCode: 409, code: 'OPEN_QUESTION_EXISTS' });
+      ).rejects.toMatchObject({
+         statusCode: 409,
+         code: 'OPEN_QUESTION_EXISTS',
+      });
 
       mockPrisma.qaQuestion.findFirst.mockResolvedValue(null);
       mockPrisma.qaQuestion.create.mockResolvedValue({

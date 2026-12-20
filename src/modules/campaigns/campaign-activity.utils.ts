@@ -157,10 +157,7 @@ export async function fetchCandidateWalletsBatch(
       } else {
          // TRADE_VOLUME: sum(price * quantity)
          const volume = Number(trade.price) * Number(trade.quantity);
-         walletMetrics.set(
-            trade.buyer,
-            current + (isNaN(volume) ? 0 : volume)
-         );
+         walletMetrics.set(trade.buyer, current + (isNaN(volume) ? 0 : volume));
       }
    }
 

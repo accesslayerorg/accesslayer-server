@@ -30,9 +30,6 @@ keyAnnouncementsRouter.post(
    httpCreateAnnouncement
 );
 
-keyAnnouncementsRouter.get(
-   '/:keyId/announcements',
-   httpListAnnouncements
-);
+keyAnnouncementsRouter.get('/:keyId/announcements', httpListAnnouncements);
 
 export default announcementsRouter;

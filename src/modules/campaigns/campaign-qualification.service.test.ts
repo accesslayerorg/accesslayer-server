@@ -171,7 +171,9 @@ describe('Campaign Qualification Service', () => {
          );
 
          // Qualifications logged in campaign_qualification_log
-         expect(mockPrisma.campaignQualificationLog.upsert).toHaveBeenCalledWith({
+         expect(
+            mockPrisma.campaignQualificationLog.upsert
+         ).toHaveBeenCalledWith({
             where: {
                campaignId_wallet: {
                   campaignId: 'camp-active-1',
@@ -297,7 +299,9 @@ describe('Campaign Qualification Service', () => {
          expect(result.failedCount).toBe(1);
          expect(result.qualifiedCount).toBe(0);
 
-         expect(mockPrisma.campaignQualificationLog.upsert).toHaveBeenCalledWith({
+         expect(
+            mockPrisma.campaignQualificationLog.upsert
+         ).toHaveBeenCalledWith({
             where: {
                campaignId_wallet: {
                   campaignId: 'camp-err-1',

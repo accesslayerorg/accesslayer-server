@@ -72,7 +72,8 @@ export function computeStakingRewardRate(
 ): number {
    assertConfig(config);
    const supply = parseTotalStaked(totalStaked);
-   const raw = supply <= 1 ? config.baseRate : config.baseRate / Math.sqrt(supply);
+   const raw =
+      supply <= 1 ? config.baseRate : config.baseRate / Math.sqrt(supply);
    return Math.max(config.minRate, raw);
 }
 
@@ -81,7 +82,10 @@ export function computeStakingRewardRate(
  * (0.005 = 0.5%). Returns 0 when both are 0 and Infinity when a zero rate
  * becomes non-zero.
  */
-export function stakingRateChangeRatio(previousRate: number, nextRate: number): number {
+export function stakingRateChangeRatio(
+   previousRate: number,
+   nextRate: number
+): number {
    if (previousRate === nextRate) return 0;
    if (previousRate === 0) return Number.POSITIVE_INFINITY;
    return Math.abs(nextRate - previousRate) / previousRate;

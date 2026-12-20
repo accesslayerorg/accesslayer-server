@@ -3,7 +3,6 @@ import { prisma } from '../../utils/prisma.utils';
 import { getBuyUnitPrice } from '../../utils/pricing.utils';
 import { KeyNotFoundError } from './key-supply.service';
 
-
 export interface Milestone {
    tier: number;
    threshold: number;
@@ -91,21 +90,23 @@ function readConfiguredMilestones(): Milestone[] {
 
       const entries =
          typeof parsed === 'object' && parsed !== null
-            ? (
-                 'supplyMilestones' in parsed
-                    ? (parsed as { supplyMilestones?: unknown }).supplyMilestones
-                    : 'milestones' in parsed
-                      ? (parsed as { milestones?: unknown }).milestones
-                      : 'thresholds' in parsed
-                        ? (parsed as { thresholds?: unknown }).thresholds
-                        : 'milestoneThresholds' in parsed
-                          ? (parsed as { milestoneThresholds?: unknown }).milestoneThresholds
-                          : null
-              )
+            ? 'supplyMilestones' in parsed
+               ? (parsed as { supplyMilestones?: unknown }).supplyMilestones
+               : 'milestones' in parsed
+                 ? (parsed as { milestones?: unknown }).milestones
+                 : 'thresholds' in parsed
+                   ? (parsed as { thresholds?: unknown }).thresholds
+                   : 'milestoneThresholds' in parsed
+                     ? (parsed as { milestoneThresholds?: unknown })
+                          .milestoneThresholds
+                     : null
             : null;
 
       const normalized = normalizeMilestones(entries ?? parsed);
-      if (normalized.length > 0 && normalized.some(item => item.threshold >= 0)) {
+      if (
+         normalized.length > 0 &&
+         normalized.some(item => item.threshold >= 0)
+      ) {
          return normalized;
       }
    }
@@ -146,11 +147,13 @@ export interface CurveMilestonesResponse {
    }>;
 }
 
-export async function getKeyCurveMilestones(keyId: string): Promise<CurveMilestonesResponse> {
+export async function getKeyCurveMilestones(
+   keyId: string
+): Promise<CurveMilestonesResponse> {
    // Resolve by id OR handle to match the pattern used elsewhere in keys routes.
    const creator = await prisma.creatorProfile.findFirst({
       where: { OR: [{ id: keyId }, { handle: keyId }] },
-      select: { circulatingSupply: true }
+      select: { circulatingSupply: true },
    });
 
    if (!creator) {
@@ -163,7 +166,7 @@ export async function getKeyCurveMilestones(keyId: string): Promise<CurveMilesto
    const milestonesWithPrice = MILESTONES.map(m => ({
       tier: m.tier,
       threshold: m.threshold,
-      price: getBuyUnitPrice(m.threshold, 0).toString()
+      price: getBuyUnitPrice(m.threshold, 0).toString(),
    }));
 
    let nextMilestone = null;
@@ -174,14 +177,19 @@ export async function getKeyCurveMilestones(keyId: string): Promise<CurveMilesto
       }
    }
 
-   const finalMilestone = milestonesWithPrice.length > 0 ? milestonesWithPrice[milestonesWithPrice.length - 1] : null;
-   const isGraduated = finalMilestone ? currentSupply >= finalMilestone.threshold : false;
+   const finalMilestone =
+      milestonesWithPrice.length > 0
+         ? milestonesWithPrice[milestonesWithPrice.length - 1]
+         : null;
+   const isGraduated = finalMilestone
+      ? currentSupply >= finalMilestone.threshold
+      : false;
 
    return {
       currentSupply,
       currentPrice,
       isGraduated,
       nextMilestone,
-      milestones: milestonesWithPrice
+      milestones: milestonesWithPrice,
    };
 }

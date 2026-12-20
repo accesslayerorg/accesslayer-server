@@ -103,7 +103,11 @@ async function qualifySingleWallet(
    contractClient: CampaignContractClient,
    prisma: typeof defaultPrisma,
    now: Date
-): Promise<{ status: 'QUALIFIED' | 'FAILED'; error?: string; txHash?: string }> {
+): Promise<{
+   status: 'QUALIFIED' | 'FAILED';
+   error?: string;
+   txHash?: string;
+}> {
    const { wallet, metricValue } = candidate;
 
    try {
@@ -189,8 +193,7 @@ export async function evaluateActiveCampaigns(
    deps?: Partial<CampaignServiceDeps>
 ): Promise<CampaignEvaluationResult> {
    const prisma = deps?.prisma ?? defaultPrisma;
-   const contractClient =
-      deps?.contractClient ?? defaultCampaignContractClient;
+   const contractClient = deps?.contractClient ?? defaultCampaignContractClient;
    const getNow = deps?.now ?? (() => new Date());
    const now = getNow();
    const batchSize =

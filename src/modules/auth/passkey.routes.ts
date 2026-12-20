@@ -42,9 +42,18 @@ const loginVerifySchema = z.object({
    response: z.record(z.unknown()),
 });
 
-function handlePasskeyError(res: Response, error: unknown, context: string): void {
+function handlePasskeyError(
+   res: Response,
+   error: unknown,
+   context: string
+): void {
    if (error instanceof PasskeyServiceError) {
-      sendError(res, error.statusCode, error.code as ErrorCodeType, error.message);
+      sendError(
+         res,
+         error.statusCode,
+         error.code as ErrorCodeType,
+         error.message
+      );
       return;
    }
    logger.error({ error }, context);

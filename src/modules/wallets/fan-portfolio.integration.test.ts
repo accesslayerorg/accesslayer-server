@@ -323,7 +323,12 @@ describe('#601 fan portfolio endpoint — aggregated holdings', () => {
       jest
          .spyOn(walletHoldingsService, 'fetchWalletHoldings')
          .mockResolvedValue([
-            [HOLDING_CREATOR_A, zeroHolding, HOLDING_CREATOR_B, HOLDING_CREATOR_C],
+            [
+               HOLDING_CREATOR_A,
+               zeroHolding,
+               HOLDING_CREATOR_B,
+               HOLDING_CREATOR_C,
+            ],
             4,
          ]);
 
@@ -332,8 +337,11 @@ describe('#601 fan portfolio endpoint — aggregated holdings', () => {
       await httpGetWalletHoldings(req, res, makeNext());
 
       const body = res.json.mock.calls[0][0];
-      expect(body.data.items.some((item: HoldingEntry) => item.creator_id === 'creator-zero')).toBe(false);
+      expect(
+         body.data.items.some(
+            (item: HoldingEntry) => item.creator_id === 'creator-zero'
+         )
+      ).toBe(false);
       expect(body.data.grand_total).toBe(EXPECTED_GRAND_TOTAL);
    });
-
 });

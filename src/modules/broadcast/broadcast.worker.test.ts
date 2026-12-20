@@ -24,7 +24,9 @@ describe('BroadcastWorker', () => {
    });
 
    it('checks suppression list before every send, handles bounces, and updates stats', async () => {
-      ((prisma as any).broadcastDelivery.findMany as jest.Mock).mockResolvedValue([
+      (
+         (prisma as any).broadcastDelivery.findMany as jest.Mock
+      ).mockResolvedValue([
          {
             id: 'd1',
             consentId: 'c1',
@@ -45,13 +47,15 @@ describe('BroadcastWorker', () => {
          },
       ]);
 
-      ((prisma as any).broadcastConsent.findFirst as jest.Mock).mockResolvedValue({
+      (
+         (prisma as any).broadcastConsent.findFirst as jest.Mock
+      ).mockResolvedValue({
          status: 'CONFIRMED',
       });
 
       jest
          .spyOn(broadcastService, 'isEmailSuppressed')
-         .mockImplementation(async (email) => email === 'suppressed@example.com');
+         .mockImplementation(async email => email === 'suppressed@example.com');
       const suppressSpy = jest
          .spyOn(broadcastService, 'suppressEmail')
          .mockResolvedValue();

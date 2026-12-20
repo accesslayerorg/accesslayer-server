@@ -55,12 +55,16 @@ function requiredInt(event: IndexerChainEvent, ...fields: string[]): number {
 async function handleEventCreated(event: IndexerChainEvent): Promise<void> {
    const id = requiredString(event, 'eventId', 'id');
    const keyId = requiredString(event, 'keyId', 'creatorId');
-   const creatorWallet = requiredString(event, 'creatorWallet', 'creator', 'actor');
+   const creatorWallet = requiredString(
+      event,
+      'creatorWallet',
+      'creator',
+      'actor'
+   );
    const startLedger = requiredInt(event, 'startLedger');
    const endLedger = requiredInt(event, 'endLedger');
    const capacity = requiredInt(event, 'capacity');
-   const minBalance =
-      event.minBalance != null ? String(event.minBalance) : '1';
+   const minBalance = event.minBalance != null ? String(event.minBalance) : '1';
    const title = event.title != null ? String(event.title) : null;
 
    await prisma.passEvent.upsert({

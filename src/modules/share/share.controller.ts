@@ -10,11 +10,7 @@ import {
    SHARE_CACHE_TTL_SECONDS,
 } from './share.service';
 
-export const httpGetCreatorShare: AsyncController = async (
-   req,
-   res,
-   next
-) => {
+export const httpGetCreatorShare: AsyncController = async (req, res, next) => {
    try {
       let handle = req.params.handle;
       if (Array.isArray(handle)) {

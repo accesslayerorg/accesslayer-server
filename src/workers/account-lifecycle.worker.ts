@@ -16,14 +16,23 @@ let timer: ReturnType<typeof setInterval> | null = null;
 let running = false;
 
 /** Runs one pass. Returns false when skipped (already running) or failed. */
-export async function runAccountLifecycleTick(now: Date = new Date()): Promise<boolean> {
+export async function runAccountLifecycleTick(
+   now: Date = new Date()
+): Promise<boolean> {
    if (running) return false;
    running = true;
    try {
       const expired = await expireDataExportArchives(now);
       const exports = await processDataExportJobs(now);
       const deletions = await processDueDeletions(now);
-      if (expired + exports.completed + exports.failed + deletions.completed + deletions.failed > 0) {
+      if (
+         expired +
+            exports.completed +
+            exports.failed +
+            deletions.completed +
+            deletions.failed >
+         0
+      ) {
          logger.info(
             { expiredExports: expired, exports, deletions },
             'account-lifecycle tick processed work'

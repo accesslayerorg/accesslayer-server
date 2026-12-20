@@ -10,16 +10,16 @@ reimplemented per feature.
 
 ## Components
 
-| File                                    | Responsibility                                                        |
-| --------------------------------------- | --------------------------------------------------------------------- |
-| `src/clients/soroban.client.ts`          | JSON-RPC transport: `sendTransaction` / `getTransaction` with timeout. |
-| `src/modules/contracts/contract.service.ts` | Submission pipeline: retry → track → poll → resolve → emit.        |
-| `src/modules/contracts/contract-error.utils.ts` | Error classification (`user` vs `transient`) and typed errors. |
-| `src/modules/contracts/confirmation-poller.utils.ts` | `getTransaction` polling loop with a deadline.             |
-| `src/modules/contracts/contract-events.utils.ts` | `contract_tx_confirmed` / `contract_tx_failed` event emitter.  |
-| `src/modules/contracts/contract.schemas.ts` | Zod request validation for the HTTP boundary.                       |
-| `src/modules/contracts/contract.controllers.ts` | HTTP controller mapping service errors to status codes.         |
-| `src/modules/contracts/contract.routes.ts`  | Route registration (mounted at `/contracts`).                      |
+| File                                                 | Responsibility                                                         |
+| ---------------------------------------------------- | ---------------------------------------------------------------------- |
+| `src/clients/soroban.client.ts`                      | JSON-RPC transport: `sendTransaction` / `getTransaction` with timeout. |
+| `src/modules/contracts/contract.service.ts`          | Submission pipeline: retry → track → poll → resolve → emit.            |
+| `src/modules/contracts/contract-error.utils.ts`      | Error classification (`user` vs `transient`) and typed errors.         |
+| `src/modules/contracts/confirmation-poller.utils.ts` | `getTransaction` polling loop with a deadline.                         |
+| `src/modules/contracts/contract-events.utils.ts`     | `contract_tx_confirmed` / `contract_tx_failed` event emitter.          |
+| `src/modules/contracts/contract.schemas.ts`          | Zod request validation for the HTTP boundary.                          |
+| `src/modules/contracts/contract.controllers.ts`      | HTTP controller mapping service errors to status codes.                |
+| `src/modules/contracts/contract.routes.ts`           | Route registration (mounted at `/contracts`).                          |
 
 ## Submission flow
 
@@ -84,12 +84,9 @@ Downstream consumers subscribe instead of polling the database:
 ```ts
 import { onContractEvent, CONTRACT_EVENTS } from '../modules/contracts';
 
-const unsubscribe = onContractEvent(
-   CONTRACT_EVENTS.TX_CONFIRMED,
-   payload => {
-      // payload: { operation, submitterWallet, txHash, ledger, resultXdr?, attempts }
-   }
-);
+const unsubscribe = onContractEvent(CONTRACT_EVENTS.TX_CONFIRMED, payload => {
+   // payload: { operation, submitterWallet, txHash, ledger, resultXdr?, attempts }
+});
 
 // Later: unsubscribe();
 ```
@@ -119,13 +116,13 @@ Responses:
 
 ## Configuration
 
-| Variable                      | Default | Description                                     |
-| ----------------------------- | ------- | ----------------------------------------------- |
-| `SOROBAN_SUBMIT_MAX_ATTEMPTS` | `3`     | Max submission attempts for transient failures. |
-| `SOROBAN_SUBMIT_BASE_DELAY_MS`| `1000`  | Exponential backoff base delay.                 |
-| `SOROBAN_SUBMIT_MAX_DELAY_MS` | `15000` | Backoff cap.                                    |
-| `SOROBAN_POLL_INTERVAL_MS`    | `5000`  | Delay between `getTransaction` polls.           |
-| `SOROBAN_POLL_TIMEOUT_MS`     | `120000`| Total polling budget per transaction.           |
+| Variable                       | Default  | Description                                     |
+| ------------------------------ | -------- | ----------------------------------------------- |
+| `SOROBAN_SUBMIT_MAX_ATTEMPTS`  | `3`      | Max submission attempts for transient failures. |
+| `SOROBAN_SUBMIT_BASE_DELAY_MS` | `1000`   | Exponential backoff base delay.                 |
+| `SOROBAN_SUBMIT_MAX_DELAY_MS`  | `15000`  | Backoff cap.                                    |
+| `SOROBAN_POLL_INTERVAL_MS`     | `5000`   | Delay between `getTransaction` polls.           |
+| `SOROBAN_POLL_TIMEOUT_MS`      | `120000` | Total polling budget per transaction.           |
 
 All values are optional with schema defaults (see `src/config.schema.ts`).
 

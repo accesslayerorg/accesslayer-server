@@ -54,7 +54,9 @@ describe('KeyDynamicFeeService', () => {
 
       const result = await getDynamicFeeRate(CREATOR_ID, 1, 'buy', WALLET);
 
-      expect(traderDiscountService.getTraderDiscount).toHaveBeenCalledWith(WALLET);
+      expect(traderDiscountService.getTraderDiscount).toHaveBeenCalledWith(
+         WALLET
+      );
 
       // Breakdown components check
       expect(result.components).toEqual({

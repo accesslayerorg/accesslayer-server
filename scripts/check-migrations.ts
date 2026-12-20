@@ -38,7 +38,10 @@ function parseArgs(argv: string[]): CliOptions {
          options.dir = next;
          i++;
       } else if (arg === '--files' && next) {
-         options.files = next.split(',').map(f => f.trim()).filter(Boolean);
+         options.files = next
+            .split(',')
+            .map(f => f.trim())
+            .filter(Boolean);
          i++;
       } else {
          throw new Error(`Unknown or incomplete argument: ${arg}`);
@@ -46,7 +49,9 @@ function parseArgs(argv: string[]): CliOptions {
    }
 
    if (!options.base && options.files.length === 0) {
-      throw new Error('Pass --base <git-ref> or --files <comma-separated paths>');
+      throw new Error(
+         'Pass --base <git-ref> or --files <comma-separated paths>'
+      );
    }
 
    return options;

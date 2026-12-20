@@ -92,7 +92,9 @@ describe('fee-change.service', () => {
       );
 
       // Replay of same event should be a no-op and not re-notify webhook
-      mockPrisma.pendingFeeChange.findUnique.mockResolvedValueOnce({ id: 'pfc-1' });
+      mockPrisma.pendingFeeChange.findUnique.mockResolvedValueOnce({
+         id: 'pfc-1',
+      });
       await processProtocolFeeChangeEvents([event as any]);
       expect(mockPrisma.pendingFeeChange.create).toHaveBeenCalledTimes(1);
       expect(webhookSpy).toHaveBeenCalledTimes(1);
@@ -124,7 +126,10 @@ describe('fee-change.service', () => {
       expect(mockPrisma.pendingFeeChange.update).toHaveBeenCalledWith(
          expect.objectContaining({
             where: { id: 'pfc-1' },
-            data: expect.objectContaining({ status: 'EXECUTED', resolvedLedger: 2005 }),
+            data: expect.objectContaining({
+               status: 'EXECUTED',
+               resolvedLedger: 2005,
+            }),
          })
       );
       expect(mockPrisma.feeConfigHistory.upsert).toHaveBeenCalledWith(
@@ -159,7 +164,10 @@ describe('fee-change.service', () => {
       expect(mockPrisma.pendingFeeChange.update).toHaveBeenCalledWith(
          expect.objectContaining({
             where: { id: 'pfc-2' },
-            data: expect.objectContaining({ status: 'CANCELLED', resolvedLedger: 1500 }),
+            data: expect.objectContaining({
+               status: 'CANCELLED',
+               resolvedLedger: 1500,
+            }),
          })
       );
    });
@@ -192,7 +200,9 @@ describe('fee-change.service', () => {
       const state = await getProtocolFeesState();
       expect(state.current.protocolFeeBps).toBe(400);
       expect(state.pending?.executeAfterLedger).toBe(2000);
-      expect(state.pending?.estimatedExecuteAt).toBe('2026-11-24T13:23:20.000Z');
+      expect(state.pending?.estimatedExecuteAt).toBe(
+         '2026-11-24T13:23:20.000Z'
+      );
    });
 
    it('paginates fee history with cursor', async () => {

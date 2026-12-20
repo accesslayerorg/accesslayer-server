@@ -41,7 +41,9 @@ describe('checkCreatorProfileOwnership', () => {
       walletFindUnique.mockResolvedValue({ userId: 'user-1' });
       profileFindFirst.mockResolvedValue(null);
       (prisma as any).user = { findFirst: jest.fn().mockResolvedValue(null) };
-      (prisma.stellarWallet as any).findFirst = jest.fn().mockResolvedValue(null);
+      (prisma.stellarWallet as any).findFirst = jest
+         .fn()
+         .mockResolvedValue(null);
 
       const result = await checkCreatorProfileOwnership(
          'GABC',
@@ -59,7 +61,9 @@ describe('checkCreatorProfileOwnership', () => {
       walletFindUnique.mockResolvedValue({ userId: 'wallet-user' });
       profileFindFirst.mockResolvedValue({ userId: 'profile-user' });
       (prisma as any).user = { findFirst: jest.fn().mockResolvedValue(null) };
-      (prisma.stellarWallet as any).findFirst = jest.fn().mockResolvedValue(null);
+      (prisma.stellarWallet as any).findFirst = jest
+         .fn()
+         .mockResolvedValue(null);
 
       const result = await checkCreatorProfileOwnership('GABC', 'creator-1');
 
@@ -74,7 +78,9 @@ describe('checkCreatorProfileOwnership', () => {
       walletFindUnique.mockResolvedValue({ userId: 'shared-user' });
       profileFindFirst.mockResolvedValue({ userId: 'shared-user' });
       (prisma as any).user = { findFirst: jest.fn().mockResolvedValue(null) };
-      (prisma.stellarWallet as any).findFirst = jest.fn().mockResolvedValue(null);
+      (prisma.stellarWallet as any).findFirst = jest
+         .fn()
+         .mockResolvedValue(null);
 
       const result = await checkCreatorProfileOwnership('GABC', 'creator-1');
 
@@ -88,7 +94,9 @@ describe('checkCreatorProfileOwnership', () => {
       walletFindUnique.mockResolvedValue({ userId: 'shared-user' });
       profileFindFirst.mockResolvedValue({ userId: 'shared-user' });
       (prisma as any).user = { findFirst: jest.fn().mockResolvedValue(null) };
-      (prisma.stellarWallet as any).findFirst = jest.fn().mockResolvedValue(null);
+      (prisma.stellarWallet as any).findFirst = jest
+         .fn()
+         .mockResolvedValue(null);
 
       await checkCreatorProfileOwnership('GABC', 'alice');
 

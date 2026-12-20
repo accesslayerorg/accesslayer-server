@@ -26,7 +26,9 @@ const COMPRESSIBLE_APPLICATION_TYPES = new Set([
 export type ContentEncoding = 'br' | 'gzip';
 
 /** Whether a Content-Type value is worth compressing. */
-export function isCompressibleContentType(contentType: string | undefined): boolean {
+export function isCompressibleContentType(
+   contentType: string | undefined
+): boolean {
    if (!contentType) return false;
    const type = contentType.split(';')[0].trim().toLowerCase();
    return (
@@ -43,7 +45,9 @@ export function isCompressibleContentType(contentType: string | undefined): bool
  * client weights it at least as high as gzip. Returns null when neither is
  * acceptable (q=0 or absent).
  */
-export function negotiateEncoding(acceptEncoding: string | undefined): ContentEncoding | null {
+export function negotiateEncoding(
+   acceptEncoding: string | undefined
+): ContentEncoding | null {
    if (!acceptEncoding) return null;
 
    const weights = new Map<string, number>();
@@ -54,7 +58,8 @@ export function negotiateEncoding(acceptEncoding: string | undefined): ContentEn
          const match = /^\s*q\s*=\s*([\d.]+)\s*$/.exec(param);
          if (match) weight = Number(match[1]);
       }
-      if (rawName) weights.set(rawName.trim(), Number.isFinite(weight) ? weight : 0);
+      if (rawName)
+         weights.set(rawName.trim(), Number.isFinite(weight) ? weight : 0);
    }
 
    const wildcard = weights.get('*') ?? 0;
@@ -106,7 +111,10 @@ export function responseCompressionMiddleware(
    const encoding = negotiateEncoding(req.headers['accept-encoding']);
    const originalSend = res.send as unknown as SendFn;
 
-   const patchedSend: SendFn = function patchedSend(this: Response, body?: unknown) {
+   const patchedSend: SendFn = function patchedSend(
+      this: Response,
+      body?: unknown
+   ) {
       const hasBody =
          res.statusCode !== 204 &&
          res.statusCode !== 304 &&
@@ -119,7 +127,8 @@ export function responseCompressionMiddleware(
             : typeof body === 'string'
               ? 'text/html'
               : undefined;
-      const compressibleBody = hasBody && isCompressibleContentType(effectiveType);
+      const compressibleBody =
+         hasBody && isCompressibleContentType(effectiveType);
 
       // Vary on every compressible response, even when this request asked for
       // no encoding, so a shared cache never stores one representation under
@@ -137,7 +146,9 @@ export function responseCompressionMiddleware(
          return originalSend.call(this, body);
       }
 
-      const raw = Buffer.isBuffer(body) ? body : Buffer.from(body as string, 'utf8');
+      const raw = Buffer.isBuffer(body)
+         ? body
+         : Buffer.from(body as string, 'utf8');
       if (raw.length < COMPRESSION_MIN_BYTES) {
          return originalSend.call(this, body);
       }
@@ -185,7 +196,10 @@ export function responseCachePolicyMiddleware(
    }
 
    const originalSend = res.send as unknown as SendFn;
-   const patchedSend: SendFn = function patchedSend(this: Response, body?: unknown) {
+   const patchedSend: SendFn = function patchedSend(
+      this: Response,
+      body?: unknown
+   ) {
       if (adminRoute) {
          this.setHeader('Cache-Control', 'no-store');
       } else if (authenticated) {

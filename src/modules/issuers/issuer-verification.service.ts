@@ -47,7 +47,10 @@ export function verificationCacheKey(wallet: string): string {
 export async function invalidateIssuerVerificationCache(
    wallet: string
 ): Promise<void> {
-   await cacheInvalidate(verificationCacheKey(wallet), VERIFIED_LIST_CACHE_PATTERN);
+   await cacheInvalidate(
+      verificationCacheKey(wallet),
+      VERIFIED_LIST_CACHE_PATTERN
+   );
 }
 
 /** Pure status derivation from the stored record, relative to `now`. */

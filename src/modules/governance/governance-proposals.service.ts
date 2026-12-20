@@ -646,9 +646,7 @@ export async function getGovernanceProposal(
             voteCount: votes.filter(vote => vote.optionIndex === optionIndex)
                .length,
             percentage:
-               cast > 0n
-                  ? Number(toBigInt(weight)) / Number(cast)
-                  : null,
+               cast > 0n ? Number(toBigInt(weight)) / Number(cast) : null,
          };
       }),
    };

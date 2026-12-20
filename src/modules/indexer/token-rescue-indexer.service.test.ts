@@ -29,9 +29,8 @@ jest.mock('../../utils/logger.utils', () => ({
    logger: { info: jest.fn(), warn: jest.fn(), error: jest.fn() },
 }));
 
-const mockCreate = (
-   prisma as unknown as { tokenRescue: { create: jest.Mock } }
-).tokenRescue.create;
+const mockCreate = (prisma as unknown as { tokenRescue: { create: jest.Mock } })
+   .tokenRescue.create;
 const mockConfig = envConfig as unknown as {
    TOKEN_RESCUE_ALERT_THRESHOLD?: string;
 };
@@ -132,7 +131,11 @@ describe('token rescue indexer', () => {
    });
 
    it('recognises the rescue event names', () => {
-      expect(isTokenRescueEvent(rescueEvent({ eventType: 'TokenRescued' }) as never)).toBe(true);
-      expect(isTokenRescueEvent(rescueEvent({ eventType: 'PAUSED' }) as never)).toBe(false);
+      expect(
+         isTokenRescueEvent(rescueEvent({ eventType: 'TokenRescued' }) as never)
+      ).toBe(true);
+      expect(
+         isTokenRescueEvent(rescueEvent({ eventType: 'PAUSED' }) as never)
+      ).toBe(false);
    });
 });

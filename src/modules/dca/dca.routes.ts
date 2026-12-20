@@ -26,7 +26,9 @@ dcaRouter.use(requireJwtAuth);
 
 const CreateDcaPlanSchema = z.object({
    keyId: z.string().trim().min(1),
-   amount: z.string().regex(/^\d+$/, 'amount must be a positive integer string'),
+   amount: z
+      .string()
+      .regex(/^\d+$/, 'amount must be a positive integer string'),
    frequency: z.enum(['hourly', 'daily', 'weekly', 'monthly']),
    budgetRemaining: z
       .string()
@@ -141,25 +143,28 @@ dcaRouter.delete('/plans/:id', async (req: AuthenticatedRequest, res, next) => {
    }
 });
 
-dcaRouter.get('/plans/:id/runs', async (req: AuthenticatedRequest, res, next) => {
-   try {
-      const limit =
-         typeof req.query.limit === 'string' ? Number(req.query.limit) : 50;
-      const runs = await dcaService.listPlanRuns(
-         req.user!.wallet,
-         String(req.params.id),
-         Number.isFinite(limit) ? limit : 50
-      );
-      sendSuccess(res, runs);
-   } catch (error) {
-      if (error instanceof DcaPlanNotFoundError) {
-         sendNotFound(res, 'DCA plan');
-         return;
+dcaRouter.get(
+   '/plans/:id/runs',
+   async (req: AuthenticatedRequest, res, next) => {
+      try {
+         const limit =
+            typeof req.query.limit === 'string' ? Number(req.query.limit) : 50;
+         const runs = await dcaService.listPlanRuns(
+            req.user!.wallet,
+            String(req.params.id),
+            Number.isFinite(limit) ? limit : 50
+         );
+         sendSuccess(res, runs);
+      } catch (error) {
+         if (error instanceof DcaPlanNotFoundError) {
+            sendNotFound(res, 'DCA plan');
+            return;
+         }
+         if (error instanceof DcaPlanForbiddenError) {
+            sendForbidden(res, error.message);
+            return;
+         }
+         next(error);
       }
-      if (error instanceof DcaPlanForbiddenError) {
-         sendForbidden(res, error.message);
-         return;
-      }
-      next(error);
    }
-});
+);

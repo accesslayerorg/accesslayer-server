@@ -145,7 +145,9 @@ export async function submitBid(
    return bid;
 }
 
-export async function closeAuction(auctionId: string): Promise<{ id: string; status: string; winnerWallet: string | null }> {
+export async function closeAuction(
+   auctionId: string
+): Promise<{ id: string; status: string; winnerWallet: string | null }> {
    const auction = (await prisma.auction.findUnique({
       where: { id: auctionId },
    })) as AuctionReadModel | null;

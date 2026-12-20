@@ -67,71 +67,83 @@ screenerRouter.post('/run', async (req, res, next) => {
  * GET /v1/screens
  * Lists saved screens for the authenticated wallet.
  */
-screensRouter.get('/', requireJwtAuth, async (req: AuthenticatedRequest, res, next) => {
-   try {
-      const screens = await ScreenerService.listScreens(req.user!.wallet);
-      sendSuccess(res, { screens }, 200, 'Saved screens retrieved');
-   } catch (error) {
-      next(error);
+screensRouter.get(
+   '/',
+   requireJwtAuth,
+   async (req: AuthenticatedRequest, res, next) => {
+      try {
+         const screens = await ScreenerService.listScreens(req.user!.wallet);
+         sendSuccess(res, { screens }, 200, 'Saved screens retrieved');
+      } catch (error) {
+         next(error);
+      }
    }
-});
+);
 
 /**
  * POST /v1/screens
  * Saves a named screener configuration for the authenticated wallet (max 20).
  */
-screensRouter.post('/', requireJwtAuth, async (req: AuthenticatedRequest, res, next) => {
-   const parsed = createSavedScreenSchema.safeParse(req.body);
-   if (!parsed.success) {
-      sendValidationError(
-         res,
-         'Invalid saved screen payload',
-         zodIssuesToDetails(parsed.error.issues)
-      );
-      return;
-   }
-
-   try {
-      const screen = await ScreenerService.createScreen(
-         req.user!.wallet,
-         parsed.data
-      );
-      sendSuccess(res, { screen }, 201, 'Saved screen created');
-   } catch (error) {
-      if (
-         error instanceof ContradictoryRulesError ||
-         error instanceof SavedScreenLimitError
-      ) {
-         sendValidationError(res, error.message);
+screensRouter.post(
+   '/',
+   requireJwtAuth,
+   async (req: AuthenticatedRequest, res, next) => {
+      const parsed = createSavedScreenSchema.safeParse(req.body);
+      if (!parsed.success) {
+         sendValidationError(
+            res,
+            'Invalid saved screen payload',
+            zodIssuesToDetails(parsed.error.issues)
+         );
          return;
       }
-      next(error);
+
+      try {
+         const screen = await ScreenerService.createScreen(
+            req.user!.wallet,
+            parsed.data
+         );
+         sendSuccess(res, { screen }, 201, 'Saved screen created');
+      } catch (error) {
+         if (
+            error instanceof ContradictoryRulesError ||
+            error instanceof SavedScreenLimitError
+         ) {
+            sendValidationError(res, error.message);
+            return;
+         }
+         next(error);
+      }
    }
-});
+);
 
 /**
  * DELETE /v1/screens/:id
  * Deletes a saved screen owned by the authenticated wallet.
  */
-screensRouter.delete('/:id', requireJwtAuth, async (req: AuthenticatedRequest, res, next) => {
-   const params = idParamSchema.safeParse(req.params);
-   if (!params.success) {
-      sendValidationError(
-         res,
-         'Invalid screen identifier',
-         zodIssuesToDetails(params.error.issues)
-      );
-      return;
-   }
-
-   try {
-      await ScreenerService.deleteScreen(req.user!.wallet, params.data.id);
-      sendSuccess(res, { deleted: true }, 200, 'Saved screen deleted');
-   } catch (error) {
-      if (error instanceof SavedScreenNotFoundError) {
-         sendNotFound(res, 'Saved screen');
+screensRouter.delete(
+   '/:id',
+   requireJwtAuth,
+   async (req: AuthenticatedRequest, res, next) => {
+      const params = idParamSchema.safeParse(req.params);
+      if (!params.success) {
+         sendValidationError(
+            res,
+            'Invalid screen identifier',
+            zodIssuesToDetails(params.error.issues)
+         );
          return;
       }
-      next(error);
+
+      try {
+         await ScreenerService.deleteScreen(req.user!.wallet, params.data.id);
+         sendSuccess(res, { deleted: true }, 200, 'Saved screen deleted');
+      } catch (error) {
+         if (error instanceof SavedScreenNotFoundError) {
+            sendNotFound(res, 'Saved screen');
+            return;
+         }
+         next(error);
+      }
    }
-});
+);

@@ -67,7 +67,9 @@ describe('BroadcastService', () => {
       expect(SendMail).toHaveBeenCalledTimes(1);
 
       // Only CONFIRMED consents are queried by getEligibleAudience
-      ((prisma as any).broadcastConsent.findMany as jest.Mock).mockResolvedValue([]);
+      (
+         (prisma as any).broadcastConsent.findMany as jest.Mock
+      ).mockResolvedValue([]);
       const audience = await service.getEligibleAudience('key-1', 0);
       expect((prisma as any).broadcastConsent.findMany).toHaveBeenCalledWith({
          where: { keyId: 'key-1', status: 'CONFIRMED' },

@@ -1,9 +1,5 @@
 import { z } from 'zod';
-import {
-   EMBED_METRICS,
-   EMBED_STYLES,
-   EMBED_THEMES,
-} from './embed.service';
+import { EMBED_METRICS, EMBED_STYLES, EMBED_THEMES } from './embed.service';
 
 export const EmbedBadgeQuerySchema = z.object({
    metric: z.enum(EMBED_METRICS).default('price'),

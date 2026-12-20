@@ -11,7 +11,12 @@ jest.mock('../../../utils/redis.utils', () => ({
    cacheInvalidate: jest.fn().mockResolvedValue(undefined),
 }));
 jest.mock('../../../utils/logger.utils', () => ({
-   logger: { info: jest.fn(), warn: jest.fn(), error: jest.fn(), debug: jest.fn() },
+   logger: {
+      info: jest.fn(),
+      warn: jest.fn(),
+      error: jest.fn(),
+      debug: jest.fn(),
+   },
 }));
 jest.mock('../../whitelist/whitelist.service', () => ({
    resolveCreatorId: jest.fn().mockResolvedValue('creator-1'),
@@ -20,7 +25,9 @@ jest.mock('../../whitelist/whitelist.service', () => ({
 const mp = prisma as any;
 
 // Mimics Prisma.Decimal#toFixed without pulling the real client into the test.
-const decimal = (value: string) => ({ toFixed: (dp: number) => Number(value).toFixed(dp) });
+const decimal = (value: string) => ({
+   toFixed: (dp: number) => Number(value).toFixed(dp),
+});
 
 describe('Issue #1157: getKeyReserveHistory', () => {
    beforeEach(() => jest.clearAllMocks());
@@ -49,7 +56,11 @@ describe('Issue #1157: getKeyReserveHistory', () => {
       const result = await getKeyReserveHistory('KEY-1', 2, 0);
 
       expect(mp.keyReserveEvent.findMany).toHaveBeenCalledWith(
-         expect.objectContaining({ where: { keyId: 'creator-1' }, take: 2, skip: 0 })
+         expect.objectContaining({
+            where: { keyId: 'creator-1' },
+            take: 2,
+            skip: 0,
+         })
       );
       expect(result).toEqual({
          key_id: 'creator-1',

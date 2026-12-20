@@ -35,8 +35,7 @@ const ownershipFindMany = prisma.keyOwnership.findMany as jest.Mock;
 const ownershipFindFirst = prisma.keyOwnership.findFirst as jest.Mock;
 const priceFindMany = prisma.creatorPriceHistory.findMany as jest.Mock;
 const priceFindFirst = prisma.creatorPriceHistory.findFirst as jest.Mock;
-const priceSnapshotFindMany = prisma.creatorPriceSnapshot
-   .findMany as jest.Mock;
+const priceSnapshotFindMany = prisma.creatorPriceSnapshot.findMany as jest.Mock;
 
 const mockCacheGet = cacheGetJson as jest.Mock;
 const mockCacheSet = cacheSetJson as jest.Mock;
@@ -83,9 +82,7 @@ function setupFixtures({
    snapshotFindMany.mockImplementation(async (args: any) => {
       const { gte, lte } = args.where.recordedAt;
       return snapshots
-         .filter(
-            row => row.recordedAt >= gte && row.recordedAt <= lte
-         )
+         .filter(row => row.recordedAt >= gte && row.recordedAt <= lte)
          .sort((a, b) => b.recordedAt.getTime() - a.recordedAt.getTime())
          .slice(0, args.take);
    });
@@ -136,26 +133,24 @@ function setupFixtures({
       const match = prices
          .filter(
             row =>
-               row.creatorId === args.where.creatorId &&
-               row.recordedAt <= lte
+               row.creatorId === args.where.creatorId && row.recordedAt <= lte
          )
          .sort((a, b) => b.recordedAt.getTime() - a.recordedAt.getTime());
       return match[0] ?? null;
    });
 
    priceSnapshotFindMany.mockImplementation(async (args: any) =>
-      livePrices.filter(row =>
-         args.where.creatorId.in.includes(row.creatorId)
-      )
+      livePrices.filter(row => args.where.creatorId.in.includes(row.creatorId))
    );
 }
 
-function spacingMs(
-   points: Array<{ timestamp: string }>
-): number[] {
-   return points.slice(1).map((point, index) =>
-      Date.parse(point.timestamp) - Date.parse(points[index].timestamp)
-   );
+function spacingMs(points: Array<{ timestamp: string }>): number[] {
+   return points
+      .slice(1)
+      .map(
+         (point, index) =>
+            Date.parse(point.timestamp) - Date.parse(points[index].timestamp)
+      );
 }
 
 beforeEach(() => {
@@ -203,9 +198,7 @@ describe('portfolio history intervals', () => {
                {
                   creatorId: 'key-a',
                   price: xlm(2),
-                  recordedAt: new Date(
-                     NOW.getTime() - 40 * DAY_MS
-                  ),
+                  recordedAt: new Date(NOW.getTime() - 40 * DAY_MS),
                },
             ],
          });

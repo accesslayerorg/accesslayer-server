@@ -128,9 +128,8 @@ function splitStatements(masked: string): SqlStatement[] {
 
 /** Extract the table name from `CREATE TABLE` or `... ON <table>` clauses. */
 function tableFromStatement(text: string): string | undefined {
-   const createTable = /^CREATE\s+TABLE\s+(?:IF\s+NOT\s+EXISTS\s+)?"?([A-Z0-9_.]+)"?/.exec(
-      text
-   );
+   const createTable =
+      /^CREATE\s+TABLE\s+(?:IF\s+NOT\s+EXISTS\s+)?"?([A-Z0-9_.]+)"?/.exec(text);
    if (createTable) return createTable[1];
 
    const onClause = /\sON\s+(?:ONLY\s+)?"?([A-Z0-9_.]+)"?/.exec(text);
@@ -174,40 +173,48 @@ export function checkMigrationSql(sql: string): MigrationCheckResult {
    const waived = waiverReason !== undefined;
    const createdTables = new Set<string>();
    for (const statement of statements) {
-      const created = /^CREATE\s+TABLE\s+(?:IF\s+NOT\s+EXISTS\s+)?"?([A-Z0-9_.]+)"?/.exec(
-         statement.text
-      );
+      const created =
+         /^CREATE\s+TABLE\s+(?:IF\s+NOT\s+EXISTS\s+)?"?([A-Z0-9_.]+)"?/.exec(
+            statement.text
+         );
       if (created) createdTables.add(created[1]);
    }
 
    // CONCURRENTLY cannot run inside a transaction block, and a multi-statement
    // migration may be sent as one. Such a file must hold only the index
    // statement, so the timeout SET lines are not required for it.
-   const concurrentStatements = statements.filter(s => /\bCONCURRENTLY\b/.test(s.text));
+   const concurrentStatements = statements.filter(s =>
+      /\bCONCURRENTLY\b/.test(s.text)
+   );
    if (concurrentStatements.length > 0) {
       if (statements.length > 1) {
          violations.push({
             rule: 'concurrent-index-mixed',
             line: concurrentStatements[0].line,
-            message: 'CONCURRENTLY index statements cannot run in a transaction block; put the index statement alone in its own migration file',
+            message:
+               'CONCURRENTLY index statements cannot run in a transaction block; put the index statement alone in its own migration file',
          });
       }
    } else {
-      const hasLockTimeout = /\bSET\s+(?:LOCAL\s+)?LOCK_TIMEOUT\s*(?:=|TO)/i.test(masked);
-      const hasStatementTimeout = /\bSET\s+(?:LOCAL\s+)?STATEMENT_TIMEOUT\s*(?:=|TO)/i.test(masked);
+      const hasLockTimeout =
+         /\bSET\s+(?:LOCAL\s+)?LOCK_TIMEOUT\s*(?:=|TO)/i.test(masked);
+      const hasStatementTimeout =
+         /\bSET\s+(?:LOCAL\s+)?STATEMENT_TIMEOUT\s*(?:=|TO)/i.test(masked);
 
       if (!hasLockTimeout) {
          violations.push({
             rule: 'missing-lock-timeout',
             line: 1,
-            message: 'Add `SET lock_timeout = \'5s\';` so the migration aborts instead of queueing behind locks',
+            message:
+               "Add `SET lock_timeout = '5s';` so the migration aborts instead of queueing behind locks",
          });
       }
       if (!hasStatementTimeout) {
          violations.push({
             rule: 'missing-statement-timeout',
             line: 1,
-            message: 'Add `SET statement_timeout = \'30s\';` so a long statement cannot hold the rollout open',
+            message:
+               "Add `SET statement_timeout = '30s';` so a long statement cannot hold the rollout open",
          });
       }
    }
@@ -220,7 +227,8 @@ export function checkMigrationSql(sql: string): MigrationCheckResult {
          risky.push({
             rule: 'drop-column',
             line,
-            message: 'DROP COLUMN breaks instances still running the previous release; drop it in a later contract migration',
+            message:
+               'DROP COLUMN breaks instances still running the previous release; drop it in a later contract migration',
          });
       }
 
@@ -228,7 +236,8 @@ export function checkMigrationSql(sql: string): MigrationCheckResult {
          risky.push({
             rule: 'drop-table',
             line,
-            message: 'DROP TABLE breaks instances still running the previous release; drop it in a later contract migration',
+            message:
+               'DROP TABLE breaks instances still running the previous release; drop it in a later contract migration',
          });
       }
 
@@ -240,7 +249,8 @@ export function checkMigrationSql(sql: string): MigrationCheckResult {
          risky.push({
             rule: 'alter-type',
             line,
-            message: 'Changing a type rewrites or locks the table and can break the previous release; add a new column instead',
+            message:
+               'Changing a type rewrites or locks the table and can break the previous release; add a new column instead',
          });
       }
 
@@ -248,12 +258,14 @@ export function checkMigrationSql(sql: string): MigrationCheckResult {
          risky.push({
             rule: 'rename',
             line,
-            message: 'RENAME breaks the previous release; add the new name, backfill, and drop the old name in a later migration',
+            message:
+               'RENAME breaks the previous release; add the new name, backfill, and drop the old name in a later migration',
          });
       }
 
       const isIndexStatement =
-         /^CREATE\s+(?:UNIQUE\s+)?INDEX\b/.test(text) || /^DROP\s+INDEX\b/.test(text);
+         /^CREATE\s+(?:UNIQUE\s+)?INDEX\b/.test(text) ||
+         /^DROP\s+INDEX\b/.test(text);
       if (isIndexStatement && !/\bCONCURRENTLY\b/.test(text)) {
          const table = tableFromStatement(text);
          const tableIsNew = table !== undefined && createdTables.has(table);
@@ -261,7 +273,8 @@ export function checkMigrationSql(sql: string): MigrationCheckResult {
             risky.push({
                rule: 'index-not-concurrent',
                line,
-               message: 'Index changes on existing tables must use CONCURRENTLY to avoid blocking writes',
+               message:
+                  'Index changes on existing tables must use CONCURRENTLY to avoid blocking writes',
             });
          }
       }

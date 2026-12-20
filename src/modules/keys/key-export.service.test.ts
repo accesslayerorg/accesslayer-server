@@ -21,9 +21,13 @@ jest.mock('../../utils/prisma.utils', () => ({
    prisma: {
       creatorProfile: { findFirst: (...a: any[]) => creatorFindFirst(...a) },
       trade: { findMany: (...a: any[]) => tradeFindMany(...a) },
-      walletHoldingSnapshot: { findMany: (...a: any[]) => snapshotFindMany(...a) },
+      walletHoldingSnapshot: {
+         findMany: (...a: any[]) => snapshotFindMany(...a),
+      },
       activity: { findMany: (...a: any[]) => activityFindMany(...a) },
-      creatorReputationHistory: { findMany: (...a: any[]) => milestoneFindMany(...a) },
+      creatorReputationHistory: {
+         findMany: (...a: any[]) => milestoneFindMany(...a),
+      },
       keyExportJob: {
          create: (...a: any[]) => jobCreate(...a),
          findUnique: (...a: any[]) => jobFindUnique(...a),
@@ -189,7 +193,9 @@ beforeEach(() => {
    tradeFindMany.mockImplementation(async ({ where, take }: any) =>
       sliceTake(
          TRADES.filter(
-            t => t.creatorId === where.creatorId && inRange(t.timestamp, where.timestamp)
+            t =>
+               t.creatorId === where.creatorId &&
+               inRange(t.timestamp, where.timestamp)
          ),
          take
       )
@@ -249,7 +255,9 @@ beforeEach(() => {
       jobs.set(id, job);
       return job;
    });
-   jobFindUnique.mockImplementation(async ({ where }: any) => jobs.get(where.id) ?? null);
+   jobFindUnique.mockImplementation(
+      async ({ where }: any) => jobs.get(where.id) ?? null
+   );
    jobUpdate.mockImplementation(async ({ where, data }: any) => {
       const job = jobs.get(where.id);
       if (!job) return {};
@@ -283,7 +291,9 @@ describe('keyExportQuerySchema', () => {
    });
 
    it('rejects an unknown format', () => {
-      expect(keyExportQuerySchema.safeParse({ format: 'xml' }).success).toBe(false);
+      expect(keyExportQuerySchema.safeParse({ format: 'xml' }).success).toBe(
+         false
+      );
    });
 
    it('rejects from after to', () => {
@@ -402,10 +412,16 @@ describe('buildKeyExport', () => {
       expect(data.revenueBreakdown.totalTradeVolume).toBe('950');
       // royalty uses the higher of buy (500) and sell (300) bps
       expect(data.revenueBreakdown.totalCreatorRoyalty).toBe(
-         ((200n * 500n) / 10000n + (150n * 500n) / 10000n + (600n * 500n) / 10000n).toString()
+         (
+            (200n * 500n) / 10000n +
+            (150n * 500n) / 10000n +
+            (600n * 500n) / 10000n
+         ).toString()
       );
       // dividend amounts: 10 + 5
-      expect(data.revenueBreakdown.totalDividendsDistributed).toBe('15.0000000');
+      expect(data.revenueBreakdown.totalDividendsDistributed).toBe(
+         '15.0000000'
+      );
    });
 
    it('throws KeyNotFoundError for an unknown key', async () => {
@@ -415,18 +431,21 @@ describe('buildKeyExport', () => {
    });
 
    it('caps oversized sections and flags truncation', async () => {
-      const oversized = Array.from({ length: KEY_EXPORT_ROW_LIMIT + 1 }, (_, i) => ({
-         id: `big-${i}`,
-         creatorId: 'key-1',
-         buyer: 'GA',
-         quantity: '1',
-         price: '1',
-         paymentAsset: 'XLM',
-         ledger: i,
-         txHash: `x-${i}`,
-         timestamp: new Date('2026-09-15T00:00:00Z'),
-         createdAt: new Date('2026-09-15T00:00:00Z'),
-      }));
+      const oversized = Array.from(
+         { length: KEY_EXPORT_ROW_LIMIT + 1 },
+         (_, i) => ({
+            id: `big-${i}`,
+            creatorId: 'key-1',
+            buyer: 'GA',
+            quantity: '1',
+            price: '1',
+            paymentAsset: 'XLM',
+            ledger: i,
+            txHash: `x-${i}`,
+            timestamp: new Date('2026-09-15T00:00:00Z'),
+            createdAt: new Date('2026-09-15T00:00:00Z'),
+         })
+      );
       tradeFindMany.mockResolvedValueOnce(oversized);
 
       const data = await buildKeyExport('key-1');
@@ -497,9 +516,9 @@ describe('signed download tokens', () => {
    it('rejects a tampered payload', () => {
       const token = signKeyExportToken('job-1', new Date(Date.now() + 60_000));
       const [, signature] = token.split('.');
-      const forged = Buffer.from(JSON.stringify({ jobId: 'job-2', exp: 9e9 })).toString(
-         'base64url'
-      );
+      const forged = Buffer.from(
+         JSON.stringify({ jobId: 'job-2', exp: 9e9 })
+      ).toString('base64url');
       expect(() => verifyKeyExportToken(`${forged}.${signature}`)).toThrow(
          ExportDownloadTokenError
       );
@@ -599,9 +618,9 @@ describe('createKeyExportJob', () => {
 
    it('rejects a token minted for a different job', async () => {
       const token = signKeyExportToken('job-x', new Date(Date.now() + 60_000));
-      await expect(resolveKeyExportDownload('job-y', token)).rejects.toBeInstanceOf(
-         ExportDownloadTokenError
-      );
+      await expect(
+         resolveKeyExportDownload('job-y', token)
+      ).rejects.toBeInstanceOf(ExportDownloadTokenError);
    });
 });
 

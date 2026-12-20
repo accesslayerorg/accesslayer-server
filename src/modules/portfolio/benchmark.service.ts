@@ -36,17 +36,21 @@ export interface BenchmarkSeriesResult {
 
 interface BenchmarkDb {
    creatorProfile: {
-      findMany: (args: any) => Promise<
-         Array<{ id: string; circulatingSupply: unknown }>
-      >;
+      findMany: (
+         args: any
+      ) => Promise<Array<{ id: string; circulatingSupply: unknown }>>;
    };
    creatorPriceHistory: {
-      findMany: (args: any) => Promise<
+      findMany: (
+         args: any
+      ) => Promise<
          Array<{ creatorId: string; price: bigint | number; recordedAt: Date }>
       >;
    };
    activity: {
-      groupBy: (args: any) => Promise<
+      groupBy: (
+         args: any
+      ) => Promise<
          Array<{ creatorId: string | null; _count: { _all: number } }>
       >;
    };
@@ -63,7 +67,7 @@ export function buildEqualWeightBasketSeries(
 ): BenchmarkPoint[] {
    if (days.length === 0) return [];
    if (keyIds.length === 0) {
-      return days.map((date) => ({
+      return days.map(date => ({
          date,
          value: 100,
          priceCarriedForward: false,
@@ -71,7 +75,7 @@ export function buildEqualWeightBasketSeries(
    }
 
    const dailyByKey = new Map(
-      keyIds.map((id) => [
+      keyIds.map(id => [
          id,
          buildDailyPriceSeries(days, groupedPrices.get(id) ?? []),
       ])
@@ -161,9 +165,9 @@ export class BenchmarkService {
             .catch(() => []),
       ]);
 
-      const allKeyIds = profiles.map((p) => p.id);
+      const allKeyIds = profiles.map(p => p.id);
       const top10FromVolume = volumeGroups
-         .map((g) => g.creatorId)
+         .map(g => g.creatorId)
          .filter((id): id is string => Boolean(id));
       const top10KeyIds =
          top10FromVolume.length > 0
@@ -174,7 +178,7 @@ export class BenchmarkService {
                        Number(b.circulatingSupply) - Number(a.circulatingSupply)
                  )
                  .slice(0, 10)
-                 .map((p) => p.id);
+                 .map(p => p.id);
 
       const combinedIds = Array.from(new Set([...allKeyIds, ...top10KeyIds]));
       const priceRows =
@@ -211,7 +215,7 @@ export class BenchmarkService {
          top10KeyIds,
          groupedPrices
       );
-      const xlm: BenchmarkPoint[] = days.map((date) => ({
+      const xlm: BenchmarkPoint[] = days.map(date => ({
          date,
          value: 100,
          priceCarriedForward: false,

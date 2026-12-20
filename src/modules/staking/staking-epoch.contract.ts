@@ -140,8 +140,7 @@ export async function getStakeRewardsLive(
    stakeId: string,
    deps?: GetStakeRewardsDeps
 ): Promise<string> {
-   const contractId =
-      deps?.contractIdOverride ?? envConfig.STAKING_CONTRACT_ID;
+   const contractId = deps?.contractIdOverride ?? envConfig.STAKING_CONTRACT_ID;
    if (!contractId) {
       throw new StakingContractNotConfiguredError();
    }
@@ -149,7 +148,9 @@ export async function getStakeRewardsLive(
    const postJson = deps?.postJson ?? defaultSorobanTransport;
    const rpcUrl = envConfig.STELLAR_SOROBAN_RPC_URL;
    if (!rpcUrl) {
-      throw new StakeRewardsFetchError('STELLAR_SOROBAN_RPC_URL is not configured');
+      throw new StakeRewardsFetchError(
+         'STELLAR_SOROBAN_RPC_URL is not configured'
+      );
    }
 
    let txXdr: string;
@@ -200,8 +201,7 @@ export async function getStakeRewardsLive(
    }
 
    const returnedXdr =
-      parsed.result?.results?.[0]?.retval ??
-      parsed.result?.results?.[0]?.xdr;
+      parsed.result?.results?.[0]?.retval ?? parsed.result?.results?.[0]?.xdr;
 
    if (!returnedXdr) {
       throw new StakeRewardsFetchError(

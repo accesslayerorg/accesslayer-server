@@ -161,7 +161,11 @@ export async function getKeyReserveHistory(
    const [rows, total] = await Promise.all([
       prisma.keyReserveEvent.findMany({
          where,
-         orderBy: [{ createdAt: 'desc' }, { ledger: 'desc' }, { eventIndex: 'desc' }],
+         orderBy: [
+            { createdAt: 'desc' },
+            { ledger: 'desc' },
+            { eventIndex: 'desc' },
+         ],
          take: limit,
          skip: offset,
       }),

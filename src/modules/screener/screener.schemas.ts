@@ -80,7 +80,10 @@ export const screenerRunSchema = z
    .object({
       rules: z
          .array(screenerRuleSchema)
-         .max(MAX_SCREENER_RULES, `At most ${MAX_SCREENER_RULES} rules are allowed per request`)
+         .max(
+            MAX_SCREENER_RULES,
+            `At most ${MAX_SCREENER_RULES} rules are allowed per request`
+         )
          .default([]),
       sort: screenerSortSchema.default({ metric: 'volume', direction: 'desc' }),
       cursor: z.string().min(1).optional(),
@@ -100,7 +103,10 @@ export const createSavedScreenSchema = z
       name: z.string().trim().min(1).max(80),
       rules: z
          .array(screenerRuleSchema)
-         .max(MAX_SCREENER_RULES, `At most ${MAX_SCREENER_RULES} rules are allowed per screen`),
+         .max(
+            MAX_SCREENER_RULES,
+            `At most ${MAX_SCREENER_RULES} rules are allowed per screen`
+         ),
       sort: screenerSortSchema.optional(),
    })
    .strict();

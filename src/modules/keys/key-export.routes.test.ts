@@ -95,7 +95,11 @@ describe('GET /api/v1/keys/:keyId/export', () => {
 
       await request(app)
          .get('/api/v1/keys/key-1/export')
-         .query({ format: 'json', from: '2026-09-01T00:00:00Z', to: '2026-09-30T00:00:00Z' })
+         .query({
+            format: 'json',
+            from: '2026-09-01T00:00:00Z',
+            to: '2026-09-30T00:00:00Z',
+         })
          .set('Authorization', `Bearer ${creatorToken}`);
 
       expect(mockCreate).toHaveBeenCalledWith(

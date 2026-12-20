@@ -43,8 +43,18 @@ export interface DataExportArchive {
       createdAt: string;
    }>;
    /** Posts published by the user's creator profiles. */
-   creatorPosts: Array<{ id: string; creatorId: string; content: string; createdAt: string }>;
-   comments: Array<{ id: string; keyId: string; body: string; createdAt: string }>;
+   creatorPosts: Array<{
+      id: string;
+      creatorId: string;
+      content: string;
+      createdAt: string;
+   }>;
+   comments: Array<{
+      id: string;
+      keyId: string;
+      body: string;
+      createdAt: string;
+   }>;
    orders: Array<{
       id: string;
       keyId: string;
@@ -77,7 +87,12 @@ export interface DataExportArchive {
    };
 }
 
-export type DataExportStatus = 'queued' | 'processing' | 'completed' | 'failed' | 'expired';
+export type DataExportStatus =
+   | 'queued'
+   | 'processing'
+   | 'completed'
+   | 'failed'
+   | 'expired';
 
 export interface DataExportJobView {
    id: string;
@@ -110,7 +125,8 @@ export class InvalidDownloadLinkError extends Error {
 }
 
 const iso = (value: Date): string => value.toISOString();
-const isoOrNull = (value: Date | null): string | null => (value ? value.toISOString() : null);
+const isoOrNull = (value: Date | null): string | null =>
+   value ? value.toISOString() : null;
 
 /** Builds the archive for one user. Every query is scoped to that user. */
 export async function buildDataExportArchive(
@@ -152,8 +168,10 @@ export async function buildDataExportArchive(
    const creatorIds = user.creatorProfiles.map(profile => profile.id);
 
    // Each query is skipped (empty list) when the user has no such owner key.
-   const scoped = <T>(query: () => Promise<T[]>, enabled: boolean): Promise<T[]> =>
-      enabled ? query() : Promise.resolve([]);
+   const scoped = <T>(
+      query: () => Promise<T[]>,
+      enabled: boolean
+   ): Promise<T[]> => (enabled ? query() : Promise.resolve([]));
 
    const [posts, comments, orders, priceAlerts, autoInvestRules, watchlist] =
       await Promise.all([
@@ -220,7 +238,10 @@ export async function buildDataExportArchive(
          createdAt: iso(user.createdAt),
       },
       wallet: user.stellarWallet
-         ? { address: user.stellarWallet.address, linkedAt: iso(user.stellarWallet.createdAt) }
+         ? {
+              address: user.stellarWallet.address,
+              linkedAt: iso(user.stellarWallet.createdAt),
+           }
          : null,
       creatorProfiles: user.creatorProfiles.map(profile => ({
          id: profile.id,
@@ -298,22 +319,34 @@ interface DataExportJobRow {
 }
 
 /** Public view of a job. An elapsed download window reads as `expired`. */
-export function toDataExportJobView(job: DataExportJobRow, now: Date = new Date()): DataExportJobView {
+export function toDataExportJobView(
+   job: DataExportJobRow,
+   now: Date = new Date()
+): DataExportJobView {
    const expired =
-      job.status === 'completed' && job.expiresAt !== null && job.expiresAt.getTime() <= now.getTime();
-   const available = job.status === 'completed' && !expired && job.expiresAt !== null;
+      job.status === 'completed' &&
+      job.expiresAt !== null &&
+      job.expiresAt.getTime() <= now.getTime();
+   const available =
+      job.status === 'completed' && !expired && job.expiresAt !== null;
    return {
       id: job.id,
       status: expired ? 'expired' : (job.status as DataExportStatus),
       requestedAt: iso(job.requestedAt),
       completedAt: isoOrNull(job.completedAt),
       expiresAt: isoOrNull(job.expiresAt),
-      downloadUrl: available && job.expiresAt ? downloadUrlFor(job.id, job.expiresAt) : null,
+      downloadUrl:
+         available && job.expiresAt
+            ? downloadUrlFor(job.id, job.expiresAt)
+            : null,
    };
 }
 
 /** Queues an export. Only one export may be queued or running at a time. */
-export async function requestDataExport(userId: string, now: Date = new Date()): Promise<DataExportJobView> {
+export async function requestDataExport(
+   userId: string,
+   now: Date = new Date()
+): Promise<DataExportJobView> {
    const active = await prisma.dataExportJob.findFirst({
       where: { userId, status: { in: ['queued', 'processing'] } },
       select: { id: true },
@@ -348,7 +381,15 @@ export async function readDataExportDownload(
    signature: string,
    now: Date = new Date()
 ): Promise<DataExportArchive> {
-   if (!verifyLink(DATA_EXPORT_PURPOSE, jobId, expiresMs, signature, now.getTime())) {
+   if (
+      !verifyLink(
+         DATA_EXPORT_PURPOSE,
+         jobId,
+         expiresMs,
+         signature,
+         now.getTime()
+      )
+   ) {
       throw new InvalidDownloadLinkError();
    }
    const job = await prisma.dataExportJob.findUnique({ where: { id: jobId } });
@@ -377,7 +418,9 @@ export async function processDataExportJobs(
    now: Date = new Date(),
    limit = 5
 ): Promise<{ completed: number; failed: number }> {
-   const staleBefore = new Date(now.getTime() - DATA_EXPORT_STALE_PROCESSING_MS);
+   const staleBefore = new Date(
+      now.getTime() - DATA_EXPORT_STALE_PROCESSING_MS
+   );
    const jobs = await prisma.dataExportJob.findMany({
       where: {
          OR: [
@@ -405,7 +448,9 @@ export async function processDataExportJobs(
             where: { id: job.id },
             data: {
                status: 'completed',
-               archive: JSON.parse(JSON.stringify(archive)) as Prisma.InputJsonValue,
+               archive: JSON.parse(
+                  JSON.stringify(archive)
+               ) as Prisma.InputJsonValue,
                error: null,
                completedAt: now,
                expiresAt: new Date(now.getTime() + DATA_EXPORT_LINK_TTL_MS),
@@ -424,7 +469,9 @@ export async function processDataExportJobs(
 }
 
 /** Discards archives whose download window has closed. */
-export async function expireDataExportArchives(now: Date = new Date()): Promise<number> {
+export async function expireDataExportArchives(
+   now: Date = new Date()
+): Promise<number> {
    const result = await prisma.dataExportJob.updateMany({
       where: { status: 'completed', expiresAt: { lte: now } },
       data: { status: 'expired', archive: Prisma.DbNull },

@@ -30,7 +30,9 @@ export interface ImpersonationClaim {
 
 export class ImpersonationMfaRequiredError extends Error {
    constructor() {
-      super('Fresh second-factor verification is required to start an impersonation session');
+      super(
+         'Fresh second-factor verification is required to start an impersonation session'
+      );
       this.name = 'ImpersonationMfaRequiredError';
    }
 }
@@ -47,7 +49,10 @@ export class ImpersonationTargetNotFoundError extends Error {
  * is the `mfa_at` claim in epoch seconds, supplied by the identity provider
  * after a second-factor challenge.
  */
-export function isMfaFresh(mfaAt: number | undefined, now: Date = new Date()): boolean {
+export function isMfaFresh(
+   mfaAt: number | undefined,
+   now: Date = new Date()
+): boolean {
    if (typeof mfaAt !== 'number' || !Number.isFinite(mfaAt)) return false;
    const nowSeconds = Math.floor(now.getTime() / 1000);
    const age = nowSeconds - mfaAt;
@@ -59,7 +64,9 @@ export function isMfaFresh(mfaAt: number | undefined, now: Date = new Date()): b
 export function readImpersonationClaim(
    claims: jwt.JwtPayload
 ): ImpersonationClaim | null {
-   const claim = claims[IMPERSONATION_CLAIM] as Partial<ImpersonationClaim> | undefined;
+   const claim = claims[IMPERSONATION_CLAIM] as
+      | Partial<ImpersonationClaim>
+      | undefined;
    if (
       !claim ||
       typeof claim.sessionId !== 'string' ||
@@ -68,7 +75,11 @@ export function readImpersonationClaim(
    ) {
       return null;
    }
-   return { sessionId: claim.sessionId, adminId: claim.adminId, readOnly: true };
+   return {
+      sessionId: claim.sessionId,
+      adminId: claim.adminId,
+      readOnly: true,
+   };
 }
 
 function signImpersonationToken(params: {
@@ -234,7 +245,9 @@ export async function endImpersonation(input: {
  * expired (but correctly signed) impersonation token is presented, so the
  * session is closed and the user is notified once.
  */
-export async function closeExpiredImpersonation(sessionId: string): Promise<void> {
+export async function closeExpiredImpersonation(
+   sessionId: string
+): Promise<void> {
    const session = await prisma.impersonationSession.findUnique({
       where: { id: sessionId },
    });

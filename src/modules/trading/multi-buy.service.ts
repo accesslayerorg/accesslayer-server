@@ -78,7 +78,10 @@ export async function executeMultiBuy(
    const depthErrors = new Map<string, bigint>();
    if (providers.depth) {
       for (const leg of legs) {
-         const maxAvailable = await providers.depth.getMaxBuy(leg.creator, buyer);
+         const maxAvailable = await providers.depth.getMaxBuy(
+            leg.creator,
+            buyer
+         );
          if (BigInt(leg.amount) > maxAvailable) {
             depthErrors.set(leg.creator, maxAvailable);
          }

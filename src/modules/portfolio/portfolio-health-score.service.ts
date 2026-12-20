@@ -51,7 +51,9 @@ export function healthScoreCacheKey(wallet: string): string {
    return `investors:health-score:${wallet}`;
 }
 
-export async function invalidateHealthScoreCache(wallet: string): Promise<void> {
+export async function invalidateHealthScoreCache(
+   wallet: string
+): Promise<void> {
    await cacheInvalidate(healthScoreCacheKey(wallet));
 }
 
@@ -110,7 +112,9 @@ async function simulateHealthScore(wallet: string): Promise<unknown> {
    }
 
    const networkPassphrase =
-      envConfig.STELLAR_NETWORK === 'mainnet' ? Networks.PUBLIC : Networks.TESTNET;
+      envConfig.STELLAR_NETWORK === 'mainnet'
+         ? Networks.PUBLIC
+         : Networks.TESTNET;
    const transaction = new TransactionBuilder(new Account(wallet, '0'), {
       fee: '100',
       networkPassphrase,

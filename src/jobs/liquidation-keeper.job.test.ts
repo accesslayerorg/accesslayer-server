@@ -77,9 +77,7 @@ describe('liquidation-keeper', () => {
    });
 
    it('ignores rows whose position is already marked liquidated', async () => {
-      mockPrisma.vaultHealth.findMany.mockResolvedValue([
-         row(1, new Date()),
-      ]);
+      mockPrisma.vaultHealth.findMany.mockResolvedValue([row(1, new Date())]);
 
       const result = await runLiquidationPass({
          checkOnChainHealth: async () => 0.5,

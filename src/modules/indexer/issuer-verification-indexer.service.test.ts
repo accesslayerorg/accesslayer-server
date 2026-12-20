@@ -3,7 +3,12 @@ import { prisma } from '../../utils/prisma.utils';
 import { cacheInvalidate } from '../../utils/redis.utils';
 
 jest.mock('../../utils/logger.utils', () => ({
-   logger: { info: jest.fn(), warn: jest.fn(), error: jest.fn(), debug: jest.fn() },
+   logger: {
+      info: jest.fn(),
+      warn: jest.fn(),
+      error: jest.fn(),
+      debug: jest.fn(),
+   },
 }));
 
 jest.mock('../../utils/redis.utils', () => ({
@@ -28,7 +33,12 @@ jest.mock('../../utils/prisma.utils', () => {
 const tx = (prisma as unknown as { __tx: any }).__tx;
 
 const WALLET = 'GBRPYHIL2CI3FNQ4BXLFMNDLFJUNPU2HY3ZMFSHONUCEOASW7QC7OX2H';
-const base = { txHash: 'tx-v', eventIndex: 0, ledger: 900, timestamp: 1_800_000_000 };
+const base = {
+   txHash: 'tx-v',
+   eventIndex: 0,
+   ledger: 900,
+   timestamp: 1_800_000_000,
+};
 
 beforeEach(() => {
    jest.clearAllMocks();
@@ -72,7 +82,12 @@ describe('processIssuerVerificationEvents', () => {
 
    it('clears verification and tier on VerificationRevoked', async () => {
       await processIssuerVerificationEvents([
-         { ...base, eventType: 'VerificationRevoked', wallet: WALLET, tier: 'GOLD' },
+         {
+            ...base,
+            eventType: 'VerificationRevoked',
+            wallet: WALLET,
+            tier: 'GOLD',
+         },
       ]);
 
       expect(tx.issuerVerification.upsert).toHaveBeenCalledWith(
@@ -90,7 +105,12 @@ describe('processIssuerVerificationEvents', () => {
       tx.issuerVerificationEvent.createMany.mockResolvedValue({ count: 0 });
 
       await processIssuerVerificationEvents([
-         { ...base, eventType: 'VerificationGranted', wallet: WALLET, tier: 'GOLD' },
+         {
+            ...base,
+            eventType: 'VerificationGranted',
+            wallet: WALLET,
+            tier: 'GOLD',
+         },
       ]);
 
       expect(tx.issuerVerification.upsert).not.toHaveBeenCalled();

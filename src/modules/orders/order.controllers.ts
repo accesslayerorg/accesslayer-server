@@ -41,12 +41,7 @@ export async function httpCreateOrder(
    try {
       const wallet = (req as AuthenticatedRequest).user?.wallet;
       if (!wallet) {
-         sendError(
-            res,
-            401,
-            ErrorCode.UNAUTHORIZED,
-            'Authentication required'
-         );
+         sendError(res, 401, ErrorCode.UNAUTHORIZED, 'Authentication required');
          return;
       }
 
@@ -79,12 +74,7 @@ export async function httpListOrders(
    try {
       const wallet = (req as AuthenticatedRequest).user?.wallet;
       if (!wallet) {
-         sendError(
-            res,
-            401,
-            ErrorCode.UNAUTHORIZED,
-            'Authentication required'
-         );
+         sendError(res, 401, ErrorCode.UNAUTHORIZED, 'Authentication required');
          return;
       }
 
@@ -120,12 +110,7 @@ export async function httpCancelOrder(
    try {
       const wallet = (req as AuthenticatedRequest).user?.wallet;
       if (!wallet) {
-         sendError(
-            res,
-            401,
-            ErrorCode.UNAUTHORIZED,
-            'Authentication required'
-         );
+         sendError(res, 401, ErrorCode.UNAUTHORIZED, 'Authentication required');
          return;
       }
 

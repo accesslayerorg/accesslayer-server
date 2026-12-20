@@ -74,7 +74,8 @@ export function computeDailySnapshotChange(
    if (!previous || previous.price <= 0n) return null;
 
    // Integer basis points keep the division exact before the final float step.
-   const basisPoints = ((latest.price - previous.price) * 10000n) / previous.price;
+   const basisPoints =
+      ((latest.price - previous.price) * 10000n) / previous.price;
    return Number(basisPoints) / 100;
 }
 
@@ -259,7 +260,6 @@ export async function getKeyAnalyticsLeaderboard(
    const cached = await cacheGetJson<KeyAnalyticsLeaderboardEntry[]>(
       buildKeyAnalyticsLeaderboardCacheKey(metric)
    );
-   const ranking =
-      cached ?? (await refreshKeyAnalyticsLeaderboard(metric));
+   const ranking = cached ?? (await refreshKeyAnalyticsLeaderboard(metric));
    return ranking.slice(0, limit);
 }

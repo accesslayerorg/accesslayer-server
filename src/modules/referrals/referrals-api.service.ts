@@ -64,7 +64,9 @@ interface ReferralHistoryCursor {
    id: string;
 }
 
-function decodeHistoryCursor(cursor: string | undefined): ReferralHistoryCursor | null {
+function decodeHistoryCursor(
+   cursor: string | undefined
+): ReferralHistoryCursor | null {
    if (!cursor) return null;
    try {
       const payload = decodeCursor<ReferralHistoryCursor>(cursor);
@@ -114,7 +116,7 @@ export async function getReferralHistory(
    const page = rows.slice(0, limit);
    const last = page.at(-1);
    return {
-      items: page.map((row) => ({
+      items: page.map(row => ({
          id: row.id,
          keyId: row.keyId,
          amountXlm: Number(row.amount),
@@ -125,7 +127,10 @@ export async function getReferralHistory(
       })),
       nextCursor:
          hasMore && last
-            ? encodeCursor({ createdAt: last.createdAt.toISOString(), id: last.id })
+            ? encodeCursor({
+                 createdAt: last.createdAt.toISOString(),
+                 id: last.id,
+              })
             : null,
    };
 }
@@ -135,7 +140,7 @@ function resolveReferralContractId(
    registeredKeys: Array<{ id: string; keyAddress: string }>
 ): string | null {
    if (/^C[A-Z2-7]{55}$/.test(keyId)) return keyId;
-   return registeredKeys.find((key) => key.id === keyId)?.keyAddress ?? null;
+   return registeredKeys.find(key => key.id === keyId)?.keyAddress ?? null;
 }
 
 async function findContractIdForKey(keyId: string): Promise<string> {
@@ -144,25 +149,33 @@ async function findContractIdForKey(keyId: string): Promise<string> {
       select: { id: true, keyAddress: true },
    });
    const contractId =
-      registeredKey?.keyAddress ?? (/^C[A-Z2-7]{55}$/.test(keyId) ? keyId : null);
+      registeredKey?.keyAddress ??
+      (/^C[A-Z2-7]{55}$/.test(keyId) ? keyId : null);
    if (!contractId) throw new ReferralKeyNotFoundError(keyId);
    return contractId;
 }
 
 function networkPassphrase(): string {
-   return envConfig.STELLAR_NETWORK === 'mainnet' ? Networks.PUBLIC : Networks.TESTNET;
+   return envConfig.STELLAR_NETWORK === 'mainnet'
+      ? Networks.PUBLIC
+      : Networks.TESTNET;
 }
 
 async function getAccountSequence(wallet: string): Promise<string> {
    try {
-      const response = await horizonGet(`/accounts/${encodeURIComponent(wallet)}`);
+      const response = await horizonGet(
+         `/accounts/${encodeURIComponent(wallet)}`
+      );
       if (!response.ok) {
          throw new ReferralContractUnavailableError(
             'Unable to load the referral wallet from Horizon'
          );
       }
       const account = (await response.json()) as { sequence?: unknown };
-      if (typeof account.sequence !== 'string' || !/^\d+$/.test(account.sequence)) {
+      if (
+         typeof account.sequence !== 'string' ||
+         !/^\d+$/.test(account.sequence)
+      ) {
          throw new ReferralContractUnavailableError(
             'Horizon returned an invalid account sequence'
          );
@@ -170,7 +183,9 @@ async function getAccountSequence(wallet: string): Promise<string> {
       return account.sequence;
    } catch (error) {
       if (error instanceof ReferralContractUnavailableError) throw error;
-      throw new ReferralContractUnavailableError('Unable to load the referral wallet from Horizon');
+      throw new ReferralContractUnavailableError(
+         'Unable to load the referral wallet from Horizon'
+      );
    }
 }
 
@@ -196,7 +211,9 @@ function buildReferralViewXdr(
 function decodeI128(scValXdr: string): bigint {
    const value = xdr.ScVal.fromXDR(scValXdr, 'base64');
    if (value.switch() !== xdr.ScValType.scvI128()) {
-      throw new ReferralContractUnavailableError('Referral contract returned an invalid balance');
+      throw new ReferralContractUnavailableError(
+         'Referral contract returned an invalid balance'
+      );
    }
    const parts = value.i128() as unknown as {
       hi(): { toString(): string };
@@ -232,7 +249,11 @@ export async function getReferralContractEarnings(
             id: 'referral-earnings',
             method: 'simulateTransaction',
             params: {
-               transaction: buildReferralViewXdr(contractId, wallet, sourceSequence),
+               transaction: buildReferralViewXdr(
+                  contractId,
+                  wallet,
+                  sourceSequence
+               ),
             },
          }),
       });
@@ -243,7 +264,8 @@ export async function getReferralContractEarnings(
       };
       if (envelope.error) throw new ReferralContractUnavailableError();
       const returnedXdr =
-         envelope.result?.results?.[0]?.xdr ?? envelope.result?.results?.[0]?.retval;
+         envelope.result?.results?.[0]?.xdr ??
+         envelope.result?.results?.[0]?.retval;
       if (!returnedXdr) {
          throw new ReferralContractUnavailableError(
             'Referral contract returned no balance'
@@ -256,7 +278,9 @@ export async function getReferralContractEarnings(
    }
 }
 
-async function getReferralContractsForWallet(wallet: string): Promise<string[]> {
+async function getReferralContractsForWallet(
+   wallet: string
+): Promise<string[]> {
    const [events, referred] = await Promise.all([
       prisma.referralEvent.findMany({
          where: { walletAddress: wallet },
@@ -269,23 +293,24 @@ async function getReferralContractsForWallet(wallet: string): Promise<string[]> 
          select: { firstTradeKeyId: true },
       }),
    ]);
-   const keyIds = [...new Set([
-      ...events.map((row) => row.keyId),
-      ...referred.map((row) => row.firstTradeKeyId).filter((id): id is string => Boolean(id)),
-   ])];
+   const keyIds = [
+      ...new Set([
+         ...events.map(row => row.keyId),
+         ...referred
+            .map(row => row.firstTradeKeyId)
+            .filter((id): id is string => Boolean(id)),
+      ]),
+   ];
    if (keyIds.length === 0) return [];
 
    const registeredKeys = await prisma.registeredKey.findMany({
       where: {
-         OR: [
-            { id: { in: keyIds } },
-            { keyAddress: { in: keyIds } },
-         ],
+         OR: [{ id: { in: keyIds } }, { keyAddress: { in: keyIds } }],
       },
       select: { id: true, keyAddress: true },
    });
    const contractIds = keyIds
-      .map((keyId) => resolveReferralContractId(keyId, registeredKeys))
+      .map(keyId => resolveReferralContractId(keyId, registeredKeys))
       .filter((id): id is string => Boolean(id));
    if (contractIds.length !== keyIds.length) {
       throw new ReferralContractUnavailableError(
@@ -295,18 +320,25 @@ async function getReferralContractsForWallet(wallet: string): Promise<string[]> 
    return [...new Set(contractIds)];
 }
 
-export async function getPendingReferralRewards(wallet: string): Promise<number> {
+export async function getPendingReferralRewards(
+   wallet: string
+): Promise<number> {
    const contractIds = await getReferralContractsForWallet(wallet);
    if (contractIds.length === 0) return 0;
    const sourceSequence = await getAccountSequence(wallet);
    const balances = await Promise.all(
-      contractIds.map((contractId) =>
+      contractIds.map(contractId =>
          getReferralContractEarnings(contractId, wallet, sourceSequence)
       )
    );
-   const totalStroops = balances.reduce((total, balance) => total + balance, 0n);
+   const totalStroops = balances.reduce(
+      (total, balance) => total + balance,
+      0n
+   );
    if (totalStroops < 0n) {
-      throw new ReferralContractUnavailableError('Referral contract returned a negative balance');
+      throw new ReferralContractUnavailableError(
+         'Referral contract returned a negative balance'
+      );
    }
    return formatStroops(totalStroops);
 }
@@ -329,7 +361,11 @@ export async function buildReferralClaimTransaction(input: {
    const contractId = await findContractIdForKey(input.keyId);
    const sourceSequence = await getAccountSequence(input.wallet);
    const pendingAmount = formatStroops(
-      await getReferralContractEarnings(contractId, input.wallet, sourceSequence)
+      await getReferralContractEarnings(
+         contractId,
+         input.wallet,
+         sourceSequence
+      )
    );
    if (pendingAmount <= 0) throw new NothingToClaimError();
 
@@ -349,7 +385,6 @@ export function createReferralClaimTransaction(input: {
    pendingAmount: number;
    sourceSequence?: string;
 }): ReferralClaimTransaction {
-
    const operation = new Contract(input.contractId).call(
       'claim_referral_rewards',
       new Address(input.wallet).toScVal()
@@ -358,8 +393,8 @@ export function createReferralClaimTransaction(input: {
    const unsigned = new TransactionBuilder(
       new Account(input.wallet, input.sourceSequence ?? '0'),
       {
-      fee: '100',
-      networkPassphrase: passphrase,
+         fee: '100',
+         networkPassphrase: passphrase,
       }
    )
       .addOperation(operation)

@@ -21,12 +21,7 @@ import { prisma } from '../../utils/prisma.utils';
 import { cacheGetJson, cacheSetJson } from '../../utils/redis.utils';
 import { logger } from '../../utils/logger.utils';
 
-export const PORTFOLIO_HISTORY_RANGES = [
-   '7d',
-   '30d',
-   '90d',
-   'all',
-] as const;
+export const PORTFOLIO_HISTORY_RANGES = ['7d', '30d', '90d', 'all'] as const;
 export type PortfolioHistoryRange = (typeof PORTFOLIO_HISTORY_RANGES)[number];
 
 export type PortfolioHistoryInterval = 'hourly' | 'daily' | 'weekly';
@@ -518,10 +513,7 @@ export async function computePortfolioHistory(
          select: { creatorId: true, currentPrice: true },
       });
       for (const snapshot of priceSnapshots) {
-         currentPrices.set(
-            snapshot.creatorId,
-            toXlm(snapshot.currentPrice)
-         );
+         currentPrices.set(snapshot.creatorId, toXlm(snapshot.currentPrice));
       }
    }
 
@@ -577,10 +569,6 @@ export async function getPortfolioHistory(
    }
 
    const result = await computePortfolioHistory(wallet, range, now);
-   await cacheSetJson(
-      cacheKey,
-      result,
-      PORTFOLIO_HISTORY_CACHE_TTL_SECONDS
-   );
+   await cacheSetJson(cacheKey, result, PORTFOLIO_HISTORY_CACHE_TTL_SECONDS);
    return result;
 }

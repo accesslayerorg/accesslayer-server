@@ -119,10 +119,7 @@ export async function deleteAlert(
  * Returns the updated record or null if not found.
  * Throws 403 if the alert belongs to a different wallet.
  */
-export async function triggerAlert(
-   id: string,
-   walletAddress?: string
-) {
+export async function triggerAlert(id: string, walletAddress?: string) {
    const existing = await prisma.priceAlert.findFirst({
       where: { id },
    });
@@ -165,8 +162,6 @@ function toNumber(value: number | string | { toString(): string }): number {
    return typeof value === 'number' ? value : Number(value.toString());
 }
 
-
-
 function maskCallbackUrl(callbackUrl: string): string {
    try {
       const url = new URL(callbackUrl);
@@ -197,8 +192,12 @@ async function deliverPriceAlertWebhook(
 ): Promise<void> {
    const maxAttempts = envConfig.WEBHOOK_RETRY_MAX_ATTEMPTS;
    const maskedUrl = maskCallbackUrl(alert.callbackUrl);
-   const threshold = toNumber(alert.targetPrice as string | number | { toString(): string });
-   const triggeredPrice = toNumber(payload.current_price as string | number | { toString(): string });
+   const threshold = toNumber(
+      alert.targetPrice as string | number | { toString(): string }
+   );
+   const triggeredPrice = toNumber(
+      payload.current_price as string | number | { toString(): string }
+   );
 
    for (let attempt = 1; attempt <= maxAttempts; attempt++) {
       const attemptedAt = new Date();
@@ -319,7 +318,10 @@ export async function evaluatePriceAlertsForMovement(
 
          try {
             if (alert.callbackUrl) {
-               await deliverPriceAlertWebhook({ ...alert, callbackUrl: alert.callbackUrl }, payload);
+               await deliverPriceAlertWebhook(
+                  { ...alert, callbackUrl: alert.callbackUrl },
+                  payload
+               );
             }
          } catch (error) {
             // The trigger is already durable and visible in the in-app inbox;
@@ -333,7 +335,9 @@ export async function evaluatePriceAlertsForMovement(
          try {
             const wallet = await prisma.stellarWallet.findUnique({
                where: { address: alert.walletAddress },
-               select: { user: { select: { email: true, emailVerified: true } } },
+               select: {
+                  user: { select: { email: true, emailVerified: true } },
+               },
             });
             if (wallet?.user.emailVerified) {
                const safeKey = escapeHtml(alert.creatorId);

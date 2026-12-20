@@ -12,9 +12,7 @@ import type { GetTransactionResult } from '../../clients/soroban.client';
 
 /** Minimal shape of the Soroban client the poller depends on. */
 export interface TransactionStatusClient {
-   getTransaction(
-      hash: string
-   ): Promise<
+   getTransaction(hash: string): Promise<
       Pick<GetTransactionResult, 'status' | 'ledger' | 'resultXdr'> & {
          latestLedger?: number;
       }
@@ -38,7 +36,12 @@ const defaultDelay = (ms: number): Promise<void> =>
 
 export type PollOutcome =
    | { status: 'SUCCESS'; ledger: number; resultXdr?: string }
-   | { status: 'FAILED'; ledger?: number; resultXdr?: string; lastError: string };
+   | {
+        status: 'FAILED';
+        ledger?: number;
+        resultXdr?: string;
+        lastError: string;
+     };
 
 /**
  * Poll for transaction confirmation until the ledger includes it, the

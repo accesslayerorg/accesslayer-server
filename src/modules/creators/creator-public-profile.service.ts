@@ -193,7 +193,7 @@ export async function getCreatorPublicProfile(
 
    const avgRating =
       creatorIds.length > 0
-         ? Number(((totalScore / creatorIds.length) / 200).toFixed(1))
+         ? Number((totalScore / creatorIds.length / 200).toFixed(1))
          : 0;
    const clampedRating = Math.min(5.0, Math.max(0.0, avgRating));
 
@@ -336,7 +336,8 @@ export async function getCreatorDeployedKeys(
          for (const trade of trades) {
             try {
                totalTradingVolume +=
-                  BigInt(trade.price) * BigInt(Math.trunc(Number(trade.quantity)));
+                  BigInt(trade.price) *
+                  BigInt(Math.trunc(Number(trade.quantity)));
             } catch {
                // skip
             }
@@ -345,9 +346,11 @@ export async function getCreatorDeployedKeys(
          const status = p.deprecatedAt
             ? 'DEPRECATED'
             : p.tradingPaused
-            ? 'PAUSED'
-            : 'ACTIVE';
-         const price = priceSnapshot ? priceSnapshot.currentPrice.toString() : '0';
+              ? 'PAUSED'
+              : 'ACTIVE';
+         const price = priceSnapshot
+            ? priceSnapshot.currentPrice.toString()
+            : '0';
 
          return {
             id: p.id,

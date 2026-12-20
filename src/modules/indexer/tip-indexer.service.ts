@@ -87,7 +87,9 @@ export function parseTipEvent(event: IndexerChainEvent): TipParseResult {
    const envelope = event as Record<string, unknown>;
    const payload = envelope.payload;
    const raw = {
-      ...(payload && typeof payload === 'object' && !Array.isArray(payload) ? payload : {}),
+      ...(payload && typeof payload === 'object' && !Array.isArray(payload)
+         ? payload
+         : {}),
       ...envelope,
    };
 
@@ -113,7 +115,8 @@ export function parseTipEvent(event: IndexerChainEvent): TipParseResult {
       return { ok: false, reason: 'missing or invalid amount' };
    }
 
-   const anonymous = raw.anonymous ?? raw.isAnonymous ?? raw.is_anonymous ?? false;
+   const anonymous =
+      raw.anonymous ?? raw.isAnonymous ?? raw.is_anonymous ?? false;
    if (typeof anonymous !== 'boolean') {
       return { ok: false, reason: 'invalid anonymous flag' };
    }
@@ -201,7 +204,10 @@ export async function processTipEvent(
       return false;
    }
 
-   const value = { ...parsed.value, keyId: await resolveTipKeyId(parsed.value.keyId) };
+   const value = {
+      ...parsed.value,
+      keyId: await resolveTipKeyId(parsed.value.keyId),
+   };
 
    // The tip row and the running total share one transaction: if the event
    // was already applied (P2002 on the unique constraint) the whole

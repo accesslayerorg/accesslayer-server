@@ -35,7 +35,10 @@ export async function loadProtocolFeeBps(): Promise<number> {
    return config.protocolFeeBps;
 }
 
-export async function getKeyFees(keyId: string, wallet?: string): Promise<KeyFees> {
+export async function getKeyFees(
+   keyId: string,
+   wallet?: string
+): Promise<KeyFees> {
    if (!wallet) {
       const redis = getRedis();
       const cacheKey = REDIS_KEYS.keyFees(keyId);
@@ -74,8 +77,12 @@ export async function getKeyFees(keyId: string, wallet?: string): Promise<KeyFee
       protocolFeeBps,
       creatorRoyaltyBuyBps: creator.creatorRoyaltyBuyBps,
       creatorRoyaltySellBps: creator.creatorRoyaltySellBps,
-      ...(discountTier !== undefined ? { discountTier, tier: discountTier } : {}),
-      ...(discountBps !== undefined ? { discountBps, volumeTierDiscountBps: discountBps } : {}),
+      ...(discountTier !== undefined
+         ? { discountTier, tier: discountTier }
+         : {}),
+      ...(discountBps !== undefined
+         ? { discountBps, volumeTierDiscountBps: discountBps }
+         : {}),
    };
 
    if (!wallet) {

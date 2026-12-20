@@ -49,12 +49,20 @@ describe('PassEventsService (#1332)', () => {
       };
       expect(computePassEventStatus(base, 50)).toBe('upcoming');
       expect(computePassEventStatus(base, 150)).toBe('open');
-      expect(computePassEventStatus({ ...base, redeemedCount: 10 }, 150)).toBe('full');
+      expect(computePassEventStatus({ ...base, redeemedCount: 10 }, 150)).toBe(
+         'full'
+      );
       expect(computePassEventStatus(base, 250)).toBe('ended');
       // Closed always reports closed regardless of window
-      expect(computePassEventStatus({ ...base, closed: true }, 50)).toBe('closed');
-      expect(computePassEventStatus({ ...base, closed: true }, 150)).toBe('closed');
-      expect(computePassEventStatus({ ...base, closed: true }, 250)).toBe('closed');
+      expect(computePassEventStatus({ ...base, closed: true }, 50)).toBe(
+         'closed'
+      );
+      expect(computePassEventStatus({ ...base, closed: true }, 150)).toBe(
+         'closed'
+      );
+      expect(computePassEventStatus({ ...base, closed: true }, 250)).toBe(
+         'closed'
+      );
    });
 
    it('reports eligibility reasons for every rule failure', async () => {

@@ -21,7 +21,9 @@ const defaultSecretsProvider: SecretsManagerProvider = {
          process.env.EMBEDDED_WALLET_ENCRYPTION_KEY ??
          envConfig.APP_SECRET;
       if (!secret) {
-         throw new Error('Embedded wallet master key is not configured in secrets manager');
+         throw new Error(
+            'Embedded wallet master key is not configured in secrets manager'
+         );
       }
       return secret;
    },
@@ -42,7 +44,9 @@ export function setSecretsManagerProvider(
 async function deriveAesKey(version = KEY_VERSION): Promise<Buffer> {
    const masterSecret = await activeSecretsProvider.getWalletMasterKey(version);
    if (!masterSecret || masterSecret.length < 16) {
-      throw new Error('Embedded wallet master key from secrets manager is invalid');
+      throw new Error(
+         'Embedded wallet master key from secrets manager is invalid'
+      );
    }
    return crypto.createHash('sha256').update(masterSecret).digest();
 }

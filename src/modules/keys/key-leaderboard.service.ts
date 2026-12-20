@@ -174,8 +174,8 @@ export async function computeKeyLeaderboard(
             sortBy === 'volume_24h'
                ? Number(volume24h)
                : sortBy === 'volume_7d'
-               ? Number(volume7d)
-               : Number(metricValue),
+                 ? Number(volume7d)
+                 : Number(metricValue),
       };
    });
 

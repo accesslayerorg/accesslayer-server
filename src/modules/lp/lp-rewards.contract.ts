@@ -132,8 +132,7 @@ export async function getLpRewardsLive(
    keyId: string,
    deps?: GetLpRewardsLiveDeps
 ): Promise<string> {
-   const contractId =
-      deps?.contractIdOverride ?? envConfig.LP_CONTRACT_ID;
+   const contractId = deps?.contractIdOverride ?? envConfig.LP_CONTRACT_ID;
    if (!contractId) {
       throw new LpContractNotConfiguredError();
    }
@@ -141,16 +140,21 @@ export async function getLpRewardsLive(
    const postJson = deps?.postJson ?? defaultSorobanTransport;
    const rpcUrl = envConfig.STELLAR_SOROBAN_RPC_URL;
    if (!rpcUrl) {
-      throw new LpRewardsFetchError('STELLAR_SOROBAN_RPC_URL is not configured');
+      throw new LpRewardsFetchError(
+         'STELLAR_SOROBAN_RPC_URL is not configured'
+      );
    }
 
    let txXdr: string;
    try {
       txXdr = buildGetLpRewardsViewXdr(contractId, wallet, keyId);
    } catch (error) {
-      throw new LpRewardsFetchError('Failed to build transaction for get_lp_rewards', {
-         cause: error,
-      });
+      throw new LpRewardsFetchError(
+         'Failed to build transaction for get_lp_rewards',
+         {
+            cause: error,
+         }
+      );
    }
 
    const body = {
@@ -166,9 +170,12 @@ export async function getLpRewardsLive(
    try {
       envelope = await postJson(rpcUrl, body);
    } catch (error) {
-      throw new LpRewardsFetchError('RPC request failed for simulateTransaction', {
-         cause: error,
-      });
+      throw new LpRewardsFetchError(
+         'RPC request failed for simulateTransaction',
+         {
+            cause: error,
+         }
+      );
    }
 
    const parsedEnvelope = (envelope ?? {}) as {
@@ -206,8 +213,11 @@ export async function getLpRewardsLive(
    try {
       return decodeLpRewardsScVal(returnedXdr);
    } catch (error) {
-      throw new LpRewardsFetchError('Failed to decode simulation return value', {
-         cause: error,
-      });
+      throw new LpRewardsFetchError(
+         'Failed to decode simulation return value',
+         {
+            cause: error,
+         }
+      );
    }
 }

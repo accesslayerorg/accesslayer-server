@@ -55,7 +55,13 @@ import {
    generateAuthenticationOptions,
    verifyAuthenticationResponse,
 } from '@simplewebauthn/server';
-import { Keypair, Networks, TransactionBuilder, Operation, Asset } from '@stellar/stellar-base';
+import {
+   Keypair,
+   Networks,
+   TransactionBuilder,
+   Operation,
+   Asset,
+} from '@stellar/stellar-base';
 import { prisma } from '../../utils/prisma.utils';
 import {
    cacheGetJson,
@@ -157,12 +163,14 @@ describe('passkey.service', () => {
          });
          mockPrisma.passkeyCredential.create.mockResolvedValue({ id: 'pk-1' });
          mockPrisma.embeddedWallet.findUnique.mockResolvedValue(null);
-         mockPrisma.embeddedWallet.create.mockImplementation(async ({ data }) => ({
-            id: 'ew-1',
-            userId: data.userId,
-            publicKey: data.publicKey,
-            createdAt: new Date(),
-         }));
+         mockPrisma.embeddedWallet.create.mockImplementation(
+            async ({ data }) => ({
+               id: 'ew-1',
+               userId: data.userId,
+               publicKey: data.publicKey,
+               createdAt: new Date(),
+            })
+         );
 
          const res = await verifyPasskeyRegistration({
             userId: 'user-1',
@@ -347,7 +355,9 @@ describe('passkey.service', () => {
          expect(SendMail).toHaveBeenCalledTimes(1);
 
          // Fresh assertion present, invalid email code -> 403
-         mockPrisma.passkeyCredential.findFirst.mockResolvedValue({ id: 'pk-1' });
+         mockPrisma.passkeyCredential.findFirst.mockResolvedValue({
+            id: 'pk-1',
+         });
          (cacheGetJson as jest.Mock).mockResolvedValue(null);
 
          await expect(

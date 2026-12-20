@@ -348,8 +348,7 @@ export async function getFlaggedSessions(
          userAgent: row.userAgent,
          endpoint: row.endpoint,
          reason: row.reason,
-         details:
-            (row.details as Record<string, unknown> | null) ?? null,
+         details: (row.details as Record<string, unknown> | null) ?? null,
          createdAt: row.createdAt.toISOString(),
       })),
       total,

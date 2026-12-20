@@ -59,7 +59,11 @@ function sendCatalogUnavailable(res: Response, message: string): void {
 errorCatalogRouter.get('/catalog', (req, res, next) => {
    const query = catalogQuerySchema.safeParse(req.query);
    if (!query.success) {
-      sendValidationError(res, 'Invalid query', zodIssuesToDetails(query.error.issues));
+      sendValidationError(
+         res,
+         'Invalid query',
+         zodIssuesToDetails(query.error.issues)
+      );
       return;
    }
 
@@ -94,7 +98,11 @@ errorCatalogRouter.get('/catalog', (req, res, next) => {
 errorCatalogRouter.post('/decode', (req, res, next) => {
    const body = decodeBodySchema.safeParse(req.body ?? {});
    if (!body.success) {
-      sendValidationError(res, 'Invalid request body', zodIssuesToDetails(body.error.issues));
+      sendValidationError(
+         res,
+         'Invalid request body',
+         zodIssuesToDetails(body.error.issues)
+      );
       return;
    }
 

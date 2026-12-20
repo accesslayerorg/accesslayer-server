@@ -28,7 +28,7 @@ export async function httpGetEmbedBadgeSvg(
          sendValidationError(
             res,
             'Invalid badge query parameters',
-            parsed.error.issues.map((issue) => ({
+            parsed.error.issues.map(issue => ({
                field: issue.path.join('.') || 'query',
                message: issue.message,
             }))
@@ -76,7 +76,7 @@ export async function httpGetEmbedWidget(
          sendValidationError(
             res,
             'Invalid widget query parameters',
-            parsed.error.issues.map((issue) => ({
+            parsed.error.issues.map(issue => ({
                field: issue.path.join('.') || 'query',
                message: issue.message,
             }))
@@ -155,7 +155,7 @@ export async function httpUpdateCreatorEmbedSettings(
          sendValidationError(
             res,
             'Invalid embed settings payload',
-            parsed.error.issues.map((issue) => ({
+            parsed.error.issues.map(issue => ({
                field: issue.path.join('.') || 'body',
                message: issue.message,
             }))
@@ -164,10 +164,7 @@ export async function httpUpdateCreatorEmbedSettings(
       }
 
       const creatorId = String(req.params.id ?? '');
-      const updated = await embedService.updateSettings(
-         creatorId,
-         parsed.data
-      );
+      const updated = await embedService.updateSettings(creatorId, parsed.data);
       sendSuccess(res, updated);
    } catch (error) {
       next(error);

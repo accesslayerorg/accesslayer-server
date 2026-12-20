@@ -1,8 +1,5 @@
 import { NextFunction, Request, Response } from 'express';
-import {
-   httpGetEmbedBadgeSvg,
-   httpGetEmbedWidget,
-} from './embed.controllers';
+import { httpGetEmbedBadgeSvg, httpGetEmbedWidget } from './embed.controllers';
 import { embedService } from './embed.service';
 
 jest.mock('./embed.service', () => {
@@ -28,7 +25,13 @@ function createMockRes() {
       delete headers[k];
    });
    return {
-      res: { status, setHeader, removeHeader, send, json } as unknown as Response,
+      res: {
+         status,
+         setHeader,
+         removeHeader,
+         send,
+         json,
+      } as unknown as Response,
       headers,
       status,
       send,

@@ -48,9 +48,9 @@ export function startStatusProbeJob(): void {
    }
 
    const intervalSeconds =
-      (envConfig as Record<string, unknown>).STATUS_PROBE_INTERVAL_SECONDS as
+      ((envConfig as Record<string, unknown>).STATUS_PROBE_INTERVAL_SECONDS as
          | number
-         | undefined ?? DEFAULT_PROBE_INTERVAL_SECONDS;
+         | undefined) ?? DEFAULT_PROBE_INTERVAL_SECONDS;
    const intervalMs = Math.max(1, intervalSeconds) * 1000;
 
    // Run immediately on boot

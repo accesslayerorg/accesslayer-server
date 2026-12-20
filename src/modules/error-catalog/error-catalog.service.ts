@@ -89,8 +89,11 @@ const CODE_PATTERNS: readonly RegExp[] = [
    /\bcode\D{0,4}(\d+)/i,
 ];
 
-let cached: { filePath: string; mtimeMs: number; file: ErrorCatalogFile } | null =
-   null;
+let cached: {
+   filePath: string;
+   mtimeMs: number;
+   file: ErrorCatalogFile;
+} | null = null;
 
 /** Drops the in-memory catalog so the next read reloads the file. */
 export function invalidateErrorCatalogCache(): void {
@@ -105,7 +108,9 @@ export function loadErrorCatalog(
    filePath: string = ERROR_CATALOG_PATH
 ): ErrorCatalogFile {
    if (!existsSync(filePath)) {
-      throw new ErrorCatalogUnavailableError('Contract error catalog is not available');
+      throw new ErrorCatalogUnavailableError(
+         'Contract error catalog is not available'
+      );
    }
    const { mtimeMs } = statSync(filePath);
    if (cached && cached.filePath === filePath && cached.mtimeMs === mtimeMs) {
@@ -144,7 +149,9 @@ export function findCatalogVersion(
    }
    const versions = file.contracts[contract].versions;
    const match = version
-      ? versions.find(entry => entry.version === version || entry.wasmHash === version)
+      ? versions.find(
+           entry => entry.version === version || entry.wasmHash === version
+        )
       : versions[versions.length - 1];
    if (!match) {
       throw new ErrorCatalogNotFoundError(
@@ -174,7 +181,9 @@ export function getErrorCatalogView(
          suggestedAction: error.suggestedAction,
       })),
    };
-   const digest = createHash('sha256').update(JSON.stringify(body)).digest('hex');
+   const digest = createHash('sha256')
+      .update(JSON.stringify(body))
+      .digest('hex');
    return { body, etag: `"${digest.slice(0, 32)}"` };
 }
 
@@ -197,7 +206,8 @@ export function decodeContractError(
    input: DecodeErrorInput
 ): DecodedContractError {
    const code =
-      input.code ?? (input.raw !== undefined ? parseContractErrorCode(input.raw) : null);
+      input.code ??
+      (input.raw !== undefined ? parseContractErrorCode(input.raw) : null);
    const unmatched: DecodedContractError = {
       matched: false,
       contract: input.contract ?? null,

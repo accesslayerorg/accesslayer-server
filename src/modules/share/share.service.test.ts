@@ -32,7 +32,9 @@ describe('share page URLs', () => {
       const html = generateOgHtml(data());
       expect(html).toContain('https://app.example.test/creators/alice');
       expect(html).not.toContain('accesslayer.com');
-      expect(html).toContain('content="0; url=https://app.example.test/creators/alice"');
+      expect(html).toContain(
+         'content="0; url=https://app.example.test/creators/alice"'
+      );
    });
 
    it('sets a canonical link and the matching og:url', () => {
@@ -63,8 +65,12 @@ describe('share image URLs', () => {
          expect(resolveShareImageUrl(avatar)).toBe(expected);
       }
       const html = generateOgHtml(data({ avatarUrl: null }));
-      expect(html).toContain(`<meta property="og:image" content="${expected}">`);
-      expect(html).toContain(`<meta name="twitter:image" content="${expected}">`);
+      expect(html).toContain(
+         `<meta property="og:image" content="${expected}">`
+      );
+      expect(html).toContain(
+         `<meta name="twitter:image" content="${expected}">`
+      );
    });
 
    it('keeps absolute avatars and resolves relative ones to absolute URLs', () => {
@@ -86,7 +92,8 @@ describe('share image URLs', () => {
    });
 
    it('never emits the old placeholder path', () => {
-      const html = generateOgHtml(data({ avatarUrl: null })) + generateNotFoundHtml('x');
+      const html =
+         generateOgHtml(data({ avatarUrl: null })) + generateNotFoundHtml('x');
       expect(html).not.toContain('/placeholder-image.png');
    });
 });
@@ -96,7 +103,9 @@ describe('not found share page', () => {
       const html = generateNotFoundHtml('nobody');
       expect(html).toContain('href="https://app.example.test/creators/nobody"');
       expect(html).toContain('content="0; url=https://app.example.test"');
-      expect(html).toContain('content="https://api.example.test/share/default-image.svg"');
+      expect(html).toContain(
+         'content="https://api.example.test/share/default-image.svg"'
+      );
    });
 });
 

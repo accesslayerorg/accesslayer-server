@@ -3,7 +3,10 @@ import { MerkleService } from './merkle.service';
 import type { CreateAirdropInput } from './airdrop.schemas';
 
 export class AirdropRequestError extends Error {
-   constructor(message: string, readonly statusCode: 403 | 404) {
+   constructor(
+      message: string,
+      readonly statusCode: 403 | 404
+   ) {
       super(message);
       this.name = 'AirdropRequestError';
    }
@@ -23,7 +26,10 @@ export async function createAirdrop(input: CreateAirdropInput, wallet: string) {
    ]);
    if (!creator) throw new AirdropRequestError('Key not found', 404);
    if (!owner || owner.userId !== creator.userId) {
-      throw new AirdropRequestError('Only the key creator may create an airdrop', 403);
+      throw new AirdropRequestError(
+         'Only the key creator may create an airdrop',
+         403
+      );
    }
 
    const tree = MerkleService.build(input.allocations);
@@ -61,12 +67,24 @@ export async function getAirdropProof(id: string, address: string) {
    };
 }
 
-export async function listAirdropClaims(id: string, limit = 25, cursor?: number) {
-   if (!await prisma.airdrop.findUnique({ where: { id }, select: { id: true } })) {
+export async function listAirdropClaims(
+   id: string,
+   limit = 25,
+   cursor?: number
+) {
+   if (
+      !(await prisma.airdrop.findUnique({
+         where: { id },
+         select: { id: true },
+      }))
+   ) {
       return null;
    }
    const leaves = await prisma.airdropLeaf.findMany({
-      where: { airdropId: id, ...(cursor === undefined ? {} : { index: { gt: cursor } }) },
+      where: {
+         airdropId: id,
+         ...(cursor === undefined ? {} : { index: { gt: cursor } }),
+      },
       orderBy: { index: 'asc' },
       take: limit + 1,
    });
@@ -80,6 +98,7 @@ export async function listAirdropClaims(id: string, limit = 25, cursor?: number)
    }));
    return {
       items,
-      nextCursor: leaves.length > limit ? String(items[items.length - 1].index) : null,
+      nextCursor:
+         leaves.length > limit ? String(items[items.length - 1].index) : null,
    };
 }

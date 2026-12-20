@@ -10,7 +10,10 @@ export const VERIFICATION_STATUSES = [
 export type VerificationStatus = (typeof VERIFICATION_STATUSES)[number];
 
 /** Workflow: a claim moves `submitted` to `in_review`; a decision closes it. */
-export const VERIFICATION_TRANSITIONS: Record<VerificationStatus, readonly VerificationStatus[]> = {
+export const VERIFICATION_TRANSITIONS: Record<
+   VerificationStatus,
+   readonly VerificationStatus[]
+> = {
    submitted: ['in_review'],
    in_review: ['approved', 'rejected'],
    approved: [],
@@ -24,7 +27,9 @@ export type ProofProvider = (typeof PROOF_PROVIDERS)[number];
  * Hosts accepted for each provider. `website` accepts any public HTTPS host,
  * since the creator controls it.
  */
-export const PROOF_PROVIDER_HOSTS: Readonly<Record<Exclude<ProofProvider, 'website'>, readonly string[]>> = {
+export const PROOF_PROVIDER_HOSTS: Readonly<
+   Record<Exclude<ProofProvider, 'website'>, readonly string[]>
+> = {
    twitter: ['x.com', 'twitter.com'],
    github: ['github.com'],
 };

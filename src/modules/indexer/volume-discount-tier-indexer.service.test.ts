@@ -11,7 +11,9 @@ jest.mock('../traders/trader-discount.service', () => {
    const actual = jest.requireActual('../traders/trader-discount.service');
    return {
       ...actual,
-      invalidateVolumeDiscountTiersCache: jest.fn().mockResolvedValue(undefined),
+      invalidateVolumeDiscountTiersCache: jest
+         .fn()
+         .mockResolvedValue(undefined),
    };
 });
 

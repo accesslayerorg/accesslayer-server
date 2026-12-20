@@ -41,7 +41,9 @@ export const ReferralEarningsQuerySchema = z
    .strict()
    .refine(
       query =>
-         !query.from || !query.to || Date.parse(query.from) <= Date.parse(query.to),
+         !query.from ||
+         !query.to ||
+         Date.parse(query.from) <= Date.parse(query.to),
       {
          message: 'from must be earlier than or equal to to',
          path: ['from'],

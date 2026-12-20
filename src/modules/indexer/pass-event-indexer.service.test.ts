@@ -65,13 +65,23 @@ const prismaMock: any = {
 
 jest.mock('../../utils/prisma.utils', () => ({ prisma: prismaMock }));
 jest.mock('../../utils/logger.utils', () => ({
-   logger: { info: jest.fn(), warn: jest.fn(), error: jest.fn(), debug: jest.fn() },
+   logger: {
+      info: jest.fn(),
+      warn: jest.fn(),
+      error: jest.fn(),
+      debug: jest.fn(),
+   },
 }));
 
-import { PASS_EVENT_TYPES, processPassEvents } from './pass-event-indexer.service';
+import {
+   PASS_EVENT_TYPES,
+   processPassEvents,
+} from './pass-event-indexer.service';
 import { IndexerChainEvent } from '../../utils/indexer-event-processor.utils';
 
-const created = (overrides: Partial<IndexerChainEvent> = {}): IndexerChainEvent => ({
+const created = (
+   overrides: Partial<IndexerChainEvent> = {}
+): IndexerChainEvent => ({
    eventType: 'event_created',
    txHash: 'tx-create-1',
    eventIndex: 0,
@@ -87,7 +97,9 @@ const created = (overrides: Partial<IndexerChainEvent> = {}): IndexerChainEvent 
    ...overrides,
 });
 
-const redeemed = (overrides: Partial<IndexerChainEvent> = {}): IndexerChainEvent => ({
+const redeemed = (
+   overrides: Partial<IndexerChainEvent> = {}
+): IndexerChainEvent => ({
    eventType: 'redeemed',
    txHash: 'tx-redeem-1',
    eventIndex: 0,
@@ -97,7 +109,9 @@ const redeemed = (overrides: Partial<IndexerChainEvent> = {}): IndexerChainEvent
    ...overrides,
 });
 
-const closed = (overrides: Partial<IndexerChainEvent> = {}): IndexerChainEvent => ({
+const closed = (
+   overrides: Partial<IndexerChainEvent> = {}
+): IndexerChainEvent => ({
    eventType: 'event_closed',
    txHash: 'tx-close-1',
    eventIndex: 0,

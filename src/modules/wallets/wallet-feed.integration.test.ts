@@ -84,15 +84,19 @@ describe('GET /api/v1/wallets/:address/feed', () => {
    });
 
    it('returns posts only from creators the wallet follows', async () => {
-      const token = signWalletAccessToken(walletA.publicKey(), `${prefix}-user-a`);
+      const token = signWalletAccessToken(
+         walletA.publicKey(),
+         `${prefix}-user-a`
+      );
       const res = await supertest(app)
          .get(`/api/v1/wallets/${walletA.publicKey()}/feed`)
          .set('Authorization', `Bearer ${token}`);
 
       expect(res.status).toBe(200);
       expect(res.body.success).toBe(true);
-      expect(res.body.data.map((post: { content: string }) => post.content))
-         .toEqual([postXContent]);
+      expect(
+         res.body.data.map((post: { content: string }) => post.content)
+      ).toEqual([postXContent]);
       expect(prisma.creatorPost.findMany).toHaveBeenCalledWith(
          expect.objectContaining({
             where: {
@@ -114,7 +118,10 @@ describe('GET /api/v1/wallets/:address/feed', () => {
          },
       });
 
-      const token = signWalletAccessToken(walletA.publicKey(), `${prefix}-user-a`);
+      const token = signWalletAccessToken(
+         walletA.publicKey(),
+         `${prefix}-user-a`
+      );
       const res = await supertest(app)
          .get(`/api/v1/wallets/${walletA.publicKey()}/feed`)
          .set('Authorization', `Bearer ${token}`);

@@ -98,9 +98,7 @@ function toHealthValue(value: unknown): number | null {
    }
    if (value && typeof value === 'object') {
       const row = value as Record<string, unknown>;
-      return toHealthValue(
-         row.health ?? row.health_factor ?? row.healthFactor
-      );
+      return toHealthValue(row.health ?? row.health_factor ?? row.healthFactor);
    }
    return null;
 }

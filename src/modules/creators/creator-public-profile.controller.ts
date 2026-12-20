@@ -33,7 +33,10 @@ export const httpGetCreatorPublicProfile: AsyncController = async (
 
       if (!wallet || !StellarWalletAddressRegex.test(wallet)) {
          return sendValidationError(res, 'Invalid wallet address', [
-            { field: 'wallet', message: 'A valid Stellar wallet address is required' },
+            {
+               field: 'wallet',
+               message: 'A valid Stellar wallet address is required',
+            },
          ]);
       }
 
@@ -43,7 +46,12 @@ export const httpGetCreatorPublicProfile: AsyncController = async (
       }
 
       attachTimestampHeader(res);
-      return sendSuccess(res, profile, 200, 'Creator profile retrieved successfully');
+      return sendSuccess(
+         res,
+         profile,
+         200,
+         'Creator profile retrieved successfully'
+      );
    } catch (error) {
       next(error);
    }
@@ -66,7 +74,10 @@ export const httpGetCreatorIssuedKeys: AsyncController = async (
 
       if (!wallet || !StellarWalletAddressRegex.test(wallet)) {
          return sendValidationError(res, 'Invalid wallet address', [
-            { field: 'wallet', message: 'A valid Stellar wallet address is required' },
+            {
+               field: 'wallet',
+               message: 'A valid Stellar wallet address is required',
+            },
          ]);
       }
 
@@ -77,23 +88,15 @@ export const httpGetCreatorIssuedKeys: AsyncController = async (
          (rawLimit !== undefined && typeof rawLimit !== 'string') ||
          (rawCursor !== undefined && typeof rawCursor !== 'string')
       ) {
-         return sendValidationError(
-            res,
-            'Invalid keys pagination parameters',
-            [
-               {
-                  field: 'pagination',
-                  message: 'limit and cursor must each be provided once',
-               },
-            ]
-         );
+         return sendValidationError(res, 'Invalid keys pagination parameters', [
+            {
+               field: 'pagination',
+               message: 'limit and cursor must each be provided once',
+            },
+         ]);
       }
 
-      const page = await getCreatorDeployedKeys(
-         wallet,
-         rawLimit,
-         rawCursor
-      );
+      const page = await getCreatorDeployedKeys(wallet, rawLimit, rawCursor);
 
       if (page === null) {
          return sendNotFound(res, 'Creator');
@@ -106,11 +109,9 @@ export const httpGetCreatorIssuedKeys: AsyncController = async (
          error instanceof Error &&
          error.message.startsWith('Invalid keys pagination')
       ) {
-         return sendValidationError(
-            res,
-            'Invalid keys pagination parameters',
-            [{ field: 'pagination', message: error.message }]
-         );
+         return sendValidationError(res, 'Invalid keys pagination parameters', [
+            { field: 'pagination', message: error.message },
+         ]);
       }
       next(error);
    }

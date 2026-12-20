@@ -126,7 +126,9 @@ describe('GET /api/v1/keys/leaderboard', () => {
    });
 
    it('sorts correctly by volume_24h', async () => {
-      const res = await supertest(app).get('/api/v1/keys/leaderboard?sort_by=volume_24h');
+      const res = await supertest(app).get(
+         '/api/v1/keys/leaderboard?sort_by=volume_24h'
+      );
 
       expect(res.status).toBe(200);
       const items = res.body.data.items;
@@ -138,7 +140,9 @@ describe('GET /api/v1/keys/leaderboard', () => {
    });
 
    it('sorts correctly by price_change', async () => {
-      const res = await supertest(app).get('/api/v1/keys/leaderboard?sort_by=price_change');
+      const res = await supertest(app).get(
+         '/api/v1/keys/leaderboard?sort_by=price_change'
+      );
 
       expect(res.status).toBe(200);
       const items = res.body.data.items;
@@ -150,11 +154,15 @@ describe('GET /api/v1/keys/leaderboard', () => {
    });
 
    it('respects limit parameter and rejects invalid limit with 400', async () => {
-      const resValid = await supertest(app).get('/api/v1/keys/leaderboard?limit=2');
+      const resValid = await supertest(app).get(
+         '/api/v1/keys/leaderboard?limit=2'
+      );
       expect(resValid.status).toBe(200);
       expect(resValid.body.data.items).toHaveLength(2);
 
-      const resInvalid = await supertest(app).get('/api/v1/keys/leaderboard?limit=101');
+      const resInvalid = await supertest(app).get(
+         '/api/v1/keys/leaderboard?limit=101'
+      );
       expect(resInvalid.status).toBe(400);
    });
 

@@ -51,7 +51,10 @@ export function isSensitiveImpersonationPath(path: string): boolean {
 }
 
 /** Reason an impersonation request is denied, or null when it may proceed. */
-export function impersonationDenyReason(method: string, path: string): string | null {
+export function impersonationDenyReason(
+   method: string,
+   path: string
+): string | null {
    if (!READ_ONLY_METHODS.has(method.toUpperCase())) {
       return 'Impersonation sessions are read-only';
    }
@@ -93,7 +96,8 @@ export async function impersonationGuard(
    }
 
    try {
-      const isExpired = typeof claims.exp === 'number' && claims.exp * 1000 <= Date.now();
+      const isExpired =
+         typeof claims.exp === 'number' && claims.exp * 1000 <= Date.now();
       if (isExpired) {
          await closeExpiredImpersonation(claim.sessionId);
          next();
@@ -154,6 +158,11 @@ export async function impersonationGuard(
          { error, sessionId: claim.sessionId },
          'Impersonation guard failed to verify session'
       );
-      sendError(res, 503, ErrorCode.INTERNAL_ERROR, 'Impersonation session could not be verified');
+      sendError(
+         res,
+         503,
+         ErrorCode.INTERNAL_ERROR,
+         'Impersonation session could not be verified'
+      );
    }
 }

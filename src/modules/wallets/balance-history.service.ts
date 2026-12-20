@@ -26,9 +26,9 @@ interface BalanceCheckpointDb {
       } | null>;
    };
    creatorProfile: {
-      findMany: (args: any) => Promise<
-         Array<{ id: string; handle: string; displayName: string }>
-      >;
+      findMany: (
+         args: any
+      ) => Promise<Array<{ id: string; handle: string; displayName: string }>>;
    };
 }
 
@@ -131,7 +131,7 @@ export class BalanceHistoryService {
          orderBy: { ledger: 'asc' },
       });
 
-      const points: BalanceHistoryPoint[] = rows.map((row) => ({
+      const points: BalanceHistoryPoint[] = rows.map(row => ({
          ledger: row.ledger,
          balance: Number(row.balance),
          timestamp: row.timestamp.toISOString(),
@@ -207,8 +207,7 @@ export class BalanceHistoryService {
          const diffMs = targetMs - priorCheckpoint.timestamp.getTime();
          return {
             ledger:
-               priorCheckpoint.ledger +
-               Math.floor(diffMs / STELLAR_LEDGER_MS),
+               priorCheckpoint.ledger + Math.floor(diffMs / STELLAR_LEDGER_MS),
             timestamp: priorCheckpoint.timestamp,
             approximated: diffMs > STELLAR_LEDGER_MS,
          };
@@ -240,8 +239,8 @@ export class BalanceHistoryService {
          distinct: ['keyId'],
       });
 
-      const nonZero = checkpoints.filter((c) => Number(c.balance) > 0);
-      const keyIds = nonZero.map((c) => c.keyId);
+      const nonZero = checkpoints.filter(c => Number(c.balance) > 0);
+      const keyIds = nonZero.map(c => c.keyId);
 
       const profiles =
          keyIds.length > 0
@@ -250,9 +249,9 @@ export class BalanceHistoryService {
                  select: { id: true, handle: true, displayName: true },
               })
             : [];
-      const profileMap = new Map(profiles.map((p) => [p.id, p]));
+      const profileMap = new Map(profiles.map(p => [p.id, p]));
 
-      const holdings: AsOfHolding[] = nonZero.map((c) => {
+      const holdings: AsOfHolding[] = nonZero.map(c => {
          const profile = profileMap.get(c.keyId);
          return {
             keyId: c.keyId,

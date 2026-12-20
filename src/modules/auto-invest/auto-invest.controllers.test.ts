@@ -61,7 +61,12 @@ describe('auto-invest controllers', () => {
    describe('httpCreateAutoInvestRule', () => {
       it('creates a rule and returns 201', async () => {
          const req = makeReq(WALLET, {
-            body: { category: 'music', minRating: null, maxPrice: '5', maxPerKey: 1 },
+            body: {
+               category: 'music',
+               minRating: null,
+               maxPrice: '5',
+               maxPerKey: 1,
+            },
          });
          const res = makeRes();
          const next = jest.fn();
@@ -88,7 +93,9 @@ describe('auto-invest controllers', () => {
       });
 
       it('returns 400 on invalid fields', async () => {
-         const req = makeReq(WALLET, { body: { category: '', maxPrice: 'abc' } });
+         const req = makeReq(WALLET, {
+            body: { category: '', maxPrice: 'abc' },
+         });
          const res = makeRes();
          const next = jest.fn();
 
@@ -106,7 +113,11 @@ describe('auto-invest controllers', () => {
          const res = makeRes();
          const next = jest.fn();
          (listActiveAutoInvestRules as jest.Mock).mockResolvedValue([
-            { id: 'caaaaaaaaaaaaaaaaaaaaaaaa', walletAddress: WALLET, isActive: true },
+            {
+               id: 'caaaaaaaaaaaaaaaaaaaaaaaa',
+               walletAddress: WALLET,
+               isActive: true,
+            },
          ]);
 
          await httpListAutoInvestRules(req, res, next);
@@ -168,13 +179,17 @@ describe('auto-invest controllers', () => {
 
          await httpUpdateAutoInvestRule(req, res, next);
 
-         expect(updateAutoInvestRule).toHaveBeenCalledWith('caaaaaaaaaaaaaaaaaaaaaaaa', WALLET, {
-            category: undefined,
-            minRating: null,
-            maxPrice: undefined,
-            maxPerKey: undefined,
-            isActive: false,
-         });
+         expect(updateAutoInvestRule).toHaveBeenCalledWith(
+            'caaaaaaaaaaaaaaaaaaaaaaaa',
+            WALLET,
+            {
+               category: undefined,
+               minRating: null,
+               maxPrice: undefined,
+               maxPerKey: undefined,
+               isActive: false,
+            }
+         );
          expect(res.statusCode).toBe(200);
       });
 
@@ -210,18 +225,25 @@ describe('auto-invest controllers', () => {
 
    describe('httpDeleteAutoInvestRule', () => {
       it('deletes a rule owned by the wallet', async () => {
-         const req = makeReq(WALLET, { params: { id: 'caaaaaaaaaaaaaaaaaaaaaaaa' } });
+         const req = makeReq(WALLET, {
+            params: { id: 'caaaaaaaaaaaaaaaaaaaaaaaa' },
+         });
          const res = makeRes();
          (deleteAutoInvestRule as jest.Mock).mockResolvedValue(true);
 
          await httpDeleteAutoInvestRule(req, res);
 
-         expect(deleteAutoInvestRule).toHaveBeenCalledWith('caaaaaaaaaaaaaaaaaaaaaaaa', WALLET);
+         expect(deleteAutoInvestRule).toHaveBeenCalledWith(
+            'caaaaaaaaaaaaaaaaaaaaaaaa',
+            WALLET
+         );
          expect(res.statusCode).toBe(200);
       });
 
       it('returns 404 for a rule not owned by the wallet', async () => {
-         const req = makeReq(WALLET, { params: { id: 'caaaaaaaaaaaaaaaaaaaaaaaa' } });
+         const req = makeReq(WALLET, {
+            params: { id: 'caaaaaaaaaaaaaaaaaaaaaaaa' },
+         });
          const res = makeRes();
          (deleteAutoInvestRule as jest.Mock).mockResolvedValue(false);
 

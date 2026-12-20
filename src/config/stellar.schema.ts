@@ -29,18 +29,34 @@ export const stellarSchema = z.object({
    // Comma-separated Soroban RPC endpoints for health-based failover (#1336).
    // Falls back to STELLAR_SOROBAN_RPC_URL when unset.
    SOROBAN_RPC_URLS: optionalNonEmptyString,
-   RPC_POOL_PROBE_INTERVAL_MS: z.coerce.number().int().positive().default(15000),
+   RPC_POOL_PROBE_INTERVAL_MS: z.coerce
+      .number()
+      .int()
+      .positive()
+      .default(15000),
    RPC_POOL_COOLDOWN_MS: z.coerce.number().int().positive().default(60000),
    RPC_POOL_MAX_LEDGER_LAG: z.coerce.number().int().nonnegative().default(5),
    RPC_POOL_ERROR_RATE_THRESHOLD: z.coerce.number().min(0).max(1).default(0.5),
-   RPC_POOL_MIN_SAMPLES_FOR_ERROR_RATE: z.coerce.number().int().positive().default(5),
+   RPC_POOL_MIN_SAMPLES_FOR_ERROR_RATE: z.coerce
+      .number()
+      .int()
+      .positive()
+      .default(5),
    RPC_POOL_HEDGE_DELAY_MS: z.coerce.number().int().positive().default(750),
 
    // Soroban contract interaction service (#899): submission retries with
    // exponential backoff, confirmation polling, and resolution events.
    SOROBAN_SUBMIT_MAX_ATTEMPTS: z.coerce.number().int().positive().default(3),
-   SOROBAN_SUBMIT_BASE_DELAY_MS: z.coerce.number().int().positive().default(1000),
-   SOROBAN_SUBMIT_MAX_DELAY_MS: z.coerce.number().int().positive().default(15000),
+   SOROBAN_SUBMIT_BASE_DELAY_MS: z.coerce
+      .number()
+      .int()
+      .positive()
+      .default(1000),
+   SOROBAN_SUBMIT_MAX_DELAY_MS: z.coerce
+      .number()
+      .int()
+      .positive()
+      .default(15000),
    SOROBAN_POLL_INTERVAL_MS: z.coerce.number().int().positive().default(5000),
    SOROBAN_POLL_TIMEOUT_MS: z.coerce.number().int().positive().default(120000),
 
@@ -97,32 +113,112 @@ export const stellarSchema = z.object({
    LIQUIDATION_KEEPER_SECRET: optionalNonEmptyString,
 
    // Multi-tier circuit breaker global defaults (#726)
-   CIRCUIT_BREAKER_FAILURE_THRESHOLD: z.coerce.number().int().positive().default(5),
-   CIRCUIT_BREAKER_RATE_THRESHOLD: z.coerce.number().min(1).max(100).default(50),
-   CIRCUIT_BREAKER_COOLDOWN_SECONDS: z.coerce.number().int().positive().default(30),
-   CIRCUIT_BREAKER_WINDOW_SECONDS: z.coerce.number().int().positive().default(60),
+   CIRCUIT_BREAKER_FAILURE_THRESHOLD: z.coerce
+      .number()
+      .int()
+      .positive()
+      .default(5),
+   CIRCUIT_BREAKER_RATE_THRESHOLD: z.coerce
+      .number()
+      .min(1)
+      .max(100)
+      .default(50),
+   CIRCUIT_BREAKER_COOLDOWN_SECONDS: z.coerce
+      .number()
+      .int()
+      .positive()
+      .default(30),
+   CIRCUIT_BREAKER_WINDOW_SECONDS: z.coerce
+      .number()
+      .int()
+      .positive()
+      .default(60),
 
    // Per-dependency overrides for Soroban RPC
-   CIRCUIT_BREAKER_SOROBAN_RPC_FAILURE_THRESHOLD: z.coerce.number().int().positive().optional(),
-   CIRCUIT_BREAKER_SOROBAN_RPC_RATE_THRESHOLD: z.coerce.number().min(1).max(100).optional(),
-   CIRCUIT_BREAKER_SOROBAN_RPC_COOLDOWN_SECONDS: z.coerce.number().int().positive().optional(),
-   CIRCUIT_BREAKER_SOROBAN_RPC_WINDOW_SECONDS: z.coerce.number().int().positive().optional(),
+   CIRCUIT_BREAKER_SOROBAN_RPC_FAILURE_THRESHOLD: z.coerce
+      .number()
+      .int()
+      .positive()
+      .optional(),
+   CIRCUIT_BREAKER_SOROBAN_RPC_RATE_THRESHOLD: z.coerce
+      .number()
+      .min(1)
+      .max(100)
+      .optional(),
+   CIRCUIT_BREAKER_SOROBAN_RPC_COOLDOWN_SECONDS: z.coerce
+      .number()
+      .int()
+      .positive()
+      .optional(),
+   CIRCUIT_BREAKER_SOROBAN_RPC_WINDOW_SECONDS: z.coerce
+      .number()
+      .int()
+      .positive()
+      .optional(),
 
    // Per-dependency overrides for Horizon
-   CIRCUIT_BREAKER_HORIZON_FAILURE_THRESHOLD: z.coerce.number().int().positive().optional(),
-   CIRCUIT_BREAKER_HORIZON_RATE_THRESHOLD: z.coerce.number().min(1).max(100).optional(),
-   CIRCUIT_BREAKER_HORIZON_COOLDOWN_SECONDS: z.coerce.number().int().positive().optional(),
-   CIRCUIT_BREAKER_HORIZON_WINDOW_SECONDS: z.coerce.number().int().positive().optional(),
+   CIRCUIT_BREAKER_HORIZON_FAILURE_THRESHOLD: z.coerce
+      .number()
+      .int()
+      .positive()
+      .optional(),
+   CIRCUIT_BREAKER_HORIZON_RATE_THRESHOLD: z.coerce
+      .number()
+      .min(1)
+      .max(100)
+      .optional(),
+   CIRCUIT_BREAKER_HORIZON_COOLDOWN_SECONDS: z.coerce
+      .number()
+      .int()
+      .positive()
+      .optional(),
+   CIRCUIT_BREAKER_HORIZON_WINDOW_SECONDS: z.coerce
+      .number()
+      .int()
+      .positive()
+      .optional(),
 
    // Per-dependency overrides for Redis
-   CIRCUIT_BREAKER_REDIS_FAILURE_THRESHOLD: z.coerce.number().int().positive().optional(),
-   CIRCUIT_BREAKER_REDIS_RATE_THRESHOLD: z.coerce.number().min(1).max(100).optional(),
-   CIRCUIT_BREAKER_REDIS_COOLDOWN_SECONDS: z.coerce.number().int().positive().optional(),
-   CIRCUIT_BREAKER_REDIS_WINDOW_SECONDS: z.coerce.number().int().positive().optional(),
+   CIRCUIT_BREAKER_REDIS_FAILURE_THRESHOLD: z.coerce
+      .number()
+      .int()
+      .positive()
+      .optional(),
+   CIRCUIT_BREAKER_REDIS_RATE_THRESHOLD: z.coerce
+      .number()
+      .min(1)
+      .max(100)
+      .optional(),
+   CIRCUIT_BREAKER_REDIS_COOLDOWN_SECONDS: z.coerce
+      .number()
+      .int()
+      .positive()
+      .optional(),
+   CIRCUIT_BREAKER_REDIS_WINDOW_SECONDS: z.coerce
+      .number()
+      .int()
+      .positive()
+      .optional(),
 
    // Per-dependency overrides for Database
-   CIRCUIT_BREAKER_DATABASE_FAILURE_THRESHOLD: z.coerce.number().int().positive().optional(),
-   CIRCUIT_BREAKER_DATABASE_RATE_THRESHOLD: z.coerce.number().min(1).max(100).optional(),
-   CIRCUIT_BREAKER_DATABASE_COOLDOWN_SECONDS: z.coerce.number().int().positive().optional(),
-   CIRCUIT_BREAKER_DATABASE_WINDOW_SECONDS: z.coerce.number().int().positive().optional(),
+   CIRCUIT_BREAKER_DATABASE_FAILURE_THRESHOLD: z.coerce
+      .number()
+      .int()
+      .positive()
+      .optional(),
+   CIRCUIT_BREAKER_DATABASE_RATE_THRESHOLD: z.coerce
+      .number()
+      .min(1)
+      .max(100)
+      .optional(),
+   CIRCUIT_BREAKER_DATABASE_COOLDOWN_SECONDS: z.coerce
+      .number()
+      .int()
+      .positive()
+      .optional(),
+   CIRCUIT_BREAKER_DATABASE_WINDOW_SECONDS: z.coerce
+      .number()
+      .int()
+      .positive()
+      .optional(),
 });

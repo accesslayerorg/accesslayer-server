@@ -135,7 +135,7 @@ describe('lp.service', () => {
                   maxConcurrentCalls,
                   currentConcurrentCalls
                );
-               await new Promise((resolve) => setTimeout(resolve, 20));
+               await new Promise(resolve => setTimeout(resolve, 20));
                currentConcurrentCalls--;
                return '10.0';
             });
@@ -195,7 +195,9 @@ describe('lp.service', () => {
       });
 
       it('detail of non-existent position throws LpPositionNotFoundError', async () => {
-         jest.spyOn(prisma.lpPosition, 'findUnique').mockResolvedValueOnce(null);
+         jest
+            .spyOn(prisma.lpPosition, 'findUnique')
+            .mockResolvedValueOnce(null);
 
          await expect(
             getLpPositionDetailWithLiveRewards('lp-none', wallet)

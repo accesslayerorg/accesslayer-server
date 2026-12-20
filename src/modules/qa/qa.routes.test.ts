@@ -60,14 +60,12 @@ describe('qa.routes', () => {
          title: 'AMA',
       });
 
-      const res = await request(app)
-         .post('/v1/keys/key-1/qa')
-         .send({
-            title: 'AMA',
-            startsAt: '2026-12-01T18:00:00Z',
-            durationMinutes: 45,
-            minBalance: 1,
-         });
+      const res = await request(app).post('/v1/keys/key-1/qa').send({
+         title: 'AMA',
+         startsAt: '2026-12-01T18:00:00Z',
+         durationMinutes: 45,
+         minBalance: 1,
+      });
 
       expect(res.status).toBe(201);
       expect(res.body.data.session.id).toBe('qa-1');

@@ -13,7 +13,10 @@ export class ScheduledTransferCursorError extends Error {
    }
 }
 
-function cursorFilter(address: string, query: ScheduledTransferQuery): Prisma.ScheduledTransferWhereInput | null {
+function cursorFilter(
+   address: string,
+   query: ScheduledTransferQuery
+): Prisma.ScheduledTransferWhereInput | null {
    if (!query.cursor) return null;
    try {
       const cursor = scheduledTransferCursorSchema.parse(
@@ -33,14 +36,20 @@ function cursorFilter(address: string, query: ScheduledTransferQuery): Prisma.Sc
    }
 }
 
-function walletFilter(address: string, direction: ScheduledTransferQuery['direction']): Prisma.ScheduledTransferWhereInput {
+function walletFilter(
+   address: string,
+   direction: ScheduledTransferQuery['direction']
+): Prisma.ScheduledTransferWhereInput {
    if (direction === 'incoming') return { recipient: address };
    if (direction === 'outgoing') return { sender: address };
    return { OR: [{ sender: address }, { recipient: address }] };
 }
 
 /** Exact amounts remain strings; claimability depends on the network ledger, not wall time. */
-export async function listScheduledTransfers(address: string, query: ScheduledTransferQuery) {
+export async function listScheduledTransfers(
+   address: string,
+   query: ScheduledTransferQuery
+) {
    const wallet = walletFilter(address, query.direction);
    const after = cursorFilter(address, query);
    const rows = await prisma.scheduledTransfer.findMany({
@@ -51,25 +60,47 @@ export async function listScheduledTransfers(address: string, query: ScheduledTr
    const ledger = await readScheduledTransferLedger();
    const page = rows.slice(0, query.limit);
    const items = page.map(row => {
-      const estimatedMs = ledger.closeIntervalMs === null ? null :
-         ledger.closedAt.getTime() + (row.releaseLedger - ledger.ledger) * ledger.closeIntervalMs;
+      const estimatedMs =
+         ledger.closeIntervalMs === null
+            ? null
+            : ledger.closedAt.getTime() +
+              (row.releaseLedger - ledger.ledger) * ledger.closeIntervalMs;
       const estimate = estimatedMs === null ? null : new Date(estimatedMs);
       return {
-         id: row.id, sender: row.sender, recipient: row.recipient,
-         keyId: row.keyId, amount: row.amount, releaseLedger: row.releaseLedger,
+         id: row.id,
+         sender: row.sender,
+         recipient: row.recipient,
+         keyId: row.keyId,
+         amount: row.amount,
+         releaseLedger: row.releaseLedger,
          status: row.status,
-         claimable: row.status === 'pending' && ledger.ledger >= row.releaseLedger,
-         estimatedReleaseTime: estimate && Number.isFinite(estimate.getTime()) ?
-            estimate.toISOString() : null,
+         claimable:
+            row.status === 'pending' && ledger.ledger >= row.releaseLedger,
+         estimatedReleaseTime:
+            estimate && Number.isFinite(estimate.getTime())
+               ? estimate.toISOString()
+               : null,
          scheduledAt: row.scheduledAt.toISOString(),
          completedAt: row.completedAt?.toISOString() ?? null,
       };
    });
    const hasNextPage = rows.length > query.limit;
    const last = page[page.length - 1];
-   const nextCursor = hasNextPage && last ? Buffer.from(JSON.stringify({
-      version: 1, address, direction: query.direction,
-      ledger: last.scheduledLedger, id: last.id,
-   })).toString('base64url') : null;
-   return { items, meta: { limit: query.limit, hasNextPage, nextCursor }, currentLedger: ledger.ledger };
+   const nextCursor =
+      hasNextPage && last
+         ? Buffer.from(
+              JSON.stringify({
+                 version: 1,
+                 address,
+                 direction: query.direction,
+                 ledger: last.scheduledLedger,
+                 id: last.id,
+              })
+           ).toString('base64url')
+         : null;
+   return {
+      items,
+      meta: { limit: query.limit, hasNextPage, nextCursor },
+      currentLedger: ledger.ledger,
+   };
 }

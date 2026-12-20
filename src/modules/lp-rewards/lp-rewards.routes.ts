@@ -30,14 +30,23 @@ const keyLpRewardsRouter = Router();
 keyLpRewardsRouter.get('/:keyId/lp/:wallet', async (req, res, next) => {
    const params = keyLpWalletParamsSchema.safeParse(req.params);
    if (!params.success) {
-      sendValidationError(res, 'Invalid path parameters', zodIssuesToDetails(params.error.issues));
+      sendValidationError(
+         res,
+         'Invalid path parameters',
+         zodIssuesToDetails(params.error.issues)
+      );
       return;
    }
    try {
-      sendSuccess(res, await getKeyLpPosition(params.data.keyId, params.data.wallet));
+      sendSuccess(
+         res,
+         await getKeyLpPosition(params.data.keyId, params.data.wallet)
+      );
    } catch (error) {
-      if (error instanceof LpRewardsKeyNotFoundError) return sendNotFound(res, 'Key');
-      if (error instanceof KeyLpPositionNotFoundError) return sendNotFound(res, 'LP position');
+      if (error instanceof LpRewardsKeyNotFoundError)
+         return sendNotFound(res, 'Key');
+      if (error instanceof KeyLpPositionNotFoundError)
+         return sendNotFound(res, 'LP position');
       next(error);
    }
 });
@@ -54,15 +63,27 @@ keyLpRewardsRouter.post(
    async (req, res, next) => {
       const params = keyLpWalletParamsSchema.safeParse(req.params);
       if (!params.success) {
-         sendValidationError(res, 'Invalid path parameters', zodIssuesToDetails(params.error.issues));
+         sendValidationError(
+            res,
+            'Invalid path parameters',
+            zodIssuesToDetails(params.error.issues)
+         );
          return;
       }
       try {
-         sendSuccess(res, await claimKeyLpRewards(params.data.keyId, params.data.wallet));
+         sendSuccess(
+            res,
+            await claimKeyLpRewards(params.data.keyId, params.data.wallet)
+         );
       } catch (error) {
-         if (error instanceof LpRewardsKeyNotFoundError) return sendNotFound(res, 'Key');
-         if (error instanceof KeyLpPositionNotFoundError) return sendNotFound(res, 'LP position');
-         if (error instanceof NothingToClaimError || error instanceof ConcurrentClaimError) {
+         if (error instanceof LpRewardsKeyNotFoundError)
+            return sendNotFound(res, 'Key');
+         if (error instanceof KeyLpPositionNotFoundError)
+            return sendNotFound(res, 'LP position');
+         if (
+            error instanceof NothingToClaimError ||
+            error instanceof ConcurrentClaimError
+         ) {
             return sendConflict(res, error.message);
          }
          next(error);

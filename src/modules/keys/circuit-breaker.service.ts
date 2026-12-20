@@ -130,10 +130,7 @@ export async function getCircuitBreakerState(
    );
 
    const where = { keyId: creator.id };
-   const orderBy = [
-      { occurredAt: 'desc' as const },
-      { id: 'desc' as const },
-   ];
+   const orderBy = [{ occurredAt: 'desc' as const }, { id: 'desc' as const }];
 
    const [tripCount, trips, latest] = await Promise.all([
       prisma.circuitBreakerTrip.count({ where }),

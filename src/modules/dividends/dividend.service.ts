@@ -111,7 +111,10 @@ onContractEvent(CONTRACT_EVENTS.TX_CONFIRMED, async payload => {
       try {
          await invalidateDividendCache(undefined, payload.submitterWallet);
          logger.info(
-            { submitterWallet: payload.submitterWallet, txHash: payload.txHash },
+            {
+               submitterWallet: payload.submitterWallet,
+               txHash: payload.txHash,
+            },
             'Invalidated dividend cache following confirmed claim transaction'
          );
       } catch (err) {
@@ -683,10 +686,7 @@ export async function buildClaimTransaction(
    // 3. Build Soroban contract call operation
    const contract = new Contract(finalContractId);
    const claimantAddress = new Address(claimantWallet);
-   const op = contract.call(
-      'claim_dividend',
-      claimantAddress.toScVal()
-   );
+   const op = contract.call('claim_dividend', claimantAddress.toScVal());
 
    // 4. Build unsigned Stellar Transaction
    const tx = new TransactionBuilder(new Account(claimantWallet, '0'), {

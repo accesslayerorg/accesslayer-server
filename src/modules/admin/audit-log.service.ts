@@ -102,7 +102,10 @@ export async function getAuditLogs(
 
       const hasMore = entries.length > limit;
       const result = entries.slice(0, limit);
-      const nextCursor = hasMore && result.length > 0 ? result[result.length - 1].id : undefined;
+      const nextCursor =
+         hasMore && result.length > 0
+            ? result[result.length - 1].id
+            : undefined;
 
       return {
          entries: result as AuditLogEntry[],

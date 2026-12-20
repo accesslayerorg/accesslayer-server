@@ -51,7 +51,11 @@ describe('adminGuard — expired token logging (#733)', () => {
    });
 
    it('does not log an expired_token warning for a bad signature or a missing token', () => {
-      adminGuard(makeReq(jwt.sign({ sub: 'x' }, 'wrong-secret')), makeRes(), jest.fn());
+      adminGuard(
+         makeReq(jwt.sign({ sub: 'x' }, 'wrong-secret')),
+         makeRes(),
+         jest.fn()
+      );
       adminGuard(makeReq(), makeRes(), jest.fn());
 
       expect(logger.warn).not.toHaveBeenCalled();

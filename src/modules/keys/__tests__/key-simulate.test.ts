@@ -43,31 +43,45 @@ describe('GET /api/v1/keys/:keyId/simulate (#870)', () => {
    });
 
    it('returns 422 for invalid or missing side', async () => {
-      const res1 = await request(app).get('/api/v1/keys/creator-1/simulate?quantity=5');
+      const res1 = await request(app).get(
+         '/api/v1/keys/creator-1/simulate?quantity=5'
+      );
       expect(res1.status).toBe(422);
 
-      const res2 = await request(app).get('/api/v1/keys/creator-1/simulate?side=invalid&quantity=5');
+      const res2 = await request(app).get(
+         '/api/v1/keys/creator-1/simulate?side=invalid&quantity=5'
+      );
       expect(res2.status).toBe(422);
    });
 
    it('returns 422 for missing or non-positive quantity', async () => {
-      const res1 = await request(app).get('/api/v1/keys/creator-1/simulate?side=buy');
+      const res1 = await request(app).get(
+         '/api/v1/keys/creator-1/simulate?side=buy'
+      );
       expect(res1.status).toBe(422);
 
-      const res2 = await request(app).get('/api/v1/keys/creator-1/simulate?side=buy&quantity=0');
+      const res2 = await request(app).get(
+         '/api/v1/keys/creator-1/simulate?side=buy&quantity=0'
+      );
       expect(res2.status).toBe(422);
 
-      const res3 = await request(app).get('/api/v1/keys/creator-1/simulate?side=buy&quantity=-5');
+      const res3 = await request(app).get(
+         '/api/v1/keys/creator-1/simulate?side=buy&quantity=-5'
+      );
       expect(res3.status).toBe(422);
 
-      const res4 = await request(app).get('/api/v1/keys/creator-1/simulate?side=buy&quantity=abc');
+      const res4 = await request(app).get(
+         '/api/v1/keys/creator-1/simulate?side=buy&quantity=abc'
+      );
       expect(res4.status).toBe(422);
    });
 
    it('returns 404 when key is not found', async () => {
       (prisma.creatorProfile.findFirst as jest.Mock).mockResolvedValue(null);
 
-      const res = await request(app).get('/api/v1/keys/nonexistent/simulate?side=buy&quantity=10');
+      const res = await request(app).get(
+         '/api/v1/keys/nonexistent/simulate?side=buy&quantity=10'
+      );
       expect(res.status).toBe(404);
    });
 

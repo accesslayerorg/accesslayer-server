@@ -27,7 +27,8 @@ const mockPrisma = prisma as unknown as {
    };
 };
 
-const VALID_STELLAR_ADDR = 'GA37PRKUOWJN5DWJWBCBLAH4WWHWEQQKSKFQGSIEPKT3VJUE5DVQHSXT';
+const VALID_STELLAR_ADDR =
+   'GA37PRKUOWJN5DWJWBCBLAH4WWHWEQQKSKFQGSIEPKT3VJUE5DVQHSXT';
 
 describe('Multisig Actions Service', () => {
    beforeEach(() => {
@@ -44,7 +45,9 @@ describe('Multisig Actions Service', () => {
                status: 'pending',
                threshold: 2,
                totalSigners: 3,
-               signatures: [{ signer: VALID_STELLAR_ADDR, signedAt: new Date() }],
+               signatures: [
+                  { signer: VALID_STELLAR_ADDR, signedAt: new Date() },
+               ],
                proposedBy: VALID_STELLAR_ADDR,
                proposedAt: new Date(),
                ledger: 100,
@@ -87,7 +90,9 @@ describe('Multisig Actions Service', () => {
       it('should throw MultisigActionNotFoundError when not found', async () => {
          mockPrisma.multisigAction.findUnique.mockResolvedValue(null);
 
-         await expect(getActionDetail('unknown')).rejects.toThrow(MultisigActionNotFoundError);
+         await expect(getActionDetail('unknown')).rejects.toThrow(
+            MultisigActionNotFoundError
+         );
       });
    });
 

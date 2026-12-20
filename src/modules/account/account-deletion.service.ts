@@ -64,7 +64,9 @@ export class NoPendingDeletionError extends Error {
 
 export class DeletionGracePeriodEndedError extends Error {
    constructor() {
-      super('The grace period has ended; the deletion can no longer be cancelled');
+      super(
+         'The grace period has ended; the deletion can no longer be cancelled'
+      );
       this.name = 'DeletionGracePeriodEndedError';
    }
 }
@@ -81,32 +83,49 @@ export function createPseudonymId(): string {
 }
 
 /** Outstanding obligations that block deletion, for the given wallet. */
-export async function findDeletionBlockers(wallet: string | null): Promise<DeletionBlocker[]> {
+export async function findDeletionBlockers(
+   wallet: string | null
+): Promise<DeletionBlocker[]> {
    if (!wallet) return [];
 
-   const [openOrders, pendingTransfers, activeRules, lpPositions, revenueClaims, dividendClaims] =
-      await Promise.all([
-         prisma.limitOrder.count({
-            where: { wallet, status: { in: [...OPEN_LIMIT_ORDER_STATUSES] } },
-         }),
-         prisma.scheduledTransfer.count({ where: { sender: wallet, status: 'pending' } }),
-         prisma.autoInvestRule.count({ where: { walletAddress: wallet, isActive: true } }),
-         prisma.keyLpPosition.findMany({
-            where: { wallet },
-            select: { accruedRewards: true, claimedRewards: true },
-         }),
-         prisma.revenueClaim.count({
-            where: { wallet, claimedAt: null, entitledAmountXlm: { gt: 0 } },
-         }),
-         prisma.dividendClaim.count({
-            where: { recipientAddress: wallet, claimedAt: null, amountXlm: { gt: 0 } },
-         }),
-      ]);
+   const [
+      openOrders,
+      pendingTransfers,
+      activeRules,
+      lpPositions,
+      revenueClaims,
+      dividendClaims,
+   ] = await Promise.all([
+      prisma.limitOrder.count({
+         where: { wallet, status: { in: [...OPEN_LIMIT_ORDER_STATUSES] } },
+      }),
+      prisma.scheduledTransfer.count({
+         where: { sender: wallet, status: 'pending' },
+      }),
+      prisma.autoInvestRule.count({
+         where: { walletAddress: wallet, isActive: true },
+      }),
+      prisma.keyLpPosition.findMany({
+         where: { wallet },
+         select: { accruedRewards: true, claimedRewards: true },
+      }),
+      prisma.revenueClaim.count({
+         where: { wallet, claimedAt: null, entitledAmountXlm: { gt: 0 } },
+      }),
+      prisma.dividendClaim.count({
+         where: {
+            recipientAddress: wallet,
+            claimedAt: null,
+            amountXlm: { gt: 0 },
+         },
+      }),
+   ]);
 
    const unclaimedLpPositions = lpPositions.filter(position =>
       position.accruedRewards.minus(position.claimedRewards).greaterThan(0)
    ).length;
-   const unclaimedEarnings = unclaimedLpPositions + revenueClaims + dividendClaims;
+   const unclaimedEarnings =
+      unclaimedLpPositions + revenueClaims + dividendClaims;
    const activePlans = pendingTransfers + activeRules;
 
    const blockers: DeletionBlocker[] = [];
@@ -169,7 +188,9 @@ export async function requestAccountDeletion(
    });
    if (existing) throw new DeletionAlreadyRequestedError();
 
-   const blockers = await findDeletionBlockers(user.stellarWallet?.address ?? null);
+   const blockers = await findDeletionBlockers(
+      user.stellarWallet?.address ?? null
+   );
    if (blockers.length > 0) throw new DeletionBlockedError(blockers);
 
    const row = await prisma.deletionRequest.create({
@@ -183,7 +204,9 @@ export async function requestAccountDeletion(
 }
 
 /** Latest deletion request for the account, or null. */
-export async function getAccountDeletion(userId: string): Promise<AccountDeletionView | null> {
+export async function getAccountDeletion(
+   userId: string
+): Promise<AccountDeletionView | null> {
    const row = await prisma.deletionRequest.findFirst({
       where: { userId },
       orderBy: { requestedAt: 'desc' },
@@ -201,7 +224,10 @@ export async function cancelAccountDeletion(
       orderBy: { requestedAt: 'desc' },
    });
    if (!request) throw new NoPendingDeletionError();
-   if (request.status === 'processing' || request.scheduledFor.getTime() <= now.getTime()) {
+   if (
+      request.status === 'processing' ||
+      request.scheduledFor.getTime() <= now.getTime()
+   ) {
       throw new DeletionGracePeriodEndedError();
    }
 
@@ -289,8 +315,12 @@ export async function anonymizeAccount(
             data: { wallet: pseudonym },
          });
          await tx.priceAlert.deleteMany({ where: { walletAddress: wallet } });
-         await tx.investorWatchlist.deleteMany({ where: { walletAddress: wallet } });
-         await tx.autoInvestRule.deleteMany({ where: { walletAddress: wallet } });
+         await tx.investorWatchlist.deleteMany({
+            where: { walletAddress: wallet },
+         });
+         await tx.autoInvestRule.deleteMany({
+            where: { walletAddress: wallet },
+         });
       }
 
       await tx.stellarWallet.deleteMany({ where: { userId: request.userId } });
@@ -337,7 +367,9 @@ export async function processDueDeletions(
             where: { id: request.userId },
             select: { stellarWallet: { select: { address: true } } },
          });
-         const blockers = await findDeletionBlockers(user?.stellarWallet?.address ?? null);
+         const blockers = await findDeletionBlockers(
+            user?.stellarWallet?.address ?? null
+         );
          if (blockers.length > 0) {
             await prisma.deletionRequest.update({
                where: { id: request.id },

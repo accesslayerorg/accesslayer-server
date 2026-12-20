@@ -26,6 +26,8 @@ describe('signed links', () => {
 
    it('rejects malformed signatures without throwing', () => {
       expect(verifyLink('purpose-a', 'res-1', LATER, '', NOW)).toBe(false);
-      expect(verifyLink('purpose-a', 'res-1', Number.NaN, 'abc', NOW)).toBe(false);
+      expect(verifyLink('purpose-a', 'res-1', Number.NaN, 'abc', NOW)).toBe(
+         false
+      );
    });
 });

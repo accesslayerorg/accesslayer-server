@@ -98,7 +98,9 @@ describe('auto-invest service', () => {
 
    describe('CRUD', () => {
       it('creates a rule owned by the authenticated wallet', async () => {
-         (prisma.autoInvestRule.create as jest.Mock).mockResolvedValue(baseRule);
+         (prisma.autoInvestRule.create as jest.Mock).mockResolvedValue(
+            baseRule
+         );
 
          const rule = await createAutoInvestRule(WALLET, {
             category: 'music',
@@ -126,7 +128,7 @@ describe('auto-invest service', () => {
          (prisma.autoInvestRule.findMany as jest.Mock).mockImplementation(
             (args: any) => {
                const filtered = rules.filter(
-                  (r) =>
+                  r =>
                      r.walletAddress === args.where.walletAddress &&
                      (args.where.isActive === undefined ||
                         r.isActive === args.where.isActive)
@@ -158,7 +160,9 @@ describe('auto-invest service', () => {
 
       it('updates only provided fields (partial update preserves others)', async () => {
          const existing = { ...baseRule, category: 'music', maxPrice: '5' };
-         (prisma.autoInvestRule.findFirst as jest.Mock).mockResolvedValue(existing);
+         (prisma.autoInvestRule.findFirst as jest.Mock).mockResolvedValue(
+            existing
+         );
          const updated = { ...existing, maxPrice: '10' };
          (prisma.autoInvestRule.update as jest.Mock).mockResolvedValue(updated);
 
@@ -175,7 +179,9 @@ describe('auto-invest service', () => {
 
       it('toggles a rule inactive', async () => {
          const existing = { ...baseRule, isActive: true };
-         (prisma.autoInvestRule.findFirst as jest.Mock).mockResolvedValue(existing);
+         (prisma.autoInvestRule.findFirst as jest.Mock).mockResolvedValue(
+            existing
+         );
          const updated = { ...existing, isActive: false };
          (prisma.autoInvestRule.update as jest.Mock).mockResolvedValue(updated);
 
@@ -187,8 +193,12 @@ describe('auto-invest service', () => {
       });
 
       it('deletes a rule owned by the wallet', async () => {
-         (prisma.autoInvestRule.findFirst as jest.Mock).mockResolvedValue(baseRule);
-         (prisma.autoInvestRule.delete as jest.Mock).mockResolvedValue(baseRule);
+         (prisma.autoInvestRule.findFirst as jest.Mock).mockResolvedValue(
+            baseRule
+         );
+         (prisma.autoInvestRule.delete as jest.Mock).mockResolvedValue(
+            baseRule
+         );
 
          const deleted = await deleteAutoInvestRule(RULE_ID, WALLET);
 
@@ -237,9 +247,9 @@ describe('auto-invest service', () => {
 
       async function setupListing() {
          (prisma.creatorProfile.findUnique as jest.Mock).mockResolvedValue(key);
-         (prisma.creatorPriceSnapshot.findUnique as jest.Mock).mockResolvedValue(
-            priceSnapshot
-         );
+         (
+            prisma.creatorPriceSnapshot.findUnique as jest.Mock
+         ).mockResolvedValue(priceSnapshot);
          (prisma.autoInvestRule.findMany as jest.Mock).mockResolvedValue([
             matchingRule,
          ]);
@@ -269,9 +279,9 @@ describe('auto-invest service', () => {
             ...key,
             category: 'art',
          });
-         (prisma.creatorPriceSnapshot.findUnique as jest.Mock).mockResolvedValue(
-            priceSnapshot
-         );
+         (
+            prisma.creatorPriceSnapshot.findUnique as jest.Mock
+         ).mockResolvedValue(priceSnapshot);
          (prisma.autoInvestRule.findMany as jest.Mock).mockResolvedValue([]);
 
          const result = await evaluateListing(LISTING);
@@ -282,9 +292,9 @@ describe('auto-invest service', () => {
       it('skips when rating is below the minimum', async () => {
          const highMin = { ...matchingRule, minRating: 4.6 };
          (prisma.creatorProfile.findUnique as jest.Mock).mockResolvedValue(key);
-         (prisma.creatorPriceSnapshot.findUnique as jest.Mock).mockResolvedValue(
-            priceSnapshot
-         );
+         (
+            prisma.creatorPriceSnapshot.findUnique as jest.Mock
+         ).mockResolvedValue(priceSnapshot);
          (prisma.autoInvestRule.findMany as jest.Mock).mockResolvedValue([
             highMin,
          ]);
@@ -300,9 +310,9 @@ describe('auto-invest service', () => {
             ...key,
             rating: null,
          });
-         (prisma.creatorPriceSnapshot.findUnique as jest.Mock).mockResolvedValue(
-            priceSnapshot
-         );
+         (
+            prisma.creatorPriceSnapshot.findUnique as jest.Mock
+         ).mockResolvedValue(priceSnapshot);
          (prisma.autoInvestRule.findMany as jest.Mock).mockResolvedValue([
             highMin,
          ]);
@@ -315,9 +325,9 @@ describe('auto-invest service', () => {
       it('skips when price is above the maximum', async () => {
          const lowMax = { ...matchingRule, maxPrice: '0.5' }; // 0.5 XLM < 1 XLM
          (prisma.creatorProfile.findUnique as jest.Mock).mockResolvedValue(key);
-         (prisma.creatorPriceSnapshot.findUnique as jest.Mock).mockResolvedValue(
-            priceSnapshot
-         );
+         (
+            prisma.creatorPriceSnapshot.findUnique as jest.Mock
+         ).mockResolvedValue(priceSnapshot);
          (prisma.autoInvestRule.findMany as jest.Mock).mockResolvedValue([
             lowMax,
          ]);
@@ -330,9 +340,9 @@ describe('auto-invest service', () => {
       it('does not execute inactive rules', async () => {
          const inactive = { ...matchingRule, isActive: false };
          (prisma.creatorProfile.findUnique as jest.Mock).mockResolvedValue(key);
-         (prisma.creatorPriceSnapshot.findUnique as jest.Mock).mockResolvedValue(
-            priceSnapshot
-         );
+         (
+            prisma.creatorPriceSnapshot.findUnique as jest.Mock
+         ).mockResolvedValue(priceSnapshot);
          (prisma.autoInvestRule.findMany as jest.Mock).mockResolvedValue([
             inactive,
          ]);
@@ -370,9 +380,9 @@ describe('auto-invest service', () => {
          const ruleA = { ...matchingRule, id: 'rule-a', maxPrice: '5' };
          const ruleB = { ...matchingRule, id: 'rule-b', maxPrice: '5' };
          (prisma.creatorProfile.findUnique as jest.Mock).mockResolvedValue(key);
-         (prisma.creatorPriceSnapshot.findUnique as jest.Mock).mockResolvedValue(
-            priceSnapshot
-         );
+         (
+            prisma.creatorPriceSnapshot.findUnique as jest.Mock
+         ).mockResolvedValue(priceSnapshot);
          (prisma.autoInvestRule.findMany as jest.Mock).mockResolvedValue([
             ruleA,
             ruleB,
@@ -380,7 +390,7 @@ describe('auto-invest service', () => {
 
          const result = await evaluateListing(LISTING);
          expect(result.executed).toBe(2);
-         expect(result.results.map((r) => r.ruleId).sort()).toEqual([
+         expect(result.results.map(r => r.ruleId).sort()).toEqual([
             'rule-a',
             'rule-b',
          ]);
@@ -390,9 +400,9 @@ describe('auto-invest service', () => {
          const ruleA = { ...matchingRule, id: 'rule-a', maxPrice: '5' };
          const ruleB = { ...matchingRule, id: 'rule-b', maxPrice: '0.1' }; // price mismatch
          (prisma.creatorProfile.findUnique as jest.Mock).mockResolvedValue(key);
-         (prisma.creatorPriceSnapshot.findUnique as jest.Mock).mockResolvedValue(
-            priceSnapshot
-         );
+         (
+            prisma.creatorPriceSnapshot.findUnique as jest.Mock
+         ).mockResolvedValue(priceSnapshot);
          (prisma.autoInvestRule.findMany as jest.Mock).mockResolvedValue([
             ruleA,
             ruleB,
@@ -406,7 +416,9 @@ describe('auto-invest service', () => {
       it('enforces maxPerKey quantity', async () => {
          const rule = { ...matchingRule, maxPerKey: 3 };
          await setupListing();
-         (prisma.autoInvestRule.findMany as jest.Mock).mockResolvedValue([rule]);
+         (prisma.autoInvestRule.findMany as jest.Mock).mockResolvedValue([
+            rule,
+         ]);
 
          await evaluateListing(LISTING);
 

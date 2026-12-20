@@ -17,8 +17,14 @@ export const TWAP_CACHE_TTL_SECONDS: Record<string, number> = {
    '7d': 30,
 } as any;
 
-export const twapRedisKey = (keyId: string, window: TwapWindow, side?: string): string =>
-   side === undefined ? `twap:${keyId}:${window}` : `twap:${keyId}:${window}:${side}`;
+export const twapRedisKey = (
+   keyId: string,
+   window: TwapWindow,
+   side?: string
+): string =>
+   side === undefined
+      ? `twap:${keyId}:${window}`
+      : `twap:${keyId}:${window}:${side}`;
 
 // Circuit breaker config cache (#987): the contract-read max_bps per key.
 // Entries expire after CIRCUIT_BREAKER_CONFIG_CACHE_TTL_SECONDS (5 minutes),
@@ -92,10 +98,8 @@ export const keyReserveCacheKey = (keyId: string): string =>
 // visible immediately.
 export const CONTENT_ACCESS_CACHE_TTL_SECONDS = 30;
 
-export const contentAccessCacheKey = (
-   keyId: string,
-   wallet: string
-): string => `key:content-access:${keyId}:${wallet}`;
+export const contentAccessCacheKey = (keyId: string, wallet: string): string =>
+   `key:content-access:${keyId}:${wallet}`;
 
 export const contentAccessCachePattern = (keyId: string): string =>
    `key:content-access:${keyId}:*`;

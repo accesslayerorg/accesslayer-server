@@ -88,7 +88,10 @@ async function getCurrentLedger(): Promise<number> {
 
 function serializeBountySummary(bounty: BountyRecord, currentLedger: number) {
    const status = computeBountyStatus(bounty, currentLedger);
-   const winnersRemaining = Math.max(0, bounty.maxWinners - bounty.winnersCount);
+   const winnersRemaining = Math.max(
+      0,
+      bounty.maxWinners - bounty.winnersCount
+   );
    return {
       id: bounty.id,
       onChainId: bounty.onChainId,
@@ -131,9 +134,7 @@ export class BountyService {
       const rows = await prisma.bounty.findMany({
          where,
          orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
-         ...(params.cursor
-            ? { cursor: { id: params.cursor }, skip: 1 }
-            : {}),
+         ...(params.cursor ? { cursor: { id: params.cursor }, skip: 1 } : {}),
          take: params.status ? limit * 3 : limit + 1,
       });
 
@@ -162,8 +163,7 @@ export class BountyService {
          throw new BountyNotFoundError(id);
       }
 
-      const currentLedger =
-         currentLedgerOverride ?? (await getCurrentLedger());
+      const currentLedger = currentLedgerOverride ?? (await getCurrentLedger());
 
       return {
          ...serializeBountySummary(bounty, currentLedger),
@@ -189,8 +189,7 @@ export class BountyService {
    }
 
    async listCreatorBounties(handle: string, currentLedgerOverride?: number) {
-      const currentLedger =
-         currentLedgerOverride ?? (await getCurrentLedger());
+      const currentLedger = currentLedgerOverride ?? (await getCurrentLedger());
       const bounties = await prisma.bounty.findMany({
          where: { creatorHandle: handle },
          orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],

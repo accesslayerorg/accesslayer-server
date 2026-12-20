@@ -169,7 +169,9 @@ describe('QuoteService (#1309)', () => {
       it('uses fallback source and marks stale when oracle fails', async () => {
          const now = new Date('2026-11-24T12:00:00Z');
          const service = new QuoteService({
-            oracleFetcher: jest.fn().mockRejectedValue(new Error('oracle down')),
+            oracleFetcher: jest
+               .fn()
+               .mockRejectedValue(new Error('oracle down')),
             maxOracleAgeSeconds: 60,
             now: () => now,
          });

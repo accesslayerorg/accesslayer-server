@@ -4,10 +4,7 @@ import { computeBuyCost } from '../../utils/pricing.utils';
 import { buyGateway } from '../creator/buy.service';
 import { getKeyFees } from '../keys/key-fees.service';
 import { keyEventEmitter } from '../keys/key-registration.service';
-import {
-   AutoInvestRuleRow,
-   serializeRule,
-} from './auto-invest.schemas';
+import { AutoInvestRuleRow, serializeRule } from './auto-invest.schemas';
 import { emitAutoInvestExecuted } from './auto-invest.events';
 
 const STROOPS_PER_XLM = 10_000_000n;

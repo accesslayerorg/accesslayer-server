@@ -16,7 +16,9 @@ export function requireDisclosure() {
       try {
          const wallet =
             req.user?.wallet ??
-            (typeof req.body?.wallet === 'string' ? req.body.wallet : undefined) ??
+            (typeof req.body?.wallet === 'string'
+               ? req.body.wallet
+               : undefined) ??
             (typeof req.query?.wallet === 'string'
                ? req.query.wallet
                : undefined);

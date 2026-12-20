@@ -29,12 +29,18 @@ export async function getTipLeaderboard(
       where: { keyId: canonicalKeyId },
       _sum: { amount: true },
       _count: { _all: true },
-      orderBy: [{ _sum: { amount: 'desc' } }, { tipper: 'asc' }, { anonymous: 'asc' }],
+      orderBy: [
+         { _sum: { amount: 'desc' } },
+         { tipper: 'asc' },
+         { anonymous: 'asc' },
+      ],
       take: limit,
    });
    const result = rows.map((row, index) => ({
       rank: index + 1,
-      wallet: row.anonymous ? null : row.tipper.slice(0, 6) + '…' + row.tipper.slice(-4),
+      wallet: row.anonymous
+         ? null
+         : row.tipper.slice(0, 6) + '…' + row.tipper.slice(-4),
       anonymous: row.anonymous,
       total_tipped: new Decimal(row._sum.amount ?? 0).toFixed(7),
       tip_count: row._count._all,

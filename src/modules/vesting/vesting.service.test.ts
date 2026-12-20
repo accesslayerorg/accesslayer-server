@@ -146,17 +146,15 @@ describe('getWalletVestingSchedules', () => {
                schedule as unknown as Awaited<ReturnType<typeof findSchedule>> &
                   object,
             ]);
-         jest
-            .mocked(prisma.registeredKey.findMany)
-            .mockResolvedValueOnce([
-               {
-                  id: schedule.keyId,
-                  keyAddress,
-                  creatorWallet: wallet,
-               } as Awaited<
-                  ReturnType<typeof prisma.registeredKey.findMany>
-               >[number],
-            ]);
+         jest.mocked(prisma.registeredKey.findMany).mockResolvedValueOnce([
+            {
+               id: schedule.keyId,
+               keyAddress,
+               creatorWallet: wallet,
+            } as Awaited<
+               ReturnType<typeof prisma.registeredKey.findMany>
+            >[number],
+         ]);
          jest
             .mocked(horizonGet)
             .mockResolvedValueOnce(Response.json({ sequence: '1' }));

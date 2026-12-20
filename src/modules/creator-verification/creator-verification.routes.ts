@@ -9,8 +9,14 @@
 import { Request, Response, Router } from 'express';
 import { z } from 'zod';
 import { ErrorCode } from '../../constants/error.constants';
-import { adminGuard, AdminRequest } from '../../middlewares/admin-guard.middleware';
-import { linkedUserIdOf, requireLinkedUser } from '../../middlewares/linked-user.middleware';
+import {
+   adminGuard,
+   AdminRequest,
+} from '../../middlewares/admin-guard.middleware';
+import {
+   linkedUserIdOf,
+   requireLinkedUser,
+} from '../../middlewares/linked-user.middleware';
 import {
    sendConflict,
    sendError,
@@ -80,8 +86,16 @@ function parseId(req: Request, res: Response): string | null {
 
 /** Maps verification errors to responses. Returns false for anything unexpected. */
 function handleVerificationError(res: Response, error: unknown): boolean {
-   if (error instanceof CreatorProfileMissingError || error instanceof ApplicationNotFoundError) {
-      sendNotFound(res, error instanceof CreatorProfileMissingError ? 'Creator profile' : 'Verification application');
+   if (
+      error instanceof CreatorProfileMissingError ||
+      error instanceof ApplicationNotFoundError
+   ) {
+      sendNotFound(
+         res,
+         error instanceof CreatorProfileMissingError
+            ? 'Creator profile'
+            : 'Verification application'
+      );
       return true;
    }
    if (error instanceof VerificationConflictError) {
@@ -100,59 +114,86 @@ function handleVerificationError(res: Response, error: unknown): boolean {
 // ── Creator routes ──────────────────────────────────────────
 
 /** POST /creators/me/verification — apply, with at least one linked account. */
-creatorVerificationRouter.post('/me/verification', requireLinkedUser, async (req, res, next) => {
-   const body = applySchema.safeParse(req.body);
-   if (!body.success) {
-      sendValidationError(res, 'Invalid application', zodIssuesToDetails(body.error.issues));
-      return;
+creatorVerificationRouter.post(
+   '/me/verification',
+   requireLinkedUser,
+   async (req, res, next) => {
+      const body = applySchema.safeParse(req.body);
+      if (!body.success) {
+         sendValidationError(
+            res,
+            'Invalid application',
+            zodIssuesToDetails(body.error.issues)
+         );
+         return;
+      }
+      try {
+         sendSuccess(
+            res,
+            await submitVerificationApplication(linkedUserIdOf(req), body.data),
+            201
+         );
+      } catch (error) {
+         if (!handleVerificationError(res, error)) next(error);
+      }
    }
-   try {
-      sendSuccess(
-         res,
-         await submitVerificationApplication(linkedUserIdOf(req), body.data),
-         201
-      );
-   } catch (error) {
-      if (!handleVerificationError(res, error)) next(error);
-   }
-});
+);
 
 /** GET /creators/me/verification — the most recent application, or null. */
-creatorVerificationRouter.get('/me/verification', requireLinkedUser, async (req, res, next) => {
-   try {
-      sendSuccess(res, await getLatestVerificationApplication(linkedUserIdOf(req)));
-   } catch (error) {
-      if (!handleVerificationError(res, error)) next(error);
+creatorVerificationRouter.get(
+   '/me/verification',
+   requireLinkedUser,
+   async (req, res, next) => {
+      try {
+         sendSuccess(
+            res,
+            await getLatestVerificationApplication(linkedUserIdOf(req))
+         );
+      } catch (error) {
+         if (!handleVerificationError(res, error)) next(error);
+      }
    }
-});
+);
 
 // ── Reviewer routes ─────────────────────────────────────────
 
 /** GET /admin/verification/applications — the review queue, oldest first. */
-creatorVerificationAdminRouter.get('/applications', adminGuard, async (req, res, next) => {
-   const query = listQuerySchema.safeParse(req.query);
-   if (!query.success) {
-      sendValidationError(res, 'Invalid query', zodIssuesToDetails(query.error.issues));
-      return;
+creatorVerificationAdminRouter.get(
+   '/applications',
+   adminGuard,
+   async (req, res, next) => {
+      const query = listQuerySchema.safeParse(req.query);
+      if (!query.success) {
+         sendValidationError(
+            res,
+            'Invalid query',
+            zodIssuesToDetails(query.error.issues)
+         );
+         return;
+      }
+      try {
+         const { data, meta } = await listVerificationApplications(query.data);
+         sendPaginatedSuccess(res, data, meta);
+      } catch (error) {
+         next(error);
+      }
    }
-   try {
-      const { data, meta } = await listVerificationApplications(query.data);
-      sendPaginatedSuccess(res, data, meta);
-   } catch (error) {
-      next(error);
-   }
-});
+);
 
 /** GET /admin/verification/applications/:id — application with proofs and decisions. */
-creatorVerificationAdminRouter.get('/applications/:id', adminGuard, async (req, res, next) => {
-   const id = parseId(req, res);
-   if (!id) return;
-   try {
-      sendSuccess(res, await getVerificationApplication(id));
-   } catch (error) {
-      if (!handleVerificationError(res, error)) next(error);
+creatorVerificationAdminRouter.get(
+   '/applications/:id',
+   adminGuard,
+   async (req, res, next) => {
+      const id = parseId(req, res);
+      if (!id) return;
+      try {
+         sendSuccess(res, await getVerificationApplication(id));
+      } catch (error) {
+         if (!handleVerificationError(res, error)) next(error);
+      }
    }
-});
+);
 
 /** POST /admin/verification/applications/:id/claim — take ownership for review. */
 creatorVerificationAdminRouter.post(
@@ -164,7 +205,10 @@ creatorVerificationAdminRouter.post(
       try {
          sendSuccess(
             res,
-            await claimVerificationApplication(id, (req as AdminRequest).adminId as string)
+            await claimVerificationApplication(
+               id,
+               (req as AdminRequest).adminId as string
+            )
          );
       } catch (error) {
          if (!handleVerificationError(res, error)) next(error);
@@ -199,13 +243,21 @@ creatorVerificationAdminRouter.post(
       if (!id) return;
       const body = decisionSchema.safeParse(req.body);
       if (!body.success) {
-         sendValidationError(res, 'Invalid decision', zodIssuesToDetails(body.error.issues));
+         sendValidationError(
+            res,
+            'Invalid decision',
+            zodIssuesToDetails(body.error.issues)
+         );
          return;
       }
       try {
          sendSuccess(
             res,
-            await decideVerificationApplication(id, (req as AdminRequest).adminId as string, body.data)
+            await decideVerificationApplication(
+               id,
+               (req as AdminRequest).adminId as string,
+               body.data
+            )
          );
       } catch (error) {
          if (!handleVerificationError(res, error)) next(error);

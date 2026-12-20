@@ -41,69 +41,64 @@ describe('Whitelist management endpoints', () => {
    beforeEach(() => {
       rows = [];
 
-      (prisma.creatorProfile.findFirst as any).mockImplementation(
-         (args: any) =>
-            Promise.resolve(
-               args.where.OR.some(
-                  (c: any) => c.id === KEY_ID || c.handle === KEY_ID
-               )
-                  ? { id: KEY_ID, userId: 'u1' }
-                  : null
+      (prisma.creatorProfile.findFirst as any).mockImplementation((args: any) =>
+         Promise.resolve(
+            args.where.OR.some(
+               (c: any) => c.id === KEY_ID || c.handle === KEY_ID
             )
+               ? { id: KEY_ID, userId: 'u1' }
+               : null
+         )
       );
-      (prisma.stellarWallet.findUnique as any).mockImplementation(
-         (args: any) =>
-            Promise.resolve(
-               args.where.address === CREATOR_WALLET
-                  ? { userId: 'u1' }
-                  : args.where.address === OTHER_WALLET
-                    ? { userId: 'u2' }
-                    : null
-            )
+      (prisma.stellarWallet.findUnique as any).mockImplementation((args: any) =>
+         Promise.resolve(
+            args.where.address === CREATOR_WALLET
+               ? { userId: 'u1' }
+               : args.where.address === OTHER_WALLET
+                 ? { userId: 'u2' }
+                 : null
+         )
       );
-      (prisma.whitelist.findMany as any).mockImplementation(
-         (args: any) => {
-            const inList: string[] | undefined = args.where.address?.in;
-            return Promise.resolve(
-               rows.filter(
-                  r =>
-                     r.creatorId === args.where.creatorId &&
-                     (!inList || inList.includes(r.address))
-               )
-            );
-         }
-      );
-      (prisma.whitelist.createMany as any).mockImplementation(
-         (args: any) => {
-            for (const d of args.data) {
-               if (
-                  !rows.some(
-                     r => r.address === d.address && r.creatorId === d.creatorId
-                  )
-               ) {
-                  rows.push({ ...d, createdAt: new Date() });
-               }
-            }
-            return Promise.resolve({ count: args.data.length });
-         }
-      );
-      (prisma.whitelist.deleteMany as any).mockImplementation(
-         (args: any) => {
-            const before = rows.length;
-            const addrs: string[] = args.where.address.in ?? [
-               args.where.address,
-            ];
-            rows = rows.filter(
+      (prisma.whitelist.findMany as any).mockImplementation((args: any) => {
+         const inList: string[] | undefined = args.where.address?.in;
+         return Promise.resolve(
+            rows.filter(
                r =>
-                  !(r.creatorId === args.where.creatorId && addrs.includes(r.address))
-            );
-            return Promise.resolve({ count: before - rows.length });
+                  r.creatorId === args.where.creatorId &&
+                  (!inList || inList.includes(r.address))
+            )
+         );
+      });
+      (prisma.whitelist.createMany as any).mockImplementation((args: any) => {
+         for (const d of args.data) {
+            if (
+               !rows.some(
+                  r => r.address === d.address && r.creatorId === d.creatorId
+               )
+            ) {
+               rows.push({ ...d, createdAt: new Date() });
+            }
          }
-      );
+         return Promise.resolve({ count: args.data.length });
+      });
+      (prisma.whitelist.deleteMany as any).mockImplementation((args: any) => {
+         const before = rows.length;
+         const addrs: string[] = args.where.address.in ?? [args.where.address];
+         rows = rows.filter(
+            r =>
+               !(
+                  r.creatorId === args.where.creatorId &&
+                  addrs.includes(r.address)
+               )
+         );
+         return Promise.resolve({ count: before - rows.length });
+      });
    });
 
    it('returns 401 without a token on all three endpoints', async () => {
-      expect((await request(app).get(`/keys/${KEY_ID}/whitelist`)).status).toBe(401);
+      expect((await request(app).get(`/keys/${KEY_ID}/whitelist`)).status).toBe(
+         401
+      );
       expect(
          (
             await request(app)
@@ -118,7 +113,8 @@ describe('Whitelist management endpoints', () => {
 
    it('returns 403 for a non-creator on all three endpoints', async () => {
       expect(
-         (await request(app).get(`/keys/${KEY_ID}/whitelist`).set(otherAuth)).status
+         (await request(app).get(`/keys/${KEY_ID}/whitelist`).set(otherAuth))
+            .status
       ).toBe(403);
       expect(
          (
@@ -176,7 +172,10 @@ describe('Whitelist management endpoints', () => {
 
    it('validates wallet addresses and body shape', async () => {
       const post = (body: unknown) =>
-         request(app).post(`/keys/${KEY_ID}/whitelist`).set(creatorAuth).send(body as object);
+         request(app)
+            .post(`/keys/${KEY_ID}/whitelist`)
+            .set(creatorAuth)
+            .send(body as object);
       expect((await post({ wallets: ['nope'] })).status).toBe(400);
       expect((await post({ wallets: [] })).status).toBe(400);
       expect(

@@ -1,7 +1,10 @@
 // src/modules/token-rescue/token-rescue.routes.ts
 import { Router } from 'express';
 import { z } from 'zod';
-import { adminGuard, AdminRequest } from '../../middlewares/admin-guard.middleware';
+import {
+   adminGuard,
+   AdminRequest,
+} from '../../middlewares/admin-guard.middleware';
 import {
    sendSuccess,
    sendValidationError,

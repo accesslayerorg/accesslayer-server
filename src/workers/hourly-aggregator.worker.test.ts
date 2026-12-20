@@ -20,12 +20,7 @@ const statFindMany = prisma.tradeHourlyStat.findMany as unknown as jest.Mock;
 const HOUR = 60 * 60 * 1000;
 const t0 = Date.UTC(2026, 10, 24, 0, 0, 0);
 
-function trade(
-   creatorId: string,
-   quantity: string,
-   price: string,
-   at: number
-) {
+function trade(creatorId: string, quantity: string, price: string, at: number) {
    return { creatorId, quantity, price, timestamp: new Date(at) };
 }
 
@@ -125,16 +120,24 @@ describe('HourlyAggregator.writeBuckets', () => {
    it('upserts so a rerun produces identical rows', async () => {
       await HourlyAggregator.writeBuckets(buckets(2));
       const sql = executeRaw.mock.calls[0][0];
-      expect(sql.strings.join(' ')).toContain('ON CONFLICT ("keyId", "bucketStart") DO UPDATE');
+      expect(sql.strings.join(' ')).toContain(
+         'ON CONFLICT ("keyId", "bucketStart") DO UPDATE'
+      );
       // Same input twice gives the same statement values apart from generated ids.
       await HourlyAggregator.writeBuckets(buckets(2));
-      const strip = (call: { values: unknown[] }) => call.values.filter((_, i) => i % 5 !== 0);
-      expect(strip(executeRaw.mock.calls[1][0])).toEqual(strip(executeRaw.mock.calls[0][0]));
+      const strip = (call: { values: unknown[] }) =>
+         call.values.filter((_, i) => i % 5 !== 0);
+      expect(strip(executeRaw.mock.calls[1][0])).toEqual(
+         strip(executeRaw.mock.calls[0][0])
+      );
    });
 
    it('is used by aggregateRange and returns the same result shape', async () => {
       tradeFindMany.mockResolvedValue([trade('k1', '2', '10', t0)]);
-      const result = await HourlyAggregator.aggregateRange(new Date(t0), new Date(t0 + HOUR));
+      const result = await HourlyAggregator.aggregateRange(
+         new Date(t0),
+         new Date(t0 + HOUR)
+      );
       expect(result).toEqual([
          {
             keyId: 'k1',
@@ -165,12 +168,30 @@ describe('HourlyAggregator.verifyRange', () => {
          trade('k2', '1', '1', t0),
       ]);
       statFindMany.mockResolvedValue([
-         { keyId: 'k1', bucketStart: new Date(t0), trades: 1, volume: '0.0200001' },
+         {
+            keyId: 'k1',
+            bucketStart: new Date(t0),
+            trades: 1,
+            volume: '0.0200001',
+         },
       ]);
-      const result = await HourlyAggregator.verifyRange(new Date(t0), new Date(t0));
+      const result = await HourlyAggregator.verifyRange(
+         new Date(t0),
+         new Date(t0)
+      );
       expect(result).toEqual([
-         { keyId: 'k1', bucketStart: new Date(t0), expected: '0.0200000', stored: '0.0200001' },
-         { keyId: 'k2', bucketStart: new Date(t0), expected: '1.0000000', stored: null },
+         {
+            keyId: 'k1',
+            bucketStart: new Date(t0),
+            expected: '0.0200000',
+            stored: '0.0200001',
+         },
+         {
+            keyId: 'k2',
+            bucketStart: new Date(t0),
+            expected: '1.0000000',
+            stored: null,
+         },
       ]);
    });
 });

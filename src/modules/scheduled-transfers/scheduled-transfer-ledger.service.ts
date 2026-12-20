@@ -23,7 +23,9 @@ export async function readScheduledTransferLedger(): Promise<ScheduledTransferLe
    const [latest, previous] = page._embedded.records;
    const closedAt = new Date(latest.closed_at);
    const ledgerDifference = previous ? latest.sequence - previous.sequence : 0;
-   const elapsedMs = previous ? closedAt.getTime() - Date.parse(previous.closed_at) : 0;
+   const elapsedMs = previous
+      ? closedAt.getTime() - Date.parse(previous.closed_at)
+      : 0;
    if (previous && (ledgerDifference <= 0 || elapsedMs <= 0)) {
       throw new Error('Invalid ledger close-time sample');
    }

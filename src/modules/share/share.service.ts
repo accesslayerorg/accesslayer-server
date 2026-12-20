@@ -96,10 +96,7 @@ export async function getCreatorShareData(
 ): Promise<CreatorShareData | null> {
    const resolved = await prisma.creatorProfile.findFirst({
       where: {
-         OR: [
-            { handle },
-            { id: handle },
-         ],
+         OR: [{ handle }, { id: handle }],
       },
       select: {
          id: true,

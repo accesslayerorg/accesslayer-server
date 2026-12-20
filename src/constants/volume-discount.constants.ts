@@ -22,7 +22,7 @@ export const VOLUME_DISCOUNT_TIERS_REDIS_KEY = 'volume-discount:tiers';
 /**
  * Default fee discount tiers based on 30-day rolling volume.
  * Tiers are evaluated in descending order of volume threshold.
- * 
+ *
  * - Tier 0: 0 stroops threshold -> 0 bps discount (Base rate)
  * - Tier 1: 100,000 XLM (1e12 stroops) -> 100 bps discount (1.0%)
  * - Tier 2: 500,000 XLM (5e12 stroops) -> 200 bps discount (2.0%)

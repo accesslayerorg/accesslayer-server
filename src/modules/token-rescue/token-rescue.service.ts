@@ -70,9 +70,7 @@ export async function listTokenRescuesForAdmin(options: {
       TOKEN_RESCUE_MAX_LIMIT
    );
 
-   let cursorArgs:
-      | { cursor: { id: string }; skip: number }
-      | undefined;
+   let cursorArgs: { cursor: { id: string }; skip: number } | undefined;
    if (options.cursor !== undefined) {
       const cursorRow = await prisma.tokenRescue.findUnique({
          where: { id: options.cursor },

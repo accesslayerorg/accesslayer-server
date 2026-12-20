@@ -36,15 +36,16 @@ export function setFeeAlertWebhookSender(
    customWebhookSender = sender;
 }
 
-async function notifyAlertWebhook(payload: Parameters<FeeAlertWebhookSender>[0]): Promise<void> {
+async function notifyAlertWebhook(
+   payload: Parameters<FeeAlertWebhookSender>[0]
+): Promise<void> {
    if (customWebhookSender) {
       await customWebhookSender(payload);
       return;
    }
 
    const webhookUrl =
-      process.env.ALERT_WEBHOOK_URL ??
-      process.env.PROTOCOL_ALERT_WEBHOOK_URL;
+      process.env.ALERT_WEBHOOK_URL ?? process.env.PROTOCOL_ALERT_WEBHOOK_URL;
    if (!webhookUrl) {
       return;
    }
@@ -82,7 +83,10 @@ export function estimateExecutionTime(
 }
 
 function eventDate(value: unknown, fallback = new Date()): Date {
-   if (typeof value === 'number' || (typeof value === 'string' && /^\d+$/.test(value))) {
+   if (
+      typeof value === 'number' ||
+      (typeof value === 'string' && /^\d+$/.test(value))
+   ) {
       const n = Number(value);
       const d = new Date(n < 1e12 ? n * 1000 : n);
       if (!Number.isNaN(d.getTime())) return d;
@@ -184,13 +188,15 @@ export async function processProtocolFeeChangeEvents(
             event.protocolFeeBps ?? event.feeBps ?? pending?.protocolFeeBps
          );
          if (!Number.isFinite(protocolFeeBps) || protocolFeeBps < 0) {
-            throw new Error('fee_change_executed requires valid protocolFeeBps');
+            throw new Error(
+               'fee_change_executed requires valid protocolFeeBps'
+            );
          }
 
          const creatorFeeBps =
             event.creatorFeeBps !== undefined && event.creatorFeeBps !== null
                ? Number(event.creatorFeeBps)
-               : pending?.creatorFeeBps ?? null;
+               : (pending?.creatorFeeBps ?? null);
          const feeTiers = event.feeTiers ?? pending?.feeTiers ?? undefined;
 
          if (pending) {

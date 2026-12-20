@@ -86,15 +86,22 @@ describe('LaunchCapService (#1349)', () => {
 
       it('clamps remaining at zero when purchased exceeds current cap', async () => {
          mockFindConfig.mockResolvedValue({ ...baseConfig });
-         mockFindPurchases.mockResolvedValue([{ amount: '2000', ledger: 1100 }]);
+         mockFindPurchases.mockResolvedValue([
+            { amount: '2000', ledger: 1100 },
+         ]);
          const status = await getLaunchCapStatus('key-1', 'GW', 1200);
          expect(status.remaining).toBe('0');
          expect(BigInt(status.purchased)).toBeGreaterThan(BigInt(status.cap!));
       });
 
       it('exempt wallets have no cap and no remaining', async () => {
-         mockFindConfig.mockResolvedValue({ ...baseConfig, exemptWallets: ['GW'] });
-         mockFindPurchases.mockResolvedValue([{ amount: '5000', ledger: 1100 }]);
+         mockFindConfig.mockResolvedValue({
+            ...baseConfig,
+            exemptWallets: ['GW'],
+         });
+         mockFindPurchases.mockResolvedValue([
+            { amount: '5000', ledger: 1100 },
+         ]);
          const status = await getLaunchCapStatus('key-1', 'GW', 1500);
          expect(status.exempt).toBe(true);
          expect(status.cap).toBeNull();

@@ -49,7 +49,12 @@ describe('auction routes', () => {
          winnerWallet: null,
       });
       mockAuctionBidFindMany.mockResolvedValue([
-         { id: 'bid-1', auctionId: 'auction-1', bidderId: 'wallet-a', amount: '100' },
+         {
+            id: 'bid-1',
+            auctionId: 'auction-1',
+            bidderId: 'wallet-a',
+            amount: '100',
+         },
       ]);
 
       const res = await supertest(app)
@@ -73,7 +78,12 @@ describe('auction routes', () => {
          winnerWallet: null,
       });
       mockAuctionBidFindMany.mockResolvedValue([
-         { id: 'bid-1', auctionId: 'auction-1', bidderId: 'wallet-a', amount: '100' },
+         {
+            id: 'bid-1',
+            auctionId: 'auction-1',
+            bidderId: 'wallet-a',
+            amount: '100',
+         },
       ]);
       mockAuctionBidCreate.mockResolvedValue({
          id: 'bid-2',
@@ -99,8 +109,18 @@ describe('auction routes', () => {
 
    it('returns bids sorted by highest amount first', async () => {
       mockAuctionBidFindMany.mockResolvedValue([
-         { id: 'bid-2', auctionId: 'auction-1', bidderId: 'wallet-b', amount: '120' },
-         { id: 'bid-1', auctionId: 'auction-1', bidderId: 'wallet-a', amount: '100' },
+         {
+            id: 'bid-2',
+            auctionId: 'auction-1',
+            bidderId: 'wallet-b',
+            amount: '120',
+         },
+         {
+            id: 'bid-1',
+            auctionId: 'auction-1',
+            bidderId: 'wallet-a',
+            amount: '100',
+         },
       ]);
 
       const res = await supertest(app).get('/auctions/auction-1/bids');
@@ -131,13 +151,19 @@ describe('auction routes', () => {
                ]),
                updateMany: jest.fn().mockResolvedValue({ count: 1 }),
             },
-            auction: { update: jest.fn().mockResolvedValue({ id: 'auction-1' }) },
-            registeredKey: { update: jest.fn().mockResolvedValue({ id: 'key-1' }) },
+            auction: {
+               update: jest.fn().mockResolvedValue({ id: 'auction-1' }),
+            },
+            registeredKey: {
+               update: jest.fn().mockResolvedValue({ id: 'key-1' }),
+            },
          })
       );
 
       const { closeAuction } = await import('./auction.service');
-      await expect(closeAuction('auction-1')).resolves.toMatchObject({ id: 'auction-1' });
+      await expect(closeAuction('auction-1')).resolves.toMatchObject({
+         id: 'auction-1',
+      });
       expect(mockTransaction).toHaveBeenCalled();
    });
 });

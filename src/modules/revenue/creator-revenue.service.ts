@@ -42,17 +42,24 @@ function seed(wallet: string): RevenueEvent[] {
 export const creatorRevenueService = {
    async getCreatorRevenue(wallet: string): Promise<RevenueTotals> {
       const events = seed(wallet);
-      const totals = { royalties: 0n, subscription_fees: 0n, dividend_deposits: 0n };
+      const totals = {
+         royalties: 0n,
+         subscription_fees: 0n,
+         dividend_deposits: 0n,
+      };
       let pending = 0n;
       let claimed = 0n;
       for (const e of events) {
          const amt = BigInt(e.amount);
          if (e.type === 'royalty') totals.royalties += amt;
-         else if (e.type === 'subscription_fee') totals.subscription_fees += amt;
-         else if (e.type === 'dividend_deposit') totals.dividend_deposits += amt;
+         else if (e.type === 'subscription_fee')
+            totals.subscription_fees += amt;
+         else if (e.type === 'dividend_deposit')
+            totals.dividend_deposits += amt;
          else if (e.type === 'withdrawal') claimed += amt;
       }
-      const earned = totals.royalties + totals.subscription_fees + totals.dividend_deposits;
+      const earned =
+         totals.royalties + totals.subscription_fees + totals.dividend_deposits;
       pending = earned - claimed;
       const total = earned;
       return {
@@ -65,16 +72,27 @@ export const creatorRevenueService = {
       };
    },
 
-   async getRevenueHistory(wallet: string, page: number, pageSize: number): Promise<PaginationResult> {
-      const events = [...seed(wallet), ...(withdrawalsByWallet.get(wallet) ?? [])];
-      const sorted = events.sort((a, b) => (a.timestamp < b.timestamp ? 1 : -1));
+   async getRevenueHistory(
+      wallet: string,
+      page: number,
+      pageSize: number
+   ): Promise<PaginationResult> {
+      const events = [
+         ...seed(wallet),
+         ...(withdrawalsByWallet.get(wallet) ?? []),
+      ];
+      const sorted = events.sort((a, b) =>
+         a.timestamp < b.timestamp ? 1 : -1
+      );
       const total = sorted.length;
       const start = (page - 1) * pageSize;
       const items = sorted.slice(start, start + pageSize);
       return { items, page, pageSize, total };
    },
 
-   async buildWithdrawTransaction(wallet: string): Promise<UnsignedTransaction> {
+   async buildWithdrawTransaction(
+      wallet: string
+   ): Promise<UnsignedTransaction> {
       const totals = await this.getCreatorRevenue(wallet);
       return {
          type: 'claim_revenue',
@@ -89,7 +107,12 @@ export const creatorRevenueService = {
       };
    },
 
-   async recordWithdrawal(wallet: string, txHash: string, amount: string, sources: Record<string, string>): Promise<void> {
+   async recordWithdrawal(
+      wallet: string,
+      txHash: string,
+      amount: string,
+      sources: Record<string, string>
+   ): Promise<void> {
       const event: RevenueEvent = {
          type: 'withdrawal',
          amount,

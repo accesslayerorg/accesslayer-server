@@ -1,5 +1,9 @@
 import { prisma } from '../../utils/prisma.utils';
-import { cacheGetJson, cacheSetJson, cacheInvalidate } from '../../utils/redis.utils';
+import {
+   cacheGetJson,
+   cacheSetJson,
+   cacheInvalidate,
+} from '../../utils/redis.utils';
 import { logger } from '../../utils/logger.utils';
 import {
    REDIS_KEYS,
@@ -83,15 +87,20 @@ export async function getKeyStaking(keyId: string): Promise<KeyStakingPool> {
 async function readStakingFromChain(
    keyId: string,
    creatorWallet: string | null | undefined
-): Promise<Pick<
-   KeyStakingPool,
-   'stakingPoolBalance' | 'totalStaked'
-> & { stakerCount: number | null } | null> {
+): Promise<
+   | (Pick<KeyStakingPool, 'stakingPoolBalance' | 'totalStaked'> & {
+        stakerCount: number | null;
+     })
+   | null
+> {
    try {
       const ref = await resolveCreatorKeyChainRef(keyId, creatorWallet);
       if (!ref) return null;
 
-      logger.debug({ keyId }, 'Reading staking pool state from on-chain storage');
+      logger.debug(
+         { keyId },
+         'Reading staking pool state from on-chain storage'
+      );
       const state = await readStakingStateFromContract(ref);
       if (!state) return null;
 

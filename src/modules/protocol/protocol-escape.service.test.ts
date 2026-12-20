@@ -1,5 +1,8 @@
 import { Decimal } from '@prisma/client/runtime/library';
-import { computeEscapeStatus, estimateRecoverable } from './protocol-escape.service';
+import {
+   computeEscapeStatus,
+   estimateRecoverable,
+} from './protocol-escape.service';
 
 jest.mock('../../config', () => ({
    envConfig: { PROTOCOL_ESCAPE_DELAY_LEDGERS: 100 },
@@ -28,7 +31,11 @@ describe('computeEscapeStatus', () => {
    });
 
    it('becomes active only once the configured delay has elapsed', () => {
-      const latestPause = { kind: 'paused', ledger: 1000, occurredAt: pausedAt };
+      const latestPause = {
+         kind: 'paused',
+         ledger: 1000,
+         occurredAt: pausedAt,
+      };
 
       const beforeDelay = computeEscapeStatus({
          latestPause,

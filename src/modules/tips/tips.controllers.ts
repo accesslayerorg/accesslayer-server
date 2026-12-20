@@ -3,8 +3,12 @@ import { sendSuccess } from '../../utils/api-response.utils';
 import { getTipMessageContent } from './tips.service';
 
 export const httpGetTipContent: AsyncController = async (req, res, next) => {
-   const keyId = Array.isArray(req.params.key_id) ? req.params.key_id[0] : req.params.key_id;
-   const tipId = Array.isArray(req.params.tip_id) ? req.params.tip_id[0] : req.params.tip_id;
+   const keyId = Array.isArray(req.params.key_id)
+      ? req.params.key_id[0]
+      : req.params.key_id;
+   const tipId = Array.isArray(req.params.tip_id)
+      ? req.params.tip_id[0]
+      : req.params.tip_id;
    if (typeof tipId !== 'string' || !tipId.trim()) {
       res.status(400).json({
          success: false,

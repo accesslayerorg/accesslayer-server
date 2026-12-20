@@ -104,7 +104,9 @@ export async function getFlashLoanViolations(
          txHash: violation.txHash,
          eventIndex: violation.eventIndex,
          occurredAt: violation.occurredAt.toISOString(),
-         clearedAt: violation.clearedAt ? violation.clearedAt.toISOString() : null,
+         clearedAt: violation.clearedAt
+            ? violation.clearedAt.toISOString()
+            : null,
       });
       recentByWallet.set(violation.walletAddress, bucket);
    }
@@ -134,9 +136,11 @@ export async function getFlashLoanViolations(
          alertedAt: status?.alertedAt?.toISOString() ?? null,
          alertCount: status?.alertCount ?? 0,
          suspended,
-         suspendedAt: suspended ? status?.suspendedAt?.toISOString() ?? null : null,
+         suspendedAt: suspended
+            ? (status?.suspendedAt?.toISOString() ?? null)
+            : null,
          suspensionExpiresAt: suspended
-            ? status?.suspensionExpiresAt?.toISOString() ?? null
+            ? (status?.suspensionExpiresAt?.toISOString() ?? null)
             : null,
          recentViolations: recent,
       };

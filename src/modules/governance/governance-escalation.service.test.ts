@@ -78,15 +78,23 @@ describe('computeParticipationRate', () => {
    });
 
    it('returns null for a non-numeric total', async () => {
-      await expect(computeParticipationRate('k', 'p', 'abc')).resolves.toBeNull();
-      await expect(computeParticipationRate('k', 'p', 'Infinity')).resolves.toBeNull();
-      await expect(computeParticipationRate('k', 'p', '-5')).resolves.toBeNull();
+      await expect(
+         computeParticipationRate('k', 'p', 'abc')
+      ).resolves.toBeNull();
+      await expect(
+         computeParticipationRate('k', 'p', 'Infinity')
+      ).resolves.toBeNull();
+      await expect(
+         computeParticipationRate('k', 'p', '-5')
+      ).resolves.toBeNull();
       expect(aggregate).not.toHaveBeenCalled();
    });
 
    it('returns the cast weight over the total', async () => {
       aggregate.mockResolvedValue({ _sum: { weight: '25' } });
-      await expect(computeParticipationRate('k', 'p', '100')).resolves.toBe(0.25);
+      await expect(computeParticipationRate('k', 'p', '100')).resolves.toBe(
+         0.25
+      );
       expect(aggregate).toHaveBeenCalledWith({
          where: { keyId: 'k', proposalId: 'p' },
          _sum: { weight: true },

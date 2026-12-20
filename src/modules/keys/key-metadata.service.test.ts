@@ -5,7 +5,11 @@ jest.mock('../../utils/redis.utils', () => ({
    cacheGetJson: jest.fn(async (key: string) => {
       const raw = redisStore.get(key);
       if (!raw) return null;
-      try { return JSON.parse(raw); } catch { return null; }
+      try {
+         return JSON.parse(raw);
+      } catch {
+         return null;
+      }
    }),
    cacheSetJson: jest.fn(async (key: string, value: unknown, _ttl: number) => {
       redisStore.set(key, JSON.stringify(value));
@@ -27,7 +31,11 @@ jest.mock('../../utils/prisma.utils', () => ({
 }));
 
 import { prisma } from '../../utils/prisma.utils';
-import { getKeyMetadata, KeyNotFoundError, invalidateKeyMetadataCache } from './key-metadata.service';
+import {
+   getKeyMetadata,
+   KeyNotFoundError,
+   invalidateKeyMetadataCache,
+} from './key-metadata.service';
 import { REDIS_KEYS } from '../../constants/notifications.constants';
 import {
    creatorKeysFixture as fixture,
@@ -106,7 +114,9 @@ describe('key-metadata.service', () => {
 
    it('throws KeyNotFoundError for unknown key IDs', async () => {
       (prisma.creatorProfile.findUnique as jest.Mock).mockResolvedValue(null);
-      await expect(getKeyMetadata('missing')).rejects.toBeInstanceOf(KeyNotFoundError);
+      await expect(getKeyMetadata('missing')).rejects.toBeInstanceOf(
+         KeyNotFoundError
+      );
    });
 
    it('invalidation removes the cached entry', async () => {
@@ -172,7 +182,9 @@ describe('key-metadata.service', () => {
       });
 
       it('falls back to the database when RPC returns an HTTP error', async () => {
-         fetchSpy.mockResolvedValue(new Response('unavailable', { status: 503 }));
+         fetchSpy.mockResolvedValue(
+            new Response('unavailable', { status: 503 })
+         );
 
          await expect(getKeyMetadata('key-1')).resolves.toEqual({
             name: 'DB Alice',

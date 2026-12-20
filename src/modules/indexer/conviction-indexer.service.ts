@@ -188,7 +188,10 @@ export async function processConvictionEvents(
          return;
       }
 
-      if (typeLower === 'proposal_executed' || typeLower === 'proposalexecuted') {
+      if (
+         typeLower === 'proposal_executed' ||
+         typeLower === 'proposalexecuted'
+      ) {
          const active = await prisma.convictionStake.findMany({
             where: { proposalId, isActive: true },
             select: { amount: true },

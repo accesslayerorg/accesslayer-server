@@ -28,8 +28,12 @@ describe('BenchmarkService', () => {
    it('returns cached benchmark series when present', async () => {
       const cached = {
          range: '7d',
-         equalWeightMarket: [{ date: '2026-11-24', value: 100, priceCarriedForward: false }],
-         top10Volume: [{ date: '2026-11-24', value: 100, priceCarriedForward: false }],
+         equalWeightMarket: [
+            { date: '2026-11-24', value: 100, priceCarriedForward: false },
+         ],
+         top10Volume: [
+            { date: '2026-11-24', value: 100, priceCarriedForward: false },
+         ],
          xlm: [{ date: '2026-11-24', value: 100, priceCarriedForward: false }],
          returnsPct: { equalWeightMarket: 0, top10Volume: 0, xlm: 0 },
       };
@@ -50,7 +54,9 @@ describe('BenchmarkService', () => {
       ]);
 
       const now = new Date('2026-11-10T12:00:00Z');
-      ((prisma as any).creatorPriceHistory.findMany as jest.Mock).mockResolvedValue([
+      (
+         (prisma as any).creatorPriceHistory.findMany as jest.Mock
+      ).mockResolvedValue([
          {
             creatorId: 'k1',
             price: BigInt(10_000_000),
@@ -68,7 +74,9 @@ describe('BenchmarkService', () => {
       expect(res.equalWeightMarket[0].value).toBe(100);
       expect(res.top10Volume[0].value).toBe(100);
       expect(res.xlm[0].value).toBe(100);
-      expect(res.equalWeightMarket[res.equalWeightMarket.length - 1].value).toBe(150);
+      expect(
+         res.equalWeightMarket[res.equalWeightMarket.length - 1].value
+      ).toBe(150);
       expect(res.returnsPct.equalWeightMarket).toBe(50);
       expect(cacheSetJson).toHaveBeenCalledWith(
          'benchmark:series:v1:7d',

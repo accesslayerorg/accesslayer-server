@@ -18,14 +18,22 @@ let started = false;
 /** Milliseconds from `now` until the next epoch boundary + settle delay. */
 export function msUntilNextLpRewardRun(now: Date = new Date()): number {
    const t = now.getTime();
-   const nextBoundary = Math.floor(t / LP_REWARD_EPOCH_MS) * LP_REWARD_EPOCH_MS + LP_REWARD_SETTLE_MS;
-   return nextBoundary > t ? nextBoundary - t : nextBoundary + LP_REWARD_EPOCH_MS - t;
+   const nextBoundary =
+      Math.floor(t / LP_REWARD_EPOCH_MS) * LP_REWARD_EPOCH_MS +
+      LP_REWARD_SETTLE_MS;
+   return nextBoundary > t
+      ? nextBoundary - t
+      : nextBoundary + LP_REWARD_EPOCH_MS - t;
 }
 
 /** Runs the accrual once; overlapping invocations are skipped. */
-export async function runLpRewardAccrualTick(now: Date = new Date()): Promise<boolean> {
+export async function runLpRewardAccrualTick(
+   now: Date = new Date()
+): Promise<boolean> {
    if (running) {
-      logger.warn('lp-reward-accrual: previous run still in progress, skipping');
+      logger.warn(
+         'lp-reward-accrual: previous run still in progress, skipping'
+      );
       return false;
    }
    running = true;
@@ -33,7 +41,10 @@ export async function runLpRewardAccrualTick(now: Date = new Date()): Promise<bo
       await runLpRewardAccrual(now);
       return true;
    } catch (error) {
-      logger.error({ err: error }, 'lp-reward-accrual failed with an unexpected error');
+      logger.error(
+         { err: error },
+         'lp-reward-accrual failed with an unexpected error'
+      );
       return false;
    } finally {
       running = false;
@@ -59,7 +70,10 @@ export function startLpRewardAccrualJob(): void {
    void runLpRewardAccrualTick();
    scheduleNext();
 
-   logger.info({ lpFeeBps: envConfig.LP_FEE_BPS }, 'lp-reward-accrual job started');
+   logger.info(
+      { lpFeeBps: envConfig.LP_FEE_BPS },
+      'lp-reward-accrual job started'
+   );
 }
 
 export function stopLpRewardAccrualJob(): void {

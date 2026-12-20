@@ -73,10 +73,8 @@ describe('ReturnsService & TWR math', () => {
          dailyPricesByKey,
       });
 
-      expect(withDeposit.series.map((p) => p.value)).toEqual([100, 200, 100]);
-      expect(withoutDeposit.series.map((p) => p.value)).toEqual([
-         100, 200, 100,
-      ]);
+      expect(withDeposit.series.map(p => p.value)).toEqual([100, 200, 100]);
+      expect(withoutDeposit.series.map(p => p.value)).toEqual([100, 200, 100]);
       expect(withDeposit.totalReturnPct).toBe(0);
       expect(withoutDeposit.totalReturnPct).toBe(0);
    });
@@ -116,9 +114,9 @@ describe('ReturnsService & TWR math', () => {
    });
 
    it('returns empty series without errors for empty portfolios', async () => {
-      ((prisma as any).balanceCheckpoint.findMany as jest.Mock).mockResolvedValue(
-         []
-      );
+      (
+         (prisma as any).balanceCheckpoint.findMany as jest.Mock
+      ).mockResolvedValue([]);
 
       const service = new ReturnsService();
       const res = await service.timeWeighted('GEMPTY', '30d');

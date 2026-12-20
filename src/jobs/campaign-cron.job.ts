@@ -17,15 +17,22 @@ const MIN_INTERVAL_MS = 1_000;
 let evaluationTimer: NodeJS.Timeout | null = null;
 let endCheckTimer: NodeJS.Timeout | null = null;
 
-let evaluationInFlight: Promise<Awaited<ReturnType<typeof executeDailyEvaluation>>> | null = null;
-let endCheckInFlight: Promise<Awaited<ReturnType<typeof executeCampaignEndCheck>>> | null = null;
+let evaluationInFlight: Promise<
+   Awaited<ReturnType<typeof executeDailyEvaluation>>
+> | null = null;
+let endCheckInFlight: Promise<
+   Awaited<ReturnType<typeof executeCampaignEndCheck>>
+> | null = null;
 
 let evaluationStopping = false;
 let endCheckStopping = false;
 
 function resolveIntervalMs(rawMs: number, jobName: string): number {
    if (!Number.isFinite(rawMs) || rawMs <= 0) {
-      logger.warn({ rawMs, jobName }, 'Invalid cron interval; falling back to minimum');
+      logger.warn(
+         { rawMs, jobName },
+         'Invalid cron interval; falling back to minimum'
+      );
       return MIN_INTERVAL_MS;
    }
    return Math.max(MIN_INTERVAL_MS, rawMs);
@@ -93,9 +100,7 @@ export async function runDailyCampaignEvaluation(
  * Runs the campaign expiry transition check.
  * Coalesces overlapping runs so concurrent ticks do not race transitions.
  */
-export async function runCampaignEndCheck(
-   deps?: Partial<CampaignServiceDeps>
-) {
+export async function runCampaignEndCheck(deps?: Partial<CampaignServiceDeps>) {
    if (endCheckInFlight) {
       logger.debug('Campaign end check coalesced: cycle in flight');
       return endCheckInFlight;
@@ -154,7 +159,9 @@ export function startCampaignDailyEvaluationJob(): void {
    );
 }
 
-export async function stopCampaignDailyEvaluationJob(drain = false): Promise<void> {
+export async function stopCampaignDailyEvaluationJob(
+   drain = false
+): Promise<void> {
    evaluationStopping = true;
    if (evaluationTimer) {
       clearInterval(evaluationTimer);

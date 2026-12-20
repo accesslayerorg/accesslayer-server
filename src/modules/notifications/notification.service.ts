@@ -16,9 +16,7 @@ import { NotificationItem } from './notification.types';
 async function getLastReadAt(walletAddress: string): Promise<Date | null> {
    const redis = getRedis();
    if (!redis) return null;
-   const raw = await redis.get(
-      REDIS_KEYS.notificationsReadAt(walletAddress)
-   );
+   const raw = await redis.get(REDIS_KEYS.notificationsReadAt(walletAddress));
    if (!raw) {
       return null;
    }
@@ -132,30 +130,28 @@ async function buildKeyDeprecated(
       },
    });
 
-   return deprecatedKeys.map((key) => {
-         // deprecatedAt is guaranteed non-null by the where: { not: null } filter above
-         const createdAt = key.deprecatedAt!;
-         return {
-            id: `key_deprecated:${key.id}`,
-            type: NOTIFICATION_TYPES.KEY_DEPRECATED,
-            createdAt: createdAt.toISOString(),
-            read: isRead(createdAt, lastReadAt),
-            payload: {
-               keyId: key.id,
-               reason: key.reason ?? null,
-               successorKeyId: key.successorKeyId ?? null,
-               buybackPriceXlm:
-                  key.buybackPriceXlm !== null &&
-                  key.buybackPriceXlm !== undefined
-                     ? String(key.buybackPriceXlm)
-                     : null,
-               buybackExpiresAt: key.buybackExpiresAt
-                  ? key.buybackExpiresAt.toISOString()
+   return deprecatedKeys.map(key => {
+      // deprecatedAt is guaranteed non-null by the where: { not: null } filter above
+      const createdAt = key.deprecatedAt!;
+      return {
+         id: `key_deprecated:${key.id}`,
+         type: NOTIFICATION_TYPES.KEY_DEPRECATED,
+         createdAt: createdAt.toISOString(),
+         read: isRead(createdAt, lastReadAt),
+         payload: {
+            keyId: key.id,
+            reason: key.reason ?? null,
+            successorKeyId: key.successorKeyId ?? null,
+            buybackPriceXlm:
+               key.buybackPriceXlm !== null && key.buybackPriceXlm !== undefined
+                  ? String(key.buybackPriceXlm)
                   : null,
-            },
-         };
-      }
-   );
+            buybackExpiresAt: key.buybackExpiresAt
+               ? key.buybackExpiresAt.toISOString()
+               : null,
+         },
+      };
+   });
 }
 
 export async function buildKeySunsetFlagged(
@@ -181,7 +177,7 @@ export async function buildKeySunsetFlagged(
       },
    });
 
-   return sunsetKeys.map((key) => {
+   return sunsetKeys.map(key => {
       const createdAt = key.deprecatedAt!;
       return {
          id: `key_sunset_flagged:${key.id}`,
@@ -321,19 +317,21 @@ async function buildPriceAlertTriggered(
 
    return alerts.flatMap(alert => {
       if (!alert.triggeredAt) return [];
-      return [{
-         id: `price_alert_triggered:${alert.id}`,
-         type: NOTIFICATION_TYPES.PRICE_ALERT_TRIGGERED,
-         createdAt: alert.triggeredAt.toISOString(),
-         read: isRead(alert.triggeredAt, lastReadAt),
-         payload: {
-            alertId: alert.id,
-            keyId: alert.creatorId,
-            direction: alert.direction,
-            targetPrice: alert.targetPrice.toString(),
-            triggeredPrice: alert.triggeredPrice?.toString() ?? null,
+      return [
+         {
+            id: `price_alert_triggered:${alert.id}`,
+            type: NOTIFICATION_TYPES.PRICE_ALERT_TRIGGERED,
+            createdAt: alert.triggeredAt.toISOString(),
+            read: isRead(alert.triggeredAt, lastReadAt),
+            payload: {
+               alertId: alert.id,
+               keyId: alert.creatorId,
+               direction: alert.direction,
+               targetPrice: alert.targetPrice.toString(),
+               triggeredPrice: alert.triggeredPrice?.toString() ?? null,
+            },
          },
-      }];
+      ];
    });
 }
 

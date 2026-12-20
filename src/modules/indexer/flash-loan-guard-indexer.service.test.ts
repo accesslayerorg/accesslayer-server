@@ -25,7 +25,12 @@ jest.mock('../../config', () => ({
    },
 }));
 jest.mock('../../utils/logger.utils', () => ({
-   logger: { warn: jest.fn(), info: jest.fn(), debug: jest.fn(), error: jest.fn() },
+   logger: {
+      warn: jest.fn(),
+      info: jest.fn(),
+      debug: jest.fn(),
+      error: jest.fn(),
+   },
 }));
 jest.mock('../../utils/audit.utils', () => ({
    emitAuditEvent: jest.fn().mockResolvedValue(undefined),
@@ -52,8 +57,14 @@ jest.mock('../../utils/prisma.utils', () => ({
    },
 }));
 
-const violation = prisma.flashLoanViolation as unknown as Record<string, jest.Mock>;
-const guardStatus = prisma.flashLoanGuardStatus as unknown as Record<string, jest.Mock>;
+const violation = prisma.flashLoanViolation as unknown as Record<
+   string,
+   jest.Mock
+>;
+const guardStatus = prisma.flashLoanGuardStatus as unknown as Record<
+   string,
+   jest.Mock
+>;
 const config = envConfig as unknown as Record<string, unknown>;
 
 const HOUR = 60 * 60 * 1000;
@@ -116,14 +127,18 @@ describe('processFlashLoanGuardEvents', () => {
    });
 
    it('ignores other event types', async () => {
-      await processFlashLoanGuardEvents([event({ eventType: 'OTHER' }) as never]);
+      await processFlashLoanGuardEvents([
+         event({ eventType: 'OTHER' }) as never,
+      ]);
       expect(violation.create).not.toHaveBeenCalled();
    });
 
    it.each(['walletAddress', 'ledger', 'txHash', 'eventIndex'])(
       'skips an event missing %s with a warning',
       async field => {
-         await processFlashLoanGuardEvents([event({ [field]: undefined }) as never]);
+         await processFlashLoanGuardEvents([
+            event({ [field]: undefined }) as never,
+         ]);
          expect(violation.create).not.toHaveBeenCalled();
          expect(logger.warn).toHaveBeenCalledWith(
             expect.objectContaining({ missingField: field }),
@@ -133,7 +148,9 @@ describe('processFlashLoanGuardEvents', () => {
    );
 
    it('does not double count a replayed event', async () => {
-      violation.create.mockResolvedValueOnce({}).mockRejectedValueOnce(duplicateError());
+      violation.create
+         .mockResolvedValueOnce({})
+         .mockRejectedValueOnce(duplicateError());
       await processFlashLoanGuardEvents([event() as never]);
       await processFlashLoanGuardEvents([event() as never]);
       expect(violation.create).toHaveBeenCalledTimes(2);
@@ -148,16 +165,31 @@ describe('processFlashLoanGuardEvents', () => {
 
    it('counts out-of-order events by their own timestamps', async () => {
       await processFlashLoanGuardEvents([
-         event({ txHash: 'tx-b', ledger: 200, occurredAt: '2026-12-20T11:30:00Z' }) as never,
-         event({ txHash: 'tx-a', ledger: 100, occurredAt: '2026-12-20T09:00:00Z' }) as never,
+         event({
+            txHash: 'tx-b',
+            ledger: 200,
+            occurredAt: '2026-12-20T11:30:00Z',
+         }) as never,
+         event({
+            txHash: 'tx-a',
+            ledger: 100,
+            occurredAt: '2026-12-20T09:00:00Z',
+         }) as never,
       ]);
       expect(violation.create).toHaveBeenCalledTimes(2);
-      const occurred = violation.create.mock.calls.map(c => c[0].data.occurredAt.toISOString());
-      expect(occurred).toEqual(['2026-12-20T11:30:00.000Z', '2026-12-20T09:00:00.000Z']);
+      const occurred = violation.create.mock.calls.map(c =>
+         c[0].data.occurredAt.toISOString()
+      );
+      expect(occurred).toEqual([
+         '2026-12-20T11:30:00.000Z',
+         '2026-12-20T09:00:00.000Z',
+      ]);
    });
 
    it('falls back to the current time for a missing or invalid timestamp', async () => {
-      await processFlashLoanGuardEvents([event({ occurredAt: undefined }) as never]);
+      await processFlashLoanGuardEvents([
+         event({ occurredAt: undefined }) as never,
+      ]);
       await processFlashLoanGuardEvents([
          event({ txHash: 'tx-2', occurredAt: 'not a date' }) as never,
       ]);
@@ -168,7 +200,9 @@ describe('processFlashLoanGuardEvents', () => {
 
    it('propagates a database failure other than a duplicate', async () => {
       violation.create.mockRejectedValue(new Error('db down'));
-      await expect(processFlashLoanGuardEvents([event() as never])).rejects.toThrow('db down');
+      await expect(
+         processFlashLoanGuardEvents([event() as never])
+      ).rejects.toThrow('db down');
    });
 });
 
@@ -198,7 +232,9 @@ describe('evaluateViolationThreshold', () => {
          lastAlertedViolationCount: 3,
          autoSuspended: true,
       });
-      expect(created.suspensionExpiresAt).toEqual(new Date(NOW.getTime() + 12 * HOUR));
+      expect(created.suspensionExpiresAt).toEqual(
+         new Date(NOW.getTime() + 12 * HOUR)
+      );
       expect(emitAuditEvent).toHaveBeenCalledTimes(2); // alert and suspension
       expect(createAuditEntry).toHaveBeenCalledTimes(2);
    });
@@ -232,7 +268,11 @@ describe('evaluateViolationThreshold', () => {
    it('does not suspend when auto-suspend is disabled', async () => {
       config.FLASH_LOAN_AUTO_SUSPEND_ENABLED = false;
       violation.count.mockResolvedValue(5);
-      guardStatus.upsert.mockResolvedValue({ suspendedAt: null, suspensionExpiresAt: null, autoSuspended: false });
+      guardStatus.upsert.mockResolvedValue({
+         suspendedAt: null,
+         suspensionExpiresAt: null,
+         autoSuspended: false,
+      });
       const result = await evaluateViolationThreshold(WALLET, NOW);
       expect(result).toMatchObject({ alerted: true, suspended: false });
    });
@@ -241,7 +281,9 @@ describe('evaluateViolationThreshold', () => {
       config.FLASH_LOAN_SUSPENSION_DURATION_HOURS = 0;
       violation.count.mockResolvedValue(3);
       await evaluateViolationThreshold(WALLET, NOW);
-      expect(guardStatus.upsert.mock.calls[0][0].create.suspensionExpiresAt).toBeNull();
+      expect(
+         guardStatus.upsert.mock.calls[0][0].create.suspensionExpiresAt
+      ).toBeNull();
    });
 
    it('keeps an active suspension window instead of extending it', async () => {
@@ -267,32 +309,52 @@ describe('suspension queries', () => {
 
    it('is active before the expiry, inactive at and after it', async () => {
       const expires = new Date(NOW.getTime() + HOUR);
-      guardStatus.findUnique.mockResolvedValue({ suspendedAt: NOW, suspensionExpiresAt: expires });
+      guardStatus.findUnique.mockResolvedValue({
+         suspendedAt: NOW,
+         suspensionExpiresAt: expires,
+      });
       await expect(isWalletSuspended(WALLET, NOW)).resolves.toBe(true);
-      await expect(isWalletSuspended(WALLET, new Date(expires.getTime() - 1))).resolves.toBe(true);
+      await expect(
+         isWalletSuspended(WALLET, new Date(expires.getTime() - 1))
+      ).resolves.toBe(true);
       await expect(isWalletSuspended(WALLET, expires)).resolves.toBe(false);
-      await expect(isWalletSuspended(WALLET, new Date(expires.getTime() + 1))).resolves.toBe(false);
+      await expect(
+         isWalletSuspended(WALLET, new Date(expires.getTime() + 1))
+      ).resolves.toBe(false);
    });
 
    it('is active indefinitely when there is no expiry', async () => {
-      guardStatus.findUnique.mockResolvedValue({ suspendedAt: NOW, suspensionExpiresAt: null });
-      await expect(isWalletSuspended(WALLET, new Date('2030-01-01'))).resolves.toBe(true);
+      guardStatus.findUnique.mockResolvedValue({
+         suspendedAt: NOW,
+         suspensionExpiresAt: null,
+      });
+      await expect(
+         isWalletSuspended(WALLET, new Date('2030-01-01'))
+      ).resolves.toBe(true);
    });
 
    it('is not active when no suspension was ever set', async () => {
-      guardStatus.findUnique.mockResolvedValue({ suspendedAt: null, suspensionExpiresAt: null });
+      guardStatus.findUnique.mockResolvedValue({
+         suspendedAt: null,
+         suspensionExpiresAt: null,
+      });
       await expect(isWalletSuspended(WALLET, NOW)).resolves.toBe(false);
    });
 });
 
 describe('assertWalletNotSuspended', () => {
    it('passes for a wallet that is not suspended', async () => {
-      await expect(assertWalletNotSuspended(WALLET, NOW)).resolves.toBeUndefined();
+      await expect(
+         assertWalletNotSuspended(WALLET, NOW)
+      ).resolves.toBeUndefined();
    });
 
    it('throws a WalletSuspendedError that names the end of the suspension', async () => {
       const expires = new Date(NOW.getTime() + HOUR);
-      guardStatus.findUnique.mockResolvedValue({ suspendedAt: NOW, suspensionExpiresAt: expires });
+      guardStatus.findUnique.mockResolvedValue({
+         suspendedAt: NOW,
+         suspensionExpiresAt: expires,
+      });
       const error = await assertWalletNotSuspended(WALLET, NOW).catch(e => e);
       expect(error).toBeInstanceOf(WalletSuspendedError);
       expect(error.walletAddress).toBe(WALLET);
@@ -300,7 +362,10 @@ describe('assertWalletNotSuspended', () => {
    });
 
    it('describes an indefinite suspension', async () => {
-      guardStatus.findUnique.mockResolvedValue({ suspendedAt: NOW, suspensionExpiresAt: null });
+      guardStatus.findUnique.mockResolvedValue({
+         suspendedAt: NOW,
+         suspensionExpiresAt: null,
+      });
       await expect(assertWalletNotSuspended(WALLET, NOW)).rejects.toThrow(
          'until the violation history clears'
       );
@@ -321,10 +386,15 @@ describe('liftWalletSuspension', () => {
          },
       });
       expect(emitAuditEvent).toHaveBeenCalledWith(
-         expect.objectContaining({ action: 'flash_loan_wallet_suspension_lifted', actor: 'admin-1' })
+         expect.objectContaining({
+            action: 'flash_loan_wallet_suspension_lifted',
+            actor: 'admin-1',
+         })
       );
       expect(createAuditEntry).toHaveBeenCalledWith(
-         expect.objectContaining({ actionType: 'flash_loan_wallet_suspension_lifted' })
+         expect.objectContaining({
+            actionType: 'flash_loan_wallet_suspension_lifted',
+         })
       );
    });
 });
@@ -355,10 +425,22 @@ describe('clearExpiredFlashLoanViolations', () => {
          { id: 'a1', walletAddress: 'A' },
          { id: 'b1', walletAddress: 'B' },
       ]);
-      violation.groupBy.mockResolvedValue([{ walletAddress: 'B', _count: { _all: 3 } }]);
+      violation.groupBy.mockResolvedValue([
+         { walletAddress: 'B', _count: { _all: 3 } },
+      ]);
       guardStatus.findMany.mockResolvedValue([
-         { walletAddress: 'A', violationCount: 5, suspendedAt: new Date(NOW.getTime() - 20 * HOUR), suspensionExpiresAt: new Date(NOW.getTime() - HOUR) },
-         { walletAddress: 'B', violationCount: 5, suspendedAt: new Date(NOW.getTime() - 20 * HOUR), suspensionExpiresAt: null },
+         {
+            walletAddress: 'A',
+            violationCount: 5,
+            suspendedAt: new Date(NOW.getTime() - 20 * HOUR),
+            suspensionExpiresAt: new Date(NOW.getTime() - HOUR),
+         },
+         {
+            walletAddress: 'B',
+            violationCount: 5,
+            suspendedAt: new Date(NOW.getTime() - 20 * HOUR),
+            suspensionExpiresAt: null,
+         },
       ]);
       const result = await clearExpiredFlashLoanViolations(NOW);
       expect(result.clearedCount).toBe(2);
@@ -374,7 +456,12 @@ describe('clearExpiredFlashLoanViolations', () => {
       violation.findMany.mockResolvedValue([{ id: 'a1', walletAddress: 'A' }]);
       violation.groupBy.mockResolvedValue([]);
       guardStatus.findMany.mockResolvedValue([
-         { walletAddress: 'A', violationCount: 5, suspendedAt: new Date(NOW.getTime() - HOUR), suspensionExpiresAt: new Date(NOW.getTime() + HOUR) },
+         {
+            walletAddress: 'A',
+            violationCount: 5,
+            suspendedAt: new Date(NOW.getTime() - HOUR),
+            suspensionExpiresAt: new Date(NOW.getTime() + HOUR),
+         },
       ]);
       const result = await clearExpiredFlashLoanViolations(NOW);
       expect(result.liftedSuspensions).toEqual([]);
@@ -386,6 +473,8 @@ describe('clearExpiredFlashLoanViolations', () => {
 
    it('propagates a database failure during cleanup', async () => {
       violation.findMany.mockRejectedValue(new Error('db down'));
-      await expect(clearExpiredFlashLoanViolations(NOW)).rejects.toThrow('db down');
+      await expect(clearExpiredFlashLoanViolations(NOW)).rejects.toThrow(
+         'db down'
+      );
    });
 });

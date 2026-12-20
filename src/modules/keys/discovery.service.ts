@@ -219,14 +219,13 @@ export async function getTrending(limit: number): Promise<TrendingResponse> {
    const profiles = await fetchProfiles(ranked.map(([id]) => id));
    const topVolume = ranked[0]?.[1] ?? 0n;
 
-   const items: TrendingKey[] = ranked
-      .flatMap(([id, vol]) => {
-         const p = profiles.get(id);
-         if (!p) return [];
-         return [
-            { ...baseKey(p, vol), velocity_badge: velocityBadge(vol, topVolume) },
-         ];
-      });
+   const items: TrendingKey[] = ranked.flatMap(([id, vol]) => {
+      const p = profiles.get(id);
+      if (!p) return [];
+      return [
+         { ...baseKey(p, vol), velocity_badge: velocityBadge(vol, topVolume) },
+      ];
+   });
 
    const body: TrendingResponse = { items, cached_at: Date.now() };
    cacheSet(cacheKey, body);
@@ -261,7 +260,12 @@ export async function getNewKeys(limit: number): Promise<NewResponse> {
    const items: NewKey[] = recent.flatMap(r => {
       const p = profiles.get(r.id);
       if (!p) return [];
-      return [{ ...baseKey(p, volMap.get(r.id) ?? 0n), deployed_at: r.createdAt.toISOString() }];
+      return [
+         {
+            ...baseKey(p, volMap.get(r.id) ?? 0n),
+            deployed_at: r.createdAt.toISOString(),
+         },
+      ];
    });
 
    const body: NewResponse = { items, cached_at: Date.now() };
@@ -277,7 +281,9 @@ export interface GraduatingResponse {
 }
 
 /** Keys whose circulating supply is within 10 % of their final supply milestone. */
-export async function getGraduating(limit: number): Promise<GraduatingResponse> {
+export async function getGraduating(
+   limit: number
+): Promise<GraduatingResponse> {
    const cacheKey = buildDiscoveryCacheKey('graduating', limit);
    const hit = cacheGet<GraduatingResponse>(cacheKey);
    if (hit) return hit;
@@ -357,7 +363,10 @@ export async function getSpotlight(): Promise<SpotlightResponse> {
       if (hit.no_spotlight) return hit;
 
       const endMs = new Date(hit.end_time as string).getTime();
-      const timeRemaining = Math.max(0, Math.floor((endMs - Date.now()) / 1000));
+      const timeRemaining = Math.max(
+         0,
+         Math.floor((endMs - Date.now()) / 1000)
+      );
 
       if (timeRemaining === 0) {
          return { no_spotlight: true };
@@ -380,7 +389,12 @@ export async function getSpotlight(): Promise<SpotlightResponse> {
    // Fetch creator info directly since we need handle and display name
    const creatorProfile = await prisma.creatorProfile.findUnique({
       where: { id: spotlight.keyId },
-      select: { id: true, handle: true, displayName: true, priceSnapshot: { select: { currentPrice: true, price24hAgo: true } } }
+      select: {
+         id: true,
+         handle: true,
+         displayName: true,
+         priceSnapshot: { select: { currentPrice: true, price24hAgo: true } },
+      },
    });
 
    if (!creatorProfile) {

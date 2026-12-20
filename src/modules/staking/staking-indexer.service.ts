@@ -144,8 +144,7 @@ export async function processStakeNftMintedEvents(
       }
 
       const mintedAt = new Date(e.mintedAt);
-      const lockExpiresAt =
-         e.lockExpiresAt ? new Date(e.lockExpiresAt) : null;
+      const lockExpiresAt = e.lockExpiresAt ? new Date(e.lockExpiresAt) : null;
 
       const nft = await prisma.$transaction(async tx => {
          // 1. Create the NFT record.

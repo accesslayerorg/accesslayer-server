@@ -5,7 +5,9 @@ jest.mock('../../config', () => ({
       FRONTEND_URL: 'https://app.test',
    },
 }));
-jest.mock('../../utils/mail.utils', () => ({ SendMail: jest.fn().mockResolvedValue(true) }));
+jest.mock('../../utils/mail.utils', () => ({
+   SendMail: jest.fn().mockResolvedValue(true),
+}));
 jest.mock('../../utils/prisma.utils', () => ({
    prisma: {
       ticket: {
@@ -17,8 +19,16 @@ jest.mock('../../utils/prisma.utils', () => ({
          findUniqueOrThrow: jest.fn(),
          update: jest.fn(),
       },
-      ticketMessage: { create: jest.fn(), updateMany: jest.fn(), findUnique: jest.fn() },
-      ticketAttachment: { findFirst: jest.fn(), findUnique: jest.fn(), updateMany: jest.fn() },
+      ticketMessage: {
+         create: jest.fn(),
+         updateMany: jest.fn(),
+         findUnique: jest.fn(),
+      },
+      ticketAttachment: {
+         findFirst: jest.fn(),
+         findUnique: jest.fn(),
+         updateMany: jest.fn(),
+      },
       ticketStatusChange: { create: jest.fn() },
       user: { findUnique: jest.fn() },
       $transaction: jest.fn(),
@@ -44,10 +54,15 @@ import {
 } from './support-ticket.service';
 import { ATTACHMENT_UPLOAD_PURPOSE } from './support.constants';
 
-const db = prisma as unknown as Record<string, Record<string, jest.Mock>> & { $transaction: jest.Mock };
+const db = prisma as unknown as Record<string, Record<string, jest.Mock>> & {
+   $transaction: jest.Mock;
+};
 const mockSend = SendMail as unknown as jest.Mock;
 const NOW = new Date('2026-11-24T12:00:00Z');
-const PNG = Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), Buffer.from('data')]);
+const PNG = Buffer.concat([
+   Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
+   Buffer.from('data'),
+]);
 
 const ticketRow = (overrides: Record<string, unknown> = {}) => ({
    id: 't1',
@@ -92,7 +107,14 @@ describe('createSupportTicket', () => {
       db.ticket.create.mockResolvedValue(
          ticketRow({
             attachments: [
-               { id: 'a1', fileName: 'shot.png', contentType: 'image/png', sizeBytes: 100, status: 'pending', uploadedAt: null },
+               {
+                  id: 'a1',
+                  fileName: 'shot.png',
+                  contentType: 'image/png',
+                  sizeBytes: 100,
+                  status: 'pending',
+                  uploadedAt: null,
+               },
             ],
          })
       );
@@ -103,7 +125,13 @@ describe('createSupportTicket', () => {
             category: 'payments',
             subject: 'Payment missing',
             description: 'My payment did not arrive.',
-            attachments: [{ fileName: 'shot.png', contentType: 'image/png', sizeBytes: 100 }],
+            attachments: [
+               {
+                  fileName: 'shot.png',
+                  contentType: 'image/png',
+                  sizeBytes: 100,
+               },
+            ],
          },
          NOW
       );
@@ -123,9 +151,11 @@ describe('createSupportTicket', () => {
 });
 
 describe('ticket ownership', () => {
-   it('scopes a lookup to the caller so another user\'s ticket is not found', async () => {
+   it("scopes a lookup to the caller so another user's ticket is not found", async () => {
       db.ticket.findFirst.mockResolvedValue(null);
-      await expect(getUserTicket('user-2', 't1')).rejects.toBeInstanceOf(TicketNotFoundError);
+      await expect(getUserTicket('user-2', 't1')).rejects.toBeInstanceOf(
+         TicketNotFoundError
+      );
       expect(db.ticket.findFirst).toHaveBeenCalledWith(
          expect.objectContaining({ where: { id: 't1', userId: 'user-2' } })
       );
@@ -135,7 +165,9 @@ describe('ticket ownership', () => {
 describe('addUserMessage', () => {
    it('refuses messages on a closed ticket', async () => {
       db.ticket.findFirst.mockResolvedValue({ id: 't1', status: 'closed' });
-      await expect(addUserMessage('user-1', 't1', 'hello')).rejects.toBeInstanceOf(TicketClosedError);
+      await expect(
+         addUserMessage('user-1', 't1', 'hello')
+      ).rejects.toBeInstanceOf(TicketClosedError);
       expect(db.$transaction).not.toHaveBeenCalled();
    });
 
@@ -143,12 +175,19 @@ describe('addUserMessage', () => {
       db.ticket.findFirst.mockResolvedValue({ id: 't1', status: 'waiting' });
       const tx = {
          ticketMessage: {
-            create: jest.fn().mockResolvedValue({ id: 'm1', authorType: 'user', body: 'hi', createdAt: NOW }),
+            create: jest.fn().mockResolvedValue({
+               id: 'm1',
+               authorType: 'user',
+               body: 'hi',
+               createdAt: NOW,
+            }),
          },
          ticket: { update: jest.fn() },
          ticketStatusChange: { create: jest.fn() },
       };
-      db.$transaction.mockImplementation(async (callback: (t: typeof tx) => unknown) => callback(tx));
+      db.$transaction.mockImplementation(
+         async (callback: (t: typeof tx) => unknown) => callback(tx)
+      );
 
       const view = await addUserMessage('user-1', 't1', 'hi', NOW);
 
@@ -159,7 +198,11 @@ describe('addUserMessage', () => {
       });
       expect(tx.ticketStatusChange.create).toHaveBeenCalledWith(
          expect.objectContaining({
-            data: expect.objectContaining({ fromStatus: 'waiting', toStatus: 'open', actorType: 'user' }),
+            data: expect.objectContaining({
+               fromStatus: 'waiting',
+               toStatus: 'open',
+               actorType: 'user',
+            }),
          })
       );
    });
@@ -178,7 +221,12 @@ describe('storeAttachmentUpload', () => {
    it('stores valid bytes and marks the attachment uploaded', async () => {
       const sig = signLink(ATTACHMENT_UPLOAD_PURPOSE, 'a1', expiresMs);
       db.ticketAttachment.findUnique
-         .mockResolvedValueOnce({ id: 'a1', status: 'pending', contentType: 'image/png', sizeBytes: PNG.length })
+         .mockResolvedValueOnce({
+            id: 'a1',
+            status: 'pending',
+            contentType: 'image/png',
+            sizeBytes: PNG.length,
+         })
          .mockResolvedValueOnce({
             id: 'a1',
             fileName: 'shot.png',
@@ -195,7 +243,11 @@ describe('storeAttachmentUpload', () => {
       expect(db.ticketAttachment.updateMany).toHaveBeenCalledWith(
          expect.objectContaining({
             where: { id: 'a1', status: 'pending' },
-            data: expect.objectContaining({ status: 'uploaded', content: PNG, uploadedAt: NOW }),
+            data: expect.objectContaining({
+               status: 'uploaded',
+               content: PNG,
+               uploadedAt: NOW,
+            }),
          })
       );
    });
@@ -210,7 +262,9 @@ describe('storeAttachmentUpload', () => {
          sizeBytes: exe.length,
       });
 
-      await expect(storeAttachmentUpload('a1', expiresMs, sig, exe, NOW)).rejects.toMatchObject({
+      await expect(
+         storeAttachmentUpload('a1', expiresMs, sig, exe, NOW)
+      ).rejects.toMatchObject({
          statusCode: 422,
       });
       expect(db.ticketAttachment.updateMany).not.toHaveBeenCalled();
@@ -224,7 +278,13 @@ describe('storeAttachmentUpload', () => {
          contentType: 'image/png',
          sizeBytes: PNG.length,
       });
-      const error = await storeAttachmentUpload('a1', expiresMs, sig, PNG, NOW).catch(e => e);
+      const error = await storeAttachmentUpload(
+         'a1',
+         expiresMs,
+         sig,
+         PNG,
+         NOW
+      ).catch(e => e);
       expect(error).toBeInstanceOf(AttachmentUploadError);
       expect(error.statusCode).toBe(409);
    });
@@ -233,16 +293,23 @@ describe('storeAttachmentUpload', () => {
 describe('status changes', () => {
    it('refuses to reopen a closed ticket', async () => {
       db.ticket.findUnique.mockResolvedValue({ id: 't1', status: 'closed' });
-      await expect(setTicketStatus('t1', 'admin-1', 'open', NOW)).rejects.toBeInstanceOf(
-         InvalidStatusTransitionError
-      );
+      await expect(
+         setTicketStatus('t1', 'admin-1', 'open', NOW)
+      ).rejects.toBeInstanceOf(InvalidStatusTransitionError);
    });
 
    it('stamps resolvedAt and records the change when resolving', async () => {
       db.ticket.findUnique.mockResolvedValue({ id: 't1', status: 'open' });
-      const tx = { ticket: { update: jest.fn() }, ticketStatusChange: { create: jest.fn() } };
-      db.$transaction.mockImplementation(async (callback: (t: typeof tx) => unknown) => callback(tx));
-      db.ticket.findUniqueOrThrow.mockResolvedValue(ticketRow({ status: 'resolved', resolvedAt: NOW }));
+      const tx = {
+         ticket: { update: jest.fn() },
+         ticketStatusChange: { create: jest.fn() },
+      };
+      db.$transaction.mockImplementation(
+         async (callback: (t: typeof tx) => unknown) => callback(tx)
+      );
+      db.ticket.findUniqueOrThrow.mockResolvedValue(
+         ticketRow({ status: 'resolved', resolvedAt: NOW })
+      );
 
       const view = await setTicketStatus('t1', 'admin-1', 'resolved', NOW);
 
@@ -252,7 +319,12 @@ describe('status changes', () => {
          data: { status: 'resolved', resolvedAt: NOW },
       });
       expect(tx.ticketStatusChange.create).toHaveBeenCalledWith({
-         data: expect.objectContaining({ fromStatus: 'open', toStatus: 'resolved', actorType: 'agent', actorId: 'admin-1' }),
+         data: expect.objectContaining({
+            fromStatus: 'open',
+            toStatus: 'resolved',
+            actorType: 'agent',
+            actorId: 'admin-1',
+         }),
       });
    });
 });
@@ -260,48 +332,78 @@ describe('status changes', () => {
 describe('agent replies and notifications', () => {
    it('refuses to reply on a closed ticket', async () => {
       db.ticket.findUnique.mockResolvedValue({ id: 't1', status: 'closed' });
-      await expect(replyAsAgent('t1', 'admin-1', { body: 'Hi' }, NOW)).rejects.toBeInstanceOf(
-         TicketClosedError
-      );
+      await expect(
+         replyAsAgent('t1', 'admin-1', { body: 'Hi' }, NOW)
+      ).rejects.toBeInstanceOf(TicketClosedError);
    });
 
    it('moves an open ticket to waiting and emails the owner once', async () => {
       db.ticket.findUnique
          .mockResolvedValueOnce({ id: 't1', status: 'open' })
-         .mockResolvedValueOnce({ id: 't1', subject: 'Payment missing', userId: 'user-1' });
+         .mockResolvedValueOnce({
+            id: 't1',
+            subject: 'Payment missing',
+            userId: 'user-1',
+         });
       const tx = {
          ticketMessage: {
-            create: jest.fn().mockResolvedValue({ id: 'm9', authorType: 'agent', body: 'Looking into it', createdAt: NOW }),
+            create: jest.fn().mockResolvedValue({
+               id: 'm9',
+               authorType: 'agent',
+               body: 'Looking into it',
+               createdAt: NOW,
+            }),
          },
          ticket: { update: jest.fn() },
          ticketStatusChange: { create: jest.fn() },
       };
-      db.$transaction.mockImplementation(async (callback: (t: typeof tx) => unknown) => callback(tx));
+      db.$transaction.mockImplementation(
+         async (callback: (t: typeof tx) => unknown) => callback(tx)
+      );
       db.ticketMessage.updateMany.mockResolvedValue({ count: 1 });
       db.ticketMessage.findUnique.mockResolvedValue({ ticketId: 't1' });
       db.user.findUnique.mockResolvedValue({ email: 'owner@example.test' });
 
-      const result = await replyAsAgent('t1', 'admin-1', { body: 'Looking into it' }, NOW);
+      const result = await replyAsAgent(
+         't1',
+         'admin-1',
+         { body: 'Looking into it' },
+         NOW
+      );
 
       expect(result.notification).toBe('sent');
       expect(tx.ticketStatusChange.create).toHaveBeenCalledWith({
-         data: expect.objectContaining({ fromStatus: 'open', toStatus: 'waiting', actorType: 'agent' }),
+         data: expect.objectContaining({
+            fromStatus: 'open',
+            toStatus: 'waiting',
+            actorType: 'agent',
+         }),
       });
       expect(mockSend).toHaveBeenCalledTimes(1);
       expect(mockSend.mock.calls[0][0].to).toBe('owner@example.test');
-      expect(mockSend.mock.calls[0][0].text).toContain('https://app.test/support/tickets/t1');
+      expect(mockSend.mock.calls[0][0].text).toContain(
+         'https://app.test/support/tickets/t1'
+      );
    });
 });
 
 describe('notifyUserOfAgentReply', () => {
    it('sends at most one email per agent message', async () => {
-      db.ticketMessage.updateMany.mockResolvedValueOnce({ count: 1 }).mockResolvedValueOnce({ count: 0 });
+      db.ticketMessage.updateMany
+         .mockResolvedValueOnce({ count: 1 })
+         .mockResolvedValueOnce({ count: 0 });
       db.ticketMessage.findUnique.mockResolvedValue({ ticketId: 't1' });
-      db.ticket.findUnique.mockResolvedValue({ id: 't1', subject: 'Payment missing', userId: 'user-1' });
+      db.ticket.findUnique.mockResolvedValue({
+         id: 't1',
+         subject: 'Payment missing',
+         userId: 'user-1',
+      });
       db.user.findUnique.mockResolvedValue({ email: 'owner@example.test' });
 
       await expect(notifyUserOfAgentReply('m9', NOW)).resolves.toBe('sent');
-      await expect(notifyUserOfAgentReply('m9', NOW)).resolves.toBe('already_notified');
+      await expect(notifyUserOfAgentReply('m9', NOW)).resolves.toBe(
+         'already_notified'
+      );
 
       expect(mockSend).toHaveBeenCalledTimes(1);
       expect(db.ticketMessage.updateMany).toHaveBeenCalledWith({

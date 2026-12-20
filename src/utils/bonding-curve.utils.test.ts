@@ -53,32 +53,36 @@ describe('validateMilestones', () => {
    });
 
    it('throws for negative supplyThreshold', () => {
-      expect(() => validateMilestones([{ supplyThreshold: -1, exponent: 1 }])).toThrow(
-         /non-negative integer/
-      );
+      expect(() =>
+         validateMilestones([{ supplyThreshold: -1, exponent: 1 }])
+      ).toThrow(/non-negative integer/);
    });
 
    it('throws for non-integer supplyThreshold', () => {
-      expect(() => validateMilestones([{ supplyThreshold: 1.5, exponent: 1 }])).toThrow(
-         /non-negative integer/
-      );
+      expect(() =>
+         validateMilestones([{ supplyThreshold: 1.5, exponent: 1 }])
+      ).toThrow(/non-negative integer/);
    });
 
    it('throws for negative exponent', () => {
-      expect(() => validateMilestones([{ supplyThreshold: 100, exponent: -1 }])).toThrow(
-         /non-negative integer/
-      );
+      expect(() =>
+         validateMilestones([{ supplyThreshold: 100, exponent: -1 }])
+      ).toThrow(/non-negative integer/);
    });
 
    it('throws for non-integer exponent', () => {
-      expect(() => validateMilestones([{ supplyThreshold: 100, exponent: 0.5 }])).toThrow(
-         /non-negative integer/
-      );
+      expect(() =>
+         validateMilestones([{ supplyThreshold: 100, exponent: 0.5 }])
+      ).toThrow(/non-negative integer/);
    });
 
    it('throws for missing fields', () => {
-      expect(() => validateMilestones([{ supplyThreshold: 100 }])).toThrow(/Invalid milestone/);
-      expect(() => validateMilestones([{ exponent: 1 }])).toThrow(/Invalid milestone/);
+      expect(() => validateMilestones([{ supplyThreshold: 100 }])).toThrow(
+         /Invalid milestone/
+      );
+      expect(() => validateMilestones([{ exponent: 1 }])).toThrow(
+         /Invalid milestone/
+      );
    });
 });
 
@@ -148,7 +152,10 @@ describe('exact values: supply 100, qty 5, exp 1', () => {
       const buyUnit = buyTotal / 5n;
       expect(buyUnit).toBe(11_250_000n);
 
-      const impact = (((Number(buyUnit) - Number(spot)) / Number(spot)) * 100).toFixed(2);
+      const impact = (
+         ((Number(buyUnit) - Number(spot)) / Number(spot)) *
+         100
+      ).toFixed(2);
       expect(impact).toBe('2.27');
    });
 });
@@ -185,8 +192,8 @@ describe('buyCost exact additivity', () => {
    const cases: Array<[number, number, number]> = [
       [0, 10, 5],
       [50, 60, 40],
-      [90, 5, 10],    // crosses milestone at 100
-      [90, 10, 400],  // crosses first milestone, near second
+      [90, 5, 10], // crosses milestone at 100
+      [90, 10, 400], // crosses first milestone, near second
       [400, 50, 100], // crosses second milestone at 500
    ];
 
@@ -194,7 +201,8 @@ describe('buyCost exact additivity', () => {
       'buyCost(%i, %i+%i) ≈ buyCost(%i, %i) + buyCost(%i+%i, %i) (±1 stroop due to integer division truncation)',
       (s, a, b) => {
          const combined = buyCost(s, a + b, MS2, BASE_EXP);
-         const split = buyCost(s, a, MS2, BASE_EXP) + buyCost(s + a, b, MS2, BASE_EXP);
+         const split =
+            buyCost(s, a, MS2, BASE_EXP) + buyCost(s + a, b, MS2, BASE_EXP);
          const diff = combined - split;
          expect(diff >= -1n && diff <= 1n).toBe(true);
       }
@@ -229,16 +237,14 @@ describe('buyCost around milestone thresholds', () => {
          // Segment [100,101] uses base exponent 3
          // cost = 1_000_000 * 1 + 100_000 * (101^4 - 100^4) / 4
          const expected =
-            1_000_000n +
-            (CURVE_K * (101n ** 4n - 100n ** 4n)) / 4n;
+            1_000_000n + (CURVE_K * (101n ** 4n - 100n ** 4n)) / 4n;
          expect(c).toBe(expected);
       });
 
       it('qty 1, supply = 101 (just above threshold) still uses base exponent 3', () => {
          const c = buyCost(101, 1, ms, baseExp);
          const expected =
-            1_000_000n +
-            (CURVE_K * (102n ** 4n - 101n ** 4n)) / 4n;
+            1_000_000n + (CURVE_K * (102n ** 4n - 101n ** 4n)) / 4n;
          expect(c).toBe(expected);
       });
    });
@@ -250,7 +256,7 @@ describe('buyCost batches crossing milestones', () => {
    it('qty 10 crossing first milestone (supply 95, threshold 100)', () => {
       // [95,100) → exponent 1; [100,105) → base exponent 3
       const c = buyCost(95, 10, MS1, BASE_EXP);
-      const part1 = buyCost(95, 5, MS1, BASE_EXP);  // entirely below milestone
+      const part1 = buyCost(95, 5, MS1, BASE_EXP); // entirely below milestone
       const part2 = buyCost(100, 5, MS1, BASE_EXP); // entirely above milestone
       expect(c).toBe(part1 + part2);
    });
@@ -261,9 +267,9 @@ describe('buyCost batches crossing milestones', () => {
       const c = buyCost(95, qty, MS2, BASE_EXP);
 
       // Split at boundaries using additivity
-      const p1 = buyCost(95, 5, MS2, BASE_EXP);    // [95,100)  exp 1
-      const p2 = buyCost(100, 400, MS2, BASE_EXP);  // [100,500) exp 2
-      const p3 = buyCost(500, 45, MS2, BASE_EXP);   // [500,545) exp BASE_EXP
+      const p1 = buyCost(95, 5, MS2, BASE_EXP); // [95,100)  exp 1
+      const p2 = buyCost(100, 400, MS2, BASE_EXP); // [100,500) exp 2
+      const p3 = buyCost(500, 45, MS2, BASE_EXP); // [500,545) exp BASE_EXP
 
       expect(c).toBe(p1 + p2 + p3);
    });
@@ -313,8 +319,12 @@ describe('cost()', () => {
 
    it('is symmetric for buy and sell over the same range', () => {
       // cost(a, b) is the same whether called via buyCost or sellProceeds
-      expect(cost(50, 150, MS2, BASE_EXP)).toBe(buyCost(50, 100, MS2, BASE_EXP));
-      expect(cost(50, 150, MS2, BASE_EXP)).toBe(sellProceeds(150, 100, MS2, BASE_EXP));
+      expect(cost(50, 150, MS2, BASE_EXP)).toBe(
+         buyCost(50, 100, MS2, BASE_EXP)
+      );
+      expect(cost(50, 150, MS2, BASE_EXP)).toBe(
+         sellProceeds(150, 100, MS2, BASE_EXP)
+      );
    });
 
    it('works with exponent 0 (constant price above BASE)', () => {

@@ -188,7 +188,7 @@ export function computeChainedTimeWeightedReturns(params: {
    // Apply any checkpoints that occurred on day 0 as opening positions if
    // the wallet had zero prior holdings.
    const day0Checkpoints = inRangeCheckpointsByDay.get(firstDay) ?? [];
-   const hasPriorHoldings = Array.from(balances.values()).some((b) => b > 0);
+   const hasPriorHoldings = Array.from(balances.values()).some(b => b > 0);
    if (!hasPriorHoldings && day0Checkpoints.length > 0) {
       for (const cp of day0Checkpoints) {
          balances.set(cp.keyId, cp.balance);
@@ -243,7 +243,7 @@ export function computeChainedTimeWeightedReturns(params: {
       });
    }
 
-   const anyPositive = series.some((p) => p.portfolioValueXlm > 0);
+   const anyPositive = series.some(p => p.portfolioValueXlm > 0);
    if (!anyPositive) {
       return { series: [], totalReturnPct: 0, hasPriceCarryForward: false };
    }
@@ -268,7 +268,9 @@ interface ReturnsDb {
       >;
    };
    creatorPriceHistory: {
-      findMany: (args: any) => Promise<
+      findMany: (
+         args: any
+      ) => Promise<
          Array<{ creatorId: string; price: bigint | number; recordedAt: Date }>
       >;
    };
@@ -302,7 +304,7 @@ export class ReturnsService {
          };
       }
 
-      const checkpoints: BalanceCheckpointRecord[] = rawCheckpoints.map((c) => ({
+      const checkpoints: BalanceCheckpointRecord[] = rawCheckpoints.map(c => ({
          holder: c.holder,
          keyId: c.keyId,
          ledger: c.ledger,
@@ -317,7 +319,7 @@ export class ReturnsService {
             : checkpoints[0].timestamp;
 
       const days = buildUtcDayList(startDate, now);
-      const keyIds = Array.from(new Set(checkpoints.map((c) => c.keyId)));
+      const keyIds = Array.from(new Set(checkpoints.map(c => c.keyId)));
 
       const priceRows = await this.db.creatorPriceHistory.findMany({
          where: {

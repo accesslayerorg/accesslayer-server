@@ -7,11 +7,26 @@ import { booleanCoerce } from './helpers';
  */
 export const indexerSchema = z.object({
    INDEXER_JITTER_FACTOR: z.coerce.number().min(0).max(1).default(0.1),
-   BACKGROUND_JOB_LOCK_TTL_MS: z.coerce.number().int().positive().default(300000),
+   BACKGROUND_JOB_LOCK_TTL_MS: z.coerce
+      .number()
+      .int()
+      .positive()
+      .default(300000),
    SLOW_QUERY_THRESHOLD_MS: z.coerce.number().int().positive().default(500),
-   CREATOR_LIST_SLOW_QUERY_THRESHOLD_MS: z.coerce.number().int().positive().default(500),
-   INDEXER_CURSOR_STALE_AGE_WARNING_MS: z.coerce.number().int().positive().default(300000),
-   INDEXER_HEARTBEAT_STALE_THRESHOLD_MS: z.coerce.number().positive().default(300000),
+   CREATOR_LIST_SLOW_QUERY_THRESHOLD_MS: z.coerce
+      .number()
+      .int()
+      .positive()
+      .default(500),
+   INDEXER_CURSOR_STALE_AGE_WARNING_MS: z.coerce
+      .number()
+      .int()
+      .positive()
+      .default(300000),
+   INDEXER_HEARTBEAT_STALE_THRESHOLD_MS: z.coerce
+      .number()
+      .positive()
+      .default(300000),
    // Ledger gap detection (#1466): warn and report a gap when the last
    // indexed ledger is more than this many ledgers behind the network head.
    INDEXER_LEDGER_GAP_THRESHOLD_LEDGERS: z.coerce
@@ -34,6 +49,14 @@ export const indexerSchema = z.object({
    ENABLE_INDEXER_CURSOR_STALENESS_WARNING: booleanCoerce.default(true),
 
    // Leaderboard volume window and cache TTL
-   LEADERBOARD_VOLUME_WINDOW_DAYS: z.coerce.number().int().positive().default(7),
-   LEADERBOARD_VOLUME_CACHE_TTL_SECONDS: z.coerce.number().int().positive().default(300),
+   LEADERBOARD_VOLUME_WINDOW_DAYS: z.coerce
+      .number()
+      .int()
+      .positive()
+      .default(7),
+   LEADERBOARD_VOLUME_CACHE_TTL_SECONDS: z.coerce
+      .number()
+      .int()
+      .positive()
+      .default(300),
 });

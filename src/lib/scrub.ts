@@ -54,9 +54,11 @@ const WALLET_FIELDS = new Set([
    'publickey',
 ]);
 
-const EMAIL_PATTERN = /[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}/g;
+const EMAIL_PATTERN =
+   /[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}/g;
 const BEARER_PATTERN = /\bBearer\s+[A-Za-z0-9\-._~+/]+=*/gi;
-const JWT_PATTERN = /\beyJ[A-Za-z0-9_-]{4,}\.[A-Za-z0-9_-]{4,}\.[A-Za-z0-9_-]{4,}/g;
+const JWT_PATTERN =
+   /\beyJ[A-Za-z0-9_-]{4,}\.[A-Za-z0-9_-]{4,}\.[A-Za-z0-9_-]{4,}/g;
 const API_KEY_PATTERN = /\b(?:sk|pk|rk)_(?:live|test)_[A-Za-z0-9]{8,}\b/g;
 const INLINE_SECRET_PATTERN =
    /((?:api[_-]?key|access[_-]?token|client[_-]?secret|password|secret)\s*[=:]\s*)([^\s,;&"']+)/gi;
@@ -87,7 +89,9 @@ export type WalletHasher = (address: string) => string;
  * periods the same wallet hashes differently. Without `secret` the key is
  * random per process, so correlation then only holds within one process.
  */
-export function createWalletHasher(options: WalletHasherOptions = {}): WalletHasher {
+export function createWalletHasher(
+   options: WalletHasherOptions = {}
+): WalletHasher {
    const secret = options.secret ?? randomBytes(32).toString('hex');
    const rotationMs = options.rotationMs ?? 7 * 24 * 60 * 60 * 1000;
    const now = options.now ?? Date.now;
@@ -103,7 +107,9 @@ export function createWalletHasher(options: WalletHasherOptions = {}): WalletHas
             .update(`wallet-salt:${period}`)
             .digest('hex');
       }
-      const digest = createHmac('sha256', cachedSalt).update(address).digest('hex');
+      const digest = createHmac('sha256', cachedSalt)
+         .update(address)
+         .digest('hex');
       return `wallet_${digest.slice(0, 16)}`;
    };
 }
@@ -127,7 +133,9 @@ function normaliseFieldName(name: string): string {
 
 /** Builds scrub rules. Extra fields are merged with the defaults. */
 export function createScrubRules(options: ScrubRuleOptions = {}): ScrubRules {
-   const sensitiveFields = new Set(DEFAULT_SENSITIVE_FIELDS.map(normaliseFieldName));
+   const sensitiveFields = new Set(
+      DEFAULT_SENSITIVE_FIELDS.map(normaliseFieldName)
+   );
    for (const field of options.extraFields ?? []) {
       const normalised = normaliseFieldName(field.trim());
       if (normalised.length > 0) sensitiveFields.add(normalised);
@@ -144,7 +152,9 @@ export function createScrubRules(options: ScrubRuleOptions = {}): ScrubRules {
  * - `SCRUB_WALLET_HASH_SECRET`: key for wallet salt derivation
  * - `SCRUB_WALLET_SALT_ROTATION_DAYS`: salt rotation period (default 7)
  */
-export function createScrubRulesFromEnv(env: NodeJS.ProcessEnv = process.env): ScrubRules {
+export function createScrubRulesFromEnv(
+   env: NodeJS.ProcessEnv = process.env
+): ScrubRules {
    const extraFields = (env.SCRUB_EXTRA_FIELDS ?? '')
       .split(',')
       .map(field => field.trim())
@@ -172,19 +182,29 @@ export function scrubString(value: string, rules: ScrubRules): string {
       .replace(BEARER_PATTERN, 'Bearer [REDACTED:token]')
       .replace(JWT_PATTERN, '[REDACTED:jwt]')
       .replace(API_KEY_PATTERN, '[REDACTED:api-key]')
-      .replace(INLINE_SECRET_PATTERN, (_match, prefix: string) => `${prefix}[REDACTED:secret]`)
+      .replace(
+         INLINE_SECRET_PATTERN,
+         (_match, prefix: string) => `${prefix}[REDACTED:secret]`
+      )
       .replace(STELLAR_SEED_PATTERN, '[REDACTED:seed]')
       .replace(STELLAR_ADDRESS_PATTERN, address => rules.hashWallet(address));
 }
 
-function scrubError(error: Error, rules: ScrubRules, depth: number, seen: WeakSet<object>): Record<string, unknown> {
+function scrubError(
+   error: Error,
+   rules: ScrubRules,
+   depth: number,
+   seen: WeakSet<object>
+): Record<string, unknown> {
    const out: Record<string, unknown> = {
       name: error.name,
       message: scrubString(error.message, rules),
       stack: error.stack ? scrubString(error.stack, rules) : undefined,
    };
    for (const [key, val] of Object.entries(error)) {
-      out[key] = isSensitive(key, rules) ? REDACTED : scrubInner(val, rules, depth + 1, seen, key);
+      out[key] = isSensitive(key, rules)
+         ? REDACTED
+         : scrubInner(val, rules, depth + 1, seen, key);
    }
    return out;
 }
@@ -236,11 +256,19 @@ function scrubInner(
       // the serialised form so their internals are not walked.
       const maybeToJson = (value as { toJSON?: unknown }).toJSON;
       if (typeof maybeToJson === 'function') {
-         return scrubInner(maybeToJson.call(value), rules, depth + 1, seen, parentKey);
+         return scrubInner(
+            maybeToJson.call(value),
+            rules,
+            depth + 1,
+            seen,
+            parentKey
+         );
       }
 
       const out: Record<string, unknown> = {};
-      for (const [key, val] of Object.entries(value as Record<string, unknown>)) {
+      for (const [key, val] of Object.entries(
+         value as Record<string, unknown>
+      )) {
          out[key] = isSensitive(key, rules)
             ? REDACTED
             : scrubInner(val, rules, depth + 1, seen, key);
@@ -261,7 +289,10 @@ function scrubInner(
  * - Errors are converted to plain objects with scrubbed message and stack.
  * - Circular references and objects nested deeper than 16 levels are cut.
  */
-export function scrub(value: unknown, rules: ScrubRules = createScrubRules()): unknown {
+export function scrub(
+   value: unknown,
+   rules: ScrubRules = createScrubRules()
+): unknown {
    return scrubInner(value, rules, 0, new WeakSet<object>());
 }
 
@@ -272,7 +303,7 @@ export function createPinoScrubHooks(rules: ScrubRules) {
          this: unknown,
          args: unknown[],
          // pino's LogFn overloads cannot be expressed more narrowly here.
-          
+
          method: (...params: any[]) => void
       ): void {
          const scrubbed = args.map(arg => scrub(arg, rules));

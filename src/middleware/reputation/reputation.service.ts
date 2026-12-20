@@ -60,13 +60,22 @@ export const TIERS: ReputationTier[] = [
 ];
 
 export function getTier(score: number): ReputationTier {
-   return TIERS.find(tier => score >= tier.minScore && score <= tier.maxScore) || TIERS[0];
+   return (
+      TIERS.find(tier => score >= tier.minScore && score <= tier.maxScore) ||
+      TIERS[0]
+   );
 }
 
-export async function score(address: string): Promise<{ score: number; tier: ReputationTier; factors: ScoreFactors }> {
+export async function score(
+   address: string
+): Promise<{ score: number; tier: ReputationTier; factors: ScoreFactors }> {
    // Check cache first
    const cacheKey = `${REPUTATION_CACHE_PREFIX}${address}`;
-   const cached = await cacheGetJson<{ score: number; tier: ReputationTier; factors: ScoreFactors }>(cacheKey);
+   const cached = await cacheGetJson<{
+      score: number;
+      tier: ReputationTier;
+      factors: ScoreFactors;
+   }>(cacheKey);
    if (cached) {
       return cached;
    }
@@ -78,16 +87,19 @@ export async function score(address: string): Promise<{ score: number; tier: Rep
    });
 
    const walletAgeDays = stellarWallet
-      ? Math.max(1, Math.floor((Date.now() - new Date(stellarWallet.createdAt).getTime()) / (1000 * 60 * 60 * 24)))
+      ? Math.max(
+           1,
+           Math.floor(
+              (Date.now() - new Date(stellarWallet.createdAt).getTime()) /
+                 (1000 * 60 * 60 * 24)
+           )
+        )
       : 1;
 
    // Count trades for this wallet
    const tradeCount = await prisma.trade.count({
       where: {
-         OR: [
-            { buyer: { address } },
-            { creatorId: { equals: address } },
-         ],
+         OR: [{ buyer: { address } }, { creatorId: { equals: address } }],
       } as any,
    });
 
@@ -125,7 +137,9 @@ export async function score(address: string): Promise<{ score: number; tier: Rep
    return result;
 }
 
-export async function invalidateReputationCache(address: string): Promise<void> {
+export async function invalidateReputationCache(
+   address: string
+): Promise<void> {
    await cacheInvalidate(`${REPUTATION_CACHE_PREFIX}${address}`);
 }
 

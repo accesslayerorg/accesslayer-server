@@ -144,13 +144,7 @@ describe('trade paths write a holdings snapshot', () => {
       });
       ownershipUpdate.mockResolvedValue({ balance: 4 });
 
-      const updated = await recordKeySale(
-         WALLET,
-         'key-a',
-         6,
-         2,
-         SOLD_AT
-      );
+      const updated = await recordKeySale(WALLET, 'key-a', 6, 2, SOLD_AT);
 
       expect(updated.balance).toBe(4);
       expect(snapshotCreate).toHaveBeenCalledWith({

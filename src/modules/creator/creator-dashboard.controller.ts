@@ -1,4 +1,5 @@
-import { Response, NextFunction } from 'express'; import { AuthenticatedRequest } from '../../middlewares/jwt-auth.middleware';
+import { Response, NextFunction } from 'express';
+import { AuthenticatedRequest } from '../../middlewares/jwt-auth.middleware';
 import { sendNotFound, sendSuccess } from '../../utils/api-response.utils';
 import {
    getCreatorDashboard,

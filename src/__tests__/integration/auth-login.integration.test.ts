@@ -191,9 +191,7 @@ describe('POST /api/v1/auth/login (password)', () => {
       ['a malformed email', { email: 'not-an-email', password: PASSWORD }],
       ['a non-object body', { email: 42, password: PASSWORD }],
    ])('returns 422 for %s', async (_label, body) => {
-      const response = await request(app)
-         .post('/api/v1/auth/login')
-         .send(body);
+      const response = await request(app).post('/api/v1/auth/login').send(body);
 
       expect(response.status).toBe(422);
       expect(response.body.success).toBe(false);
@@ -203,13 +201,11 @@ describe('POST /api/v1/auth/login (password)', () => {
    });
 
    it('strips unknown body fields instead of rejecting them', async () => {
-      const response = await request(app)
-         .post('/api/v1/auth/login')
-         .send({
-            email: emailWithWallet,
-            password: PASSWORD,
-            isAdmin: true,
-         });
+      const response = await request(app).post('/api/v1/auth/login').send({
+         email: emailWithWallet,
+         password: PASSWORD,
+         isAdmin: true,
+      });
 
       expect(response.status).toBe(200);
       expect(response.body.success).toBe(true);

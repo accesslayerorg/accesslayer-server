@@ -14,7 +14,10 @@ async function defaultPostJson(url: string, body: unknown): Promise<unknown> {
    try {
       const response = await fetch(url, {
          method: 'POST',
-         headers: { 'Content-Type': 'application/json', ...correlationHeaders() },
+         headers: {
+            'Content-Type': 'application/json',
+            ...correlationHeaders(),
+         },
          body: JSON.stringify(body),
          signal: controller.signal,
       });
@@ -115,7 +118,10 @@ async function callRpc<T>(
       return pool.callRpc<T>(method, params);
    }
 
-   if (envConfig.MODE === 'test' && process.env.ENABLE_SOROBAN_CIRCUIT_BREAKER !== '1') {
+   if (
+      envConfig.MODE === 'test' &&
+      process.env.ENABLE_SOROBAN_CIRCUIT_BREAKER !== '1'
+   ) {
       const url = envConfig.STELLAR_SOROBAN_RPC_URL;
       const body = { jsonrpc: '2.0', id: '1', method, params };
 
@@ -169,7 +175,10 @@ export async function sendTransaction(
    const pool = postJson === defaultPostJson ? getRpcPool() : null;
    if (pool) {
       const result = await pool.sendTransaction(transactionXdr);
-      logger.debug({ tx_hash: result.hash, status: result.status }, 'Soroban sendTransaction response');
+      logger.debug(
+         { tx_hash: result.hash, status: result.status },
+         'Soroban sendTransaction response'
+      );
       return result;
    }
 
@@ -232,5 +241,9 @@ export async function getLedgerEntries(
    keys: string[],
    postJson: SorobanPostJson = defaultPostJson
 ): Promise<GetLedgerEntriesResult> {
-   return callRpc<GetLedgerEntriesResult>('getLedgerEntries', { keys }, postJson);
+   return callRpc<GetLedgerEntriesResult>(
+      'getLedgerEntries',
+      { keys },
+      postJson
+   );
 }

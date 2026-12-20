@@ -3,7 +3,12 @@ import { prisma } from '../../utils/prisma.utils';
 import { cacheInvalidate } from '../../utils/redis.utils';
 
 jest.mock('../../utils/logger.utils', () => ({
-   logger: { info: jest.fn(), warn: jest.fn(), error: jest.fn(), debug: jest.fn() },
+   logger: {
+      info: jest.fn(),
+      warn: jest.fn(),
+      error: jest.fn(),
+      debug: jest.fn(),
+   },
 }));
 
 jest.mock('../../utils/redis.utils', () => ({
@@ -114,9 +119,7 @@ describe('processTreasuryEvents', () => {
    });
 
    it('ignores unrelated event types', async () => {
-      await processTreasuryEvents([
-         { ...feeEvent, eventType: 'KEY_BOUGHT' },
-      ]);
+      await processTreasuryEvents([{ ...feeEvent, eventType: 'KEY_BOUGHT' }]);
 
       expect(prisma.$transaction).not.toHaveBeenCalled();
    });

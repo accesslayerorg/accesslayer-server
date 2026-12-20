@@ -15,7 +15,11 @@ export interface LinkedUserRequest extends AuthenticatedRequest {
    accountUserId?: string;
 }
 
-export function requireLinkedUser(req: Request, res: Response, next: NextFunction): void {
+export function requireLinkedUser(
+   req: Request,
+   res: Response,
+   next: NextFunction
+): void {
    requireJwtAuth(req as AuthenticatedRequest, res, () => {
       const wallet = (req as LinkedUserRequest).user?.wallet;
       if (!wallet) return;

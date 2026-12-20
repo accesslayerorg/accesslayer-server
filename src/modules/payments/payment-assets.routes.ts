@@ -28,12 +28,7 @@ const BuyQuoteQuerySchema = z.object({
       .int('quantity must be an integer')
       .positive('quantity must be positive'),
    asset: z.string().trim().min(1, 'asset is required'),
-   slippageBps: z.coerce
-      .number()
-      .int()
-      .min(0)
-      .max(5000)
-      .optional(),
+   slippageBps: z.coerce.number().int().min(0).max(5000).optional(),
 });
 
 /**

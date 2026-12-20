@@ -18,7 +18,9 @@ export function registerDlqReplayHandler(
    handlers.set(jobType, handler);
 }
 
-export function getDlqReplayHandler(jobType: string): DlqReplayHandler | undefined {
+export function getDlqReplayHandler(
+   jobType: string
+): DlqReplayHandler | undefined {
    return handlers.get(jobType);
 }
 

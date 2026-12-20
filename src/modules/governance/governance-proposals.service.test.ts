@@ -12,7 +12,11 @@ jest.mock('../../utils/prisma.utils', () => ({
          findUnique: jest.fn(),
          createMany: jest.fn(),
       },
-      governanceVote: { findUnique: jest.fn(), findMany: jest.fn(), create: jest.fn() },
+      governanceVote: {
+         findUnique: jest.fn(),
+         findMany: jest.fn(),
+         create: jest.fn(),
+      },
       activity: { create: jest.fn() },
       creatorProfile: { findFirst: jest.fn() },
       stellarWallet: { findUnique: jest.fn() },
@@ -637,9 +641,9 @@ describe('getGovernanceProposal', () => {
    it('throws when the proposal does not exist', async () => {
       mockPrisma.governanceProposal.findFirst.mockResolvedValue(null);
 
-      await expect(
-         getGovernanceProposal('missing')
-      ).rejects.toBeInstanceOf(GovernanceProposalNotFoundError);
+      await expect(getGovernanceProposal('missing')).rejects.toBeInstanceOf(
+         GovernanceProposalNotFoundError
+      );
    });
 });
 

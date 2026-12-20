@@ -237,9 +237,7 @@ export async function processReserveEvent(
          reserve_type: value.type,
          amount_xlm: value.amountXlm,
       },
-      applied
-         ? 'Reserve event indexed'
-         : 'Replayed reserve event skipped'
+      applied ? 'Reserve event indexed' : 'Replayed reserve event skipped'
    );
    return applied;
 }

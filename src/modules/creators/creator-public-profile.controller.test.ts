@@ -37,7 +37,11 @@ describe('Creator Public Profile Controllers (#1009)', () => {
       it('returns 400 validation error when wallet address is invalid format', async () => {
          req.params = { wallet: 'invalid-wallet-format' };
 
-         await httpGetCreatorPublicProfile(req as Request, res as Response, next);
+         await httpGetCreatorPublicProfile(
+            req as Request,
+            res as Response,
+            next
+         );
 
          expect(res.status).toHaveBeenCalledWith(400);
          expect(res.json).toHaveBeenCalledWith(
@@ -55,7 +59,11 @@ describe('Creator Public Profile Controllers (#1009)', () => {
          req.params = { wallet: unregisteredWallet };
          (service.getCreatorPublicProfile as jest.Mock).mockResolvedValue(null);
 
-         await httpGetCreatorPublicProfile(req as Request, res as Response, next);
+         await httpGetCreatorPublicProfile(
+            req as Request,
+            res as Response,
+            next
+         );
 
          expect(res.status).toHaveBeenCalledWith(404);
          expect(res.json).toHaveBeenCalledWith(
@@ -87,9 +95,15 @@ describe('Creator Public Profile Controllers (#1009)', () => {
                followersCount: 20,
             },
          };
-         (service.getCreatorPublicProfile as jest.Mock).mockResolvedValue(mockProfile);
+         (service.getCreatorPublicProfile as jest.Mock).mockResolvedValue(
+            mockProfile
+         );
 
-         await httpGetCreatorPublicProfile(req as Request, res as Response, next);
+         await httpGetCreatorPublicProfile(
+            req as Request,
+            res as Response,
+            next
+         );
 
          expect(res.status).toHaveBeenCalledWith(200);
          expect(res.json).toHaveBeenCalledWith(
@@ -98,7 +112,10 @@ describe('Creator Public Profile Controllers (#1009)', () => {
                data: mockProfile,
             })
          );
-         expect(res.set).toHaveBeenCalledWith('X-Response-Timestamp', expect.any(String));
+         expect(res.set).toHaveBeenCalledWith(
+            'X-Response-Timestamp',
+            expect.any(String)
+         );
       });
    });
 
@@ -158,7 +175,9 @@ describe('Creator Public Profile Controllers (#1009)', () => {
                totalTradingVolume: '1000',
             },
          };
-         (service.getCreatorDeployedKeys as jest.Mock).mockResolvedValue(mockPage);
+         (service.getCreatorDeployedKeys as jest.Mock).mockResolvedValue(
+            mockPage
+         );
 
          await httpGetCreatorIssuedKeys(req as Request, res as Response, next);
 

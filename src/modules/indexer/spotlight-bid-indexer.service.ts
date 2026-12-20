@@ -11,7 +11,8 @@ const TYPES = new Set([
 ]);
 
 function field(source: Record<string, any>, ...names: string[]): any {
-   for (const name of names) if (source[name] !== undefined) return source[name];
+   for (const name of names)
+      if (source[name] !== undefined) return source[name];
    return undefined;
 }
 
@@ -19,23 +20,43 @@ function field(source: Record<string, any>, ...names: string[]): any {
 export async function processSpotlightBidEvents(events: IndexerChainEvent[]) {
    for (const event of events) {
       if (!TYPES.has(event.eventType)) continue;
-      const payload = (event.payload && typeof event.payload === 'object'
-         ? event.payload
-         : event) as Record<string, any>;
-      const keyId = String(field(payload, 'keyId', 'key_id', 'creatorId', 'creator_id') ?? '');
+      const payload = (
+         event.payload && typeof event.payload === 'object'
+            ? event.payload
+            : event
+      ) as Record<string, any>;
+      const keyId = String(
+         field(payload, 'keyId', 'key_id', 'creatorId', 'creator_id') ?? ''
+      );
       const bidder = String(field(payload, 'bidder', 'wallet', 'actor') ?? '');
-      const rawAmount = field(payload, 'amount', 'bid', 'winningBid', 'winning_bid');
+      const rawAmount = field(
+         payload,
+         'amount',
+         'bid',
+         'winningBid',
+         'winning_bid'
+      );
       const amount = rawAmount === undefined ? '' : String(rawAmount);
       const txHash = String(event.txHash ?? '');
       const eventIndex = Number(event.eventIndex);
       const ledger = Number(event.ledger);
-      if (!keyId || !bidder || !/^\d+(\.\d+)?$/.test(amount) || !txHash ||
-         !Number.isSafeInteger(eventIndex) || eventIndex < 0 ||
-         !Number.isSafeInteger(ledger) || ledger < 0) {
+      if (
+         !keyId ||
+         !bidder ||
+         !/^\d+(\.\d+)?$/.test(amount) ||
+         !txHash ||
+         !Number.isSafeInteger(eventIndex) ||
+         eventIndex < 0 ||
+         !Number.isSafeInteger(ledger) ||
+         ledger < 0
+      ) {
          throw new Error(`Malformed ${event.eventType} event`);
       }
-      const timestamp = new Date(String(event.timestamp ?? event.ledgerClosedAt ?? Date.now()));
-      if (!Number.isFinite(timestamp.getTime())) throw new Error('Invalid spotlight event timestamp');
+      const timestamp = new Date(
+         String(event.timestamp ?? event.ledgerClosedAt ?? Date.now())
+      );
+      if (!Number.isFinite(timestamp.getTime()))
+         throw new Error('Invalid spotlight event timestamp');
       await prisma.$executeRaw(Prisma.sql`
          INSERT INTO "SpotlightBidEvent" ("id", "keyId", "bidder", "amount", "eventType", "txHash", "eventIndex", "ledger", "occurredAt")
          VALUES (${`${txHash}:${eventIndex}`}, ${keyId}, ${bidder}, ${amount}::decimal, ${event.eventType}, ${txHash}, ${eventIndex}, ${ledger}, ${timestamp})
@@ -55,7 +76,9 @@ export async function getSpotlightBids(keyId: string, limit = 20, offset = 0) {
 }
 
 export async function getSpotlightBidTotals(keyId: string) {
-   const rows = await prisma.$queryRaw<Array<{ total: string; bids: bigint }>>(Prisma.sql`
+   const rows = await prisma.$queryRaw<
+      Array<{ total: string; bids: bigint }>
+   >(Prisma.sql`
       SELECT COALESCE(SUM("amount"), 0)::text AS total, COUNT(*)::bigint AS bids
       FROM "SpotlightBidEvent" WHERE "keyId" = ${keyId}
    `);

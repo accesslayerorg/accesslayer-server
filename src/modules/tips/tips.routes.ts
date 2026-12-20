@@ -24,11 +24,7 @@ import {
 import { ErrorCode } from '../../constants/error.constants';
 import { cacheControl } from '../../middlewares/cache-control.middleware';
 import { KEY_TIPS_CACHE_TTL_SECONDS } from '../../constants/redis.constants';
-import {
-   getTipMessageContent,
-   getTipTotals,
-   listTips,
-} from './tips.service';
+import { getTipMessageContent, getTipTotals, listTips } from './tips.service';
 import { httpGetTipContent as httpGetTipContentById } from './tips.controllers';
 
 import { getTipLeaderboard } from './tip-leaderboard.service';
@@ -47,22 +43,43 @@ const ListTipsQuerySchema = z.object({
    cursor: z.string().min(1).optional(),
 });
 
-const LeaderboardQuerySchema = z.object({
-   limit: z.string().regex(/^[1-9][0-9]*$/).transform(Number).pipe(z.number().int().max(100)).optional().default('20'),
-}).strict();
-const LeaderboardParamsSchema = z.object({ key_id: z.string().trim().min(1).max(128) });
+const LeaderboardQuerySchema = z
+   .object({
+      limit: z
+         .string()
+         .regex(/^[1-9][0-9]*$/)
+         .transform(Number)
+         .pipe(z.number().int().max(100))
+         .optional()
+         .default('20'),
+   })
+   .strict();
+const LeaderboardParamsSchema = z.object({
+   key_id: z.string().trim().min(1).max(128),
+});
 
 tipsRouter.get('/:key_id/tips/leaderboard', async (req, res, next) => {
    const params = LeaderboardParamsSchema.safeParse(req.params);
    const query = LeaderboardQuerySchema.safeParse(req.query);
    if (!params.success || !query.success) {
-      const issues = !params.success ? params.error.issues : !query.success ? query.error.issues : [];
-      sendValidationError(res, 'Invalid leaderboard request', zodIssuesToDetails(issues));
+      const issues = !params.success
+         ? params.error.issues
+         : !query.success
+           ? query.error.issues
+           : [];
+      sendValidationError(
+         res,
+         'Invalid leaderboard request',
+         zodIssuesToDetails(issues)
+      );
       return;
    }
    try {
       res.set('Cache-Control', 'no-store');
-      sendSuccess(res, await getTipLeaderboard(params.data.key_id, query.data.limit));
+      sendSuccess(
+         res,
+         await getTipLeaderboard(params.data.key_id, query.data.limit)
+      );
    } catch (error) {
       next(error);
    }
@@ -100,11 +117,7 @@ const httpListTips: AsyncController = async (req, res, next) => {
 
       return sendSuccess(
          res,
-         await listTips(
-            keyId,
-            parsedQuery.data.limit,
-            parsedQuery.data.cursor
-         )
+         await listTips(keyId, parsedQuery.data.limit, parsedQuery.data.cursor)
       );
    } catch (error) {
       next(error);

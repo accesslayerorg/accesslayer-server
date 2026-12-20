@@ -305,10 +305,7 @@ export function decodeCheckAccessScVal(
 
       if (type === xdr.ScValType.scvVec()) {
          const vec = val.vec() ?? [];
-         if (
-            vec.length >= 1 &&
-            vec[0].switch() === xdr.ScValType.scvBool()
-         ) {
+         if (vec.length >= 1 && vec[0].switch() === xdr.ScValType.scvBool()) {
             const isAllowed = vec[0].b();
             const gateType =
                vec.length >= 2 ? decodeGateTypeScVal(vec[1]) : 'none';
@@ -374,11 +371,7 @@ export async function fetchOnChainContentAccess(
    }
 
    try {
-      const transactionXdr = buildCheckAccessViewXdr(
-         contractId,
-         wallet,
-         keyId
-      );
+      const transactionXdr = buildCheckAccessViewXdr(contractId, wallet, keyId);
       const retval = await simulateView(transactionXdr, 'check-access');
       if (!retval) return null;
       return decodeCheckAccessScVal(retval);
@@ -416,10 +409,7 @@ async function fetchMinHoldForAccess(
       if (val.switch() === xdr.ScValType.scvVec()) {
          const vec = val.vec() ?? [];
          if (vec.length === 0) return null;
-         if (
-            vec.length >= 1 &&
-            vec[0].switch() === xdr.ScValType.scvU32()
-         ) {
+         if (vec.length >= 1 && vec[0].switch() === xdr.ScValType.scvU32()) {
             return vec[0].u32();
          }
       }
@@ -593,7 +583,11 @@ export async function getContentAccess(
 
    let result: ContentAccessResult;
    const onChain = contractId
-      ? await fetchOnChainContentAccess(contractId, normalizedWallet, resolvedKeyId)
+      ? await fetchOnChainContentAccess(
+           contractId,
+           normalizedWallet,
+           resolvedKeyId
+        )
       : null;
 
    if (onChain) {

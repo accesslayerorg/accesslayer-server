@@ -89,8 +89,8 @@ export function getWeekStartUtc(date: Date = new Date()): Date {
  */
 export function buildFrameAncestorsCsp(allowedDomains: string[]): string {
    const cleaned = allowedDomains
-      .map((d) => d.trim())
-      .filter((d) => /^[a-zA-Z0-9.*:/-]+$/.test(d));
+      .map(d => d.trim())
+      .filter(d => /^[a-zA-Z0-9.*:/-]+$/.test(d));
 
    if (cleaned.length === 0) {
       return "frame-ancestors 'none'";

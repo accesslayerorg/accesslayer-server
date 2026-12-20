@@ -14,7 +14,11 @@ const WALLET_A = 'G' + 'A'.repeat(55);
 const WALLET_B = 'G' + 'B'.repeat(55);
 const SEED = 'S' + 'C'.repeat(55);
 
-function rulesAt(nowMs: number, secret = 'test-secret', extraFields: string[] = []) {
+function rulesAt(
+   nowMs: number,
+   secret = 'test-secret',
+   extraFields: string[] = []
+) {
    return createScrubRules({
       extraFields,
       walletHasher: createWalletHasher({
@@ -66,13 +70,18 @@ describe('scrub — sensitive field names', () => {
 
       expect(out).toEqual({
          request: { headers: { authorization: REDACTED, 'x-trace': 'ok' } },
-         items: [{ secret: REDACTED }, { name: 'n', passkeyCredential: REDACTED }],
+         items: [
+            { secret: REDACTED },
+            { name: 'n', passkeyCredential: REDACTED },
+         ],
       });
    });
 
    it('honours deployment-specific extra fields', () => {
       const rules = rulesAt(0, 'test-secret', ['internalRef']);
-      expect(scrub({ internalRef: 'abc', nested: { INTERNAL_REF: 'x' } }, rules)).toEqual({
+      expect(
+         scrub({ internalRef: 'abc', nested: { INTERNAL_REF: 'x' } }, rules)
+      ).toEqual({
          internalRef: REDACTED,
          nested: { INTERNAL_REF: REDACTED },
       });
@@ -113,11 +122,13 @@ describe('scrub — string content', () => {
       expect(out).toContain('[REDACTED:api-key]');
       expect(out).not.toContain('supersecretvalue');
       expect(out).toContain('api_key=[REDACTED:secret]');
-    });
+   });
 
    it('never echoes a Stellar secret seed', () => {
       const rules = rulesAt(0);
-      expect(scrubString(`seed ${SEED} leaked`, rules)).toBe('seed [REDACTED:seed] leaked');
+      expect(scrubString(`seed ${SEED} leaked`, rules)).toBe(
+         'seed [REDACTED:seed] leaked'
+      );
    });
 
    it('hashes Stellar wallet addresses found inside free text', () => {
@@ -131,14 +142,22 @@ describe('scrub — string content', () => {
 
 describe('scrub — wallet hashing', () => {
    it('is consistent within one salt period', () => {
-      const hasher = createWalletHasher({ secret: 's', rotationMs: 1000, now: () => 100 });
+      const hasher = createWalletHasher({
+         secret: 's',
+         rotationMs: 1000,
+         now: () => 100,
+      });
       expect(hasher(WALLET_A)).toBe(hasher(WALLET_A));
       expect(hasher(WALLET_A)).not.toBe(hasher(WALLET_B));
    });
 
    it('changes after the salt rotates', () => {
       let clock = 100;
-      const hasher = createWalletHasher({ secret: 's', rotationMs: 1000, now: () => clock });
+      const hasher = createWalletHasher({
+         secret: 's',
+         rotationMs: 1000,
+         now: () => clock,
+      });
       const before = hasher(WALLET_A);
       clock = 1500;
       expect(hasher(WALLET_A)).not.toBe(before);
@@ -146,10 +165,10 @@ describe('scrub — wallet hashing', () => {
 
    it('hashes values under wallet-style field names', () => {
       const rules = rulesAt(0);
-      const out = scrub({ actor: WALLET_A, owneraddress: WALLET_B, note: 'ok' }, rules) as Record<
-         string,
-         string
-      >;
+      const out = scrub(
+         { actor: WALLET_A, owneraddress: WALLET_B, note: 'ok' },
+         rules
+      ) as Record<string, string>;
 
       expect(out.actor).toMatch(/^wallet_[0-9a-f]{16}$/);
       expect(out.owneraddress).toMatch(/^wallet_[0-9a-f]{16}$/);
@@ -180,7 +199,11 @@ describe('scrub — structure handling', () => {
       const rules = rulesAt(0);
       const error = new Error('failed for jane@example.com');
 
-      const out = scrub(error, rules) as { message: string; stack: string; name: string };
+      const out = scrub(error, rules) as {
+         message: string;
+         stack: string;
+         name: string;
+      };
 
       expect(out.name).toBe('Error');
       expect(out.message).toBe('failed for [REDACTED:email]');
@@ -234,7 +257,7 @@ describe('scrub — pino integration', () => {
       const { logger, lines } = captureLogger(rulesAt(0));
       logger.info('user %s logged in', 'jane@example.com');
       expect(JSON.stringify(lines[0])).not.toContain('jane@example.com');
-    });
+   });
 });
 
 describe('scrub — Sentry beforeSend', () => {
@@ -255,6 +278,9 @@ describe('scrub — Sentry beforeSend', () => {
       expect(event.request).not.toHaveProperty('cookies');
       expect(event.message).toBe('boom for [REDACTED:email]');
       expect(event.request?.headers).toEqual({ authorization: REDACTED });
-      expect(event.extra).toEqual({ password: REDACTED, wallet: expect.stringMatching(/^wallet_/) });
+      expect(event.extra).toEqual({
+         password: REDACTED,
+         wallet: expect.stringMatching(/^wallet_/),
+      });
    });
 });

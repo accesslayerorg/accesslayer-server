@@ -1,5 +1,9 @@
 import { prisma } from '../../utils/prisma.utils';
-import { cacheGetJson, cacheSetJson, cacheInvalidate } from '../../utils/redis.utils';
+import {
+   cacheGetJson,
+   cacheSetJson,
+   cacheInvalidate,
+} from '../../utils/redis.utils';
 import { logger } from '../../utils/logger.utils';
 import { Decimal } from '@prisma/client/runtime/library';
 
@@ -92,10 +96,7 @@ export async function getBuybackPoolBalance(
    try {
       await cacheSetJson(cacheKey, result, CACHE_TTL_SECONDS);
    } catch (error) {
-      logger.warn(
-         { error, keyId },
-         'Failed to cache buyback pool balance'
-      );
+      logger.warn({ error, keyId }, 'Failed to cache buyback pool balance');
    }
 
    return result;
@@ -170,7 +171,9 @@ export async function getBuybackPoolHistory(
          createdAt: item.createdAt.toISOString(),
       })),
       hasMore,
-      ...(hasMore && items.length > 0 ? { cursor: items[items.length - 1].id } : {}),
+      ...(hasMore && items.length > 0
+         ? { cursor: items[items.length - 1].id }
+         : {}),
    };
 
    return result;
@@ -288,7 +291,12 @@ export async function executeBuybackFromPool(
    });
 
    logger.info(
-      { executionId: execution.id, creatorId, amountXlm: amountXlm.toString(), adminWallet },
+      {
+         executionId: execution.id,
+         creatorId,
+         amountXlm: amountXlm.toString(),
+         adminWallet,
+      },
       'Buyback execution initiated'
    );
 
@@ -362,8 +370,5 @@ export async function failBuybackExecution(
       },
    });
 
-   logger.warn(
-      { executionId, reason },
-      'Buyback execution failed'
-   );
+   logger.warn({ executionId, reason }, 'Buyback execution failed');
 }

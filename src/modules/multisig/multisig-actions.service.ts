@@ -29,7 +29,8 @@ export function parseMultisigAdminWallets(): string[] {
  */
 export async function getOnChainSignerSet(): Promise<string[]> {
    const cfg = envConfig as Record<string, unknown>;
-   const contractId = (cfg.ADMIN_MULTISIG_CONTRACT_ID || cfg.GOVERNANCE_CONTRACT_ID) as string | undefined;
+   const contractId = (cfg.ADMIN_MULTISIG_CONTRACT_ID ||
+      cfg.GOVERNANCE_CONTRACT_ID) as string | undefined;
    if (contractId) {
       try {
          const result = await getLedgerEntries([contractId]);
@@ -38,7 +39,10 @@ export async function getOnChainSignerSet(): Promise<string[]> {
             // Falls through to environment variable config below if empty or unparsed.
          }
       } catch (error) {
-         logger.warn({ error }, 'Failed to fetch on-chain signer set from Soroban RPC; falling back to config');
+         logger.warn(
+            { error },
+            'Failed to fetch on-chain signer set from Soroban RPC; falling back to config'
+         );
       }
    }
 
@@ -46,7 +50,9 @@ export async function getOnChainSignerSet(): Promise<string[]> {
    return adminWallets;
 }
 
-export async function validateSignerEligibility(signer: string): Promise<boolean> {
+export async function validateSignerEligibility(
+   signer: string
+): Promise<boolean> {
    if (!STELLAR_ADDRESS_PATTERN.test(signer)) {
       return false;
    }
@@ -123,7 +129,11 @@ export async function getActionDetail(actionId: string) {
    };
 }
 
-export async function getActionHistory(query?: { status?: string; page?: number; limit?: number }) {
+export async function getActionHistory(query?: {
+   status?: string;
+   page?: number;
+   limit?: number;
+}) {
    const page = query?.page && query.page > 0 ? query.page : 1;
    const limit = query?.limit && query.limit > 0 ? query.limit : 50;
    const skip = (page - 1) * limit;

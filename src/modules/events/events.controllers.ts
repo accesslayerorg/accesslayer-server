@@ -54,7 +54,10 @@ export async function getEventProofController(
          sorobanTxHash: proof.sorobanTxHash,
       });
    } catch (error: any) {
-      logger.error({ eventId, error: error?.message }, 'Failed to get event inclusion proof');
+      logger.error(
+         { eventId, error: error?.message },
+         'Failed to get event inclusion proof'
+      );
       res.status(500).json({
          success: false,
          error: 'Internal server error fetching inclusion proof',

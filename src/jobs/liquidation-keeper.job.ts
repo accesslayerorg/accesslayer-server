@@ -44,7 +44,8 @@ export async function runLiquidationPass(
 ): Promise<LiquidationPassResult> {
    const now = deps.now ?? (() => new Date());
    const checkOnChainHealth = deps.checkOnChainHealth ?? readVaultHealthOnChain;
-   const liquidate = deps.liquidate ?? (position => submitLiquidate(position.wallet));
+   const liquidate =
+      deps.liquidate ?? (position => submitLiquidate(position.wallet));
    const concurrency = Math.max(
       1,
       deps.concurrency ?? MAX_CONCURRENT_LIQUIDATIONS
@@ -71,7 +72,10 @@ export async function runLiquidationPass(
          batch.map(async row => {
             try {
                const onChain = await checkOnChainHealth(row.wallet);
-               if (onChain === null || onChain >= LIQUIDATION_HEALTH_THRESHOLD) {
+               if (
+                  onChain === null ||
+                  onChain >= LIQUIDATION_HEALTH_THRESHOLD
+               ) {
                   result.skipped += 1;
                   return;
                }

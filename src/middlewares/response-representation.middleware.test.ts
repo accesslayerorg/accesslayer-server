@@ -8,7 +8,10 @@ import {
 } from './response-representation.middleware';
 
 const LARGE_LIST = {
-   items: Array.from({ length: 200 }, (_, i) => ({ id: i, name: `creator-${i}` })),
+   items: Array.from({ length: 200 }, (_, i) => ({
+      id: i,
+      name: `creator-${i}`,
+   })),
 };
 
 function buildApp() {
@@ -58,7 +61,9 @@ describe('negotiateEncoding', () => {
 
 describe('isCompressibleContentType', () => {
    it('allows text, JSON and SVG and rejects binary types', () => {
-      expect(isCompressibleContentType('application/json; charset=utf-8')).toBe(true);
+      expect(isCompressibleContentType('application/json; charset=utf-8')).toBe(
+         true
+      );
       expect(isCompressibleContentType('text/csv')).toBe(true);
       expect(isCompressibleContentType('application/problem+json')).toBe(true);
       expect(isCompressibleContentType('image/svg+xml')).toBe(true);

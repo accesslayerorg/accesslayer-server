@@ -1,7 +1,14 @@
 import { Decimal } from '@prisma/client/runtime/library';
 import { prisma } from '../../utils/prisma.utils';
-import { cacheGetJson, cacheSetJson, cacheInvalidate } from '../../utils/redis.utils';
-import { getWalletVotingWeight, invalidateKeyVotingWeightCache } from './governance-voting-weight.service';
+import {
+   cacheGetJson,
+   cacheSetJson,
+   cacheInvalidate,
+} from '../../utils/redis.utils';
+import {
+   getWalletVotingWeight,
+   invalidateKeyVotingWeightCache,
+} from './governance-voting-weight.service';
 
 jest.mock('../../utils/redis.utils', () => ({
    cacheGetJson: jest.fn(),
@@ -44,36 +51,56 @@ describe('current wallet voting weight', () => {
             { wallet: 'other-2', amount: '0.25' },
          ],
       });
-      expect(delegations).toHaveBeenCalledWith(expect.objectContaining({
-         where: { keyId: 'key-1', delegateeWallet: 'self', isActive: true, delegatorWallet: { not: 'self' } },
-      }));
+      expect(delegations).toHaveBeenCalledWith(
+         expect.objectContaining({
+            where: {
+               keyId: 'key-1',
+               delegateeWallet: 'self',
+               isActive: true,
+               delegatorWallet: { not: 'self' },
+            },
+         })
+      );
       expect(cacheSetJson).toHaveBeenCalledWith(expect.any(String), result, 60);
    });
 
    it('preserves sums across the full stored balance precision', async () => {
       delegations.mockResolvedValue([{ delegatorWallet: 'other' }]);
       holdings.mockResolvedValue([
-         { ownerAddress: 'self', balance: new Decimal('123456789012345678901234567890.125') },
+         {
+            ownerAddress: 'self',
+            balance: new Decimal('123456789012345678901234567890.125'),
+         },
          { ownerAddress: 'other', balance: new Decimal('0.875') },
       ]);
-      expect((await getWalletVotingWeight('self', 'key-1')).total).toBe('123456789012345678901234567891');
+      expect((await getWalletVotingWeight('self', 'key-1')).total).toBe(
+         '123456789012345678901234567891'
+      );
    });
 
    it('returns zero for a wallet with no holdings or delegations', async () => {
       expect(await getWalletVotingWeight('empty', 'key-1')).toEqual({
-         own_weight: '0', delegated_weight: '0', total: '0', delegators: [],
+         own_weight: '0',
+         delegated_weight: '0',
+         total: '0',
+         delegators: [],
       });
    });
 
    it('lists an active delegator who has no current holdings with amount zero', async () => {
       delegations.mockResolvedValue([{ delegatorWallet: 'empty' }]);
-      expect((await getWalletVotingWeight('self', 'key-1')).delegators).toEqual([
-         { wallet: 'empty', amount: '0' },
-      ]);
+      expect((await getWalletVotingWeight('self', 'key-1')).delegators).toEqual(
+         [{ wallet: 'empty', amount: '0' }]
+      );
    });
 
    it('serves cached weights without reading balances or delegations', async () => {
-      const cached = { own_weight: '2', delegated_weight: '3', total: '5', delegators: [] };
+      const cached = {
+         own_weight: '2',
+         delegated_weight: '3',
+         total: '5',
+         delegators: [],
+      };
       (cacheGetJson as jest.Mock).mockResolvedValue(cached);
       expect(await getWalletVotingWeight('self', 'key-1')).toEqual(cached);
       expect(holdings).not.toHaveBeenCalled();
@@ -82,6 +109,8 @@ describe('current wallet voting weight', () => {
 
    it('invalidates every wallet for the changed key', async () => {
       await invalidateKeyVotingWeightCache('key-1');
-      expect(cacheInvalidate).toHaveBeenCalledWith('governance:voting-weight:key-1:*');
+      expect(cacheInvalidate).toHaveBeenCalledWith(
+         'governance:voting-weight:key-1:*'
+      );
    });
 });

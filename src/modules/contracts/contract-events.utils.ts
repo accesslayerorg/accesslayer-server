@@ -57,10 +57,7 @@ export function emitContractTxConfirmed(
          'Contract transaction confirmed'
       );
    } catch (error) {
-      logger.error(
-         { error },
-         'Failed to emit contract_tx_confirmed event'
-      );
+      logger.error({ error }, 'Failed to emit contract_tx_confirmed event');
    }
 }
 
@@ -80,10 +77,7 @@ export function emitContractTxFailed(payload: ContractTxFailedEvent): void {
          'Contract transaction failed'
       );
    } catch (error) {
-      logger.error(
-         { error },
-         'Failed to emit contract_tx_failed event'
-      );
+      logger.error({ error }, 'Failed to emit contract_tx_failed event');
    }
 }
 

@@ -24,7 +24,9 @@ jest.mock('../../../utils/logger.utils', () => ({
 
 jest.mock('../creator-curve.service', () => ({
    curveGateway: {
-      configureGraduatedCurve: jest.fn().mockResolvedValue({ transactionHash: 'mock-tx-hash' }),
+      configureGraduatedCurve: jest
+         .fn()
+         .mockResolvedValue({ transactionHash: 'mock-tx-hash' }),
    },
 }));
 
@@ -42,8 +44,10 @@ app.use('/api/v1/creator', creatorRouter);
 app.use('/api/v1/keys', keysRouter);
 
 describe('Graduated Curve Configuration (#869)', () => {
-   const creatorWallet = 'GCREATORWALLETAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA';
-   const otherWallet = 'GOTHERWALLETAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA';
+   const creatorWallet =
+      'GCREATORWALLETAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA';
+   const otherWallet =
+      'GOTHERWALLETAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA';
    const creatorUserId = 'user-creator-1';
    const otherUserId = 'user-other-2';
    const keyId = 'creator-1';
@@ -215,7 +219,9 @@ describe('Graduated Curve Configuration (#869)', () => {
       it('returns 404 when key is not found', async () => {
          (prisma.creatorProfile.findFirst as jest.Mock).mockResolvedValue(null);
 
-         const res = await request(app).get(`/api/v1/keys/nonexistent/curve-config`);
+         const res = await request(app).get(
+            `/api/v1/keys/nonexistent/curve-config`
+         );
          expect(res.status).toBe(404);
       });
 
@@ -231,7 +237,9 @@ describe('Graduated Curve Configuration (#869)', () => {
             baseExponent: 1,
          });
 
-         const res = await request(app).get(`/api/v1/keys/${keyId}/curve-config`);
+         const res = await request(app).get(
+            `/api/v1/keys/${keyId}/curve-config`
+         );
          expect(res.status).toBe(200);
          expect(res.body.success).toBe(true);
          expect(res.body.data.keyId).toBe(keyId);

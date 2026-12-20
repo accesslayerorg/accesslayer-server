@@ -165,9 +165,9 @@ describe('Admin Protocol Lockup Duration Endpoint (Issue #838) - POST /admin/pro
          },
       ];
 
-      jest.spyOn(prisma.timelockProposal, 'findMany').mockResolvedValue(
-         pendingActions as any
-      );
+      jest
+         .spyOn(prisma.timelockProposal, 'findMany')
+         .mockResolvedValue(pendingActions as any);
 
       const res = await request(app)
          .get('/admin/timelock/pending')
@@ -183,11 +183,11 @@ describe('Admin Protocol Lockup Duration Endpoint (Issue #838) - POST /admin/pro
          eventType: 'ActionProposed',
          executionTimestamp: futureDate.toISOString(),
       });
-      expect(res.body.data.actions[0].countdownMs).toEqual(
-         expect.any(Number)
-      );
+      expect(res.body.data.actions[0].countdownMs).toEqual(expect.any(Number));
       expect(res.body.data.actions[0].countdown).toEqual(expect.any(String));
-      expect(res.body.data.nextExecutionTimestamp).toBe(futureDate.toISOString());
+      expect(res.body.data.nextExecutionTimestamp).toBe(
+         futureDate.toISOString()
+      );
    });
 
    it('returns executed and cancelled timelock actions in the history view', async () => {

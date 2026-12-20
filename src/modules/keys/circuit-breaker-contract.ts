@@ -91,8 +91,10 @@ function readScValInteger(scVal: any): number | null {
    const type = scVal.switch();
    if (type === xdr.ScValType.scvU32()) return Number(scVal.u32());
    if (type === xdr.ScValType.scvI32()) return Number(scVal.i32());
-   if (type === xdr.ScValType.scvU64()) return toFiniteNumber(scVal.u64().toString());
-   if (type === xdr.ScValType.scvI64()) return toFiniteNumber(scVal.i64().toString());
+   if (type === xdr.ScValType.scvU64())
+      return toFiniteNumber(scVal.u64().toString());
+   if (type === xdr.ScValType.scvI64())
+      return toFiniteNumber(scVal.i64().toString());
    if (type === xdr.ScValType.scvMap()) {
       const entries = scVal.map() ?? [];
       for (const mapEntry of entries) {

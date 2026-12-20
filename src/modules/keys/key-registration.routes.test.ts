@@ -32,12 +32,15 @@ import { prisma } from '../../utils/prisma.utils';
 import { getLedgerEntries } from '../../utils/soroban-rpc.utils';
 import keysRouter from './keys.routes';
 
-const mockRegisteredKeyFindUnique = prisma.registeredKey.findUnique as jest.Mock;
+const mockRegisteredKeyFindUnique = prisma.registeredKey
+   .findUnique as jest.Mock;
 const mockRegisteredKeyCreate = prisma.registeredKey.create as jest.Mock;
 const mockGetLedgerEntries = getLedgerEntries as jest.Mock;
 
-const VALID_CONTRACT = 'CCW67TSB3SSS33333333333333333333333333333333333333333333';
-const VALID_STELLAR_WALLET = 'GA5XIGA5C7GTGTW7ZKJ4YV6OEILUY2Q7YIHZQNNDJUWAVES4O7D5SUK7';
+const VALID_CONTRACT =
+   'CCW67TSB3SSS33333333333333333333333333333333333333333333';
+const VALID_STELLAR_WALLET =
+   'GA5XIGA5C7GTGTW7ZKJ4YV6OEILUY2Q7YIHZQNNDJUWAVES4O7D5SUK7';
 const API_KEY = 'test-internal-key-secret';
 
 describe('POST /keys/register Route Integration Tests', () => {
@@ -55,9 +58,10 @@ describe('POST /keys/register Route Integration Tests', () => {
 
    describe('Internal API Key Authentication', () => {
       it('returns 401 UNAUTHORIZED when no API key header is sent', async () => {
-         const res = await supertest(app)
-            .post('/keys/register')
-            .send({ keyAddress: VALID_CONTRACT, creatorWallet: VALID_STELLAR_WALLET });
+         const res = await supertest(app).post('/keys/register').send({
+            keyAddress: VALID_CONTRACT,
+            creatorWallet: VALID_STELLAR_WALLET,
+         });
 
          expect(res.status).toBe(401);
          expect(res.body.success).toBe(false);
@@ -68,7 +72,10 @@ describe('POST /keys/register Route Integration Tests', () => {
          const res = await supertest(app)
             .post('/keys/register')
             .set('x-api-key', 'wrong-key')
-            .send({ keyAddress: VALID_CONTRACT, creatorWallet: VALID_STELLAR_WALLET });
+            .send({
+               keyAddress: VALID_CONTRACT,
+               creatorWallet: VALID_STELLAR_WALLET,
+            });
 
          expect(res.status).toBe(401);
          expect(res.body.success).toBe(false);
@@ -80,7 +87,10 @@ describe('POST /keys/register Route Integration Tests', () => {
          const res = await supertest(app)
             .post('/keys/register')
             .set('x-api-key', API_KEY)
-            .send({ keyAddress: 'invalid-address', creatorWallet: VALID_STELLAR_WALLET });
+            .send({
+               keyAddress: 'invalid-address',
+               creatorWallet: VALID_STELLAR_WALLET,
+            });
 
          expect(res.status).toBe(400);
          expect(res.body.success).toBe(false);
@@ -99,7 +109,10 @@ describe('POST /keys/register Route Integration Tests', () => {
          const res = await supertest(app)
             .post('/keys/register')
             .set('x-api-key', API_KEY)
-            .send({ keyAddress: VALID_CONTRACT, creatorWallet: VALID_STELLAR_WALLET });
+            .send({
+               keyAddress: VALID_CONTRACT,
+               creatorWallet: VALID_STELLAR_WALLET,
+            });
 
          expect(res.status).toBe(409);
          expect(res.body.success).toBe(false);

@@ -93,73 +93,73 @@ export async function updateOwnership(
  * accurate.
  */
 export async function recordKeyPurchase(
-    ownerAddress: string,
-    creatorId: string,
-    quantityBought: number,
-    pricePerKeyXlm: number,
-    boughtAt: Date = new Date()
+   ownerAddress: string,
+   creatorId: string,
+   quantityBought: number,
+   pricePerKeyXlm: number,
+   boughtAt: Date = new Date()
 ): Promise<KeyOwnership> {
-    const existing = await prisma.keyOwnership.findUnique({
-        where: {
-            ownerAddress_creatorId: { ownerAddress, creatorId },
-        },
-        select: { balance: true, costBasis: true },
-    });
+   const existing = await prisma.keyOwnership.findUnique({
+      where: {
+         ownerAddress_creatorId: { ownerAddress, creatorId },
+      },
+      select: { balance: true, costBasis: true },
+   });
 
-    const currentBalance = Number(existing?.balance ?? 0);
-    const currentCostBasis = Number(existing?.costBasis ?? 0);
+   const currentBalance = Number(existing?.balance ?? 0);
+   const currentCostBasis = Number(existing?.costBasis ?? 0);
 
-    const newBalance = Math.max(0, currentBalance + quantityBought);
-    // Weighted average cost across the open position; resets when flat or
-    // when rebuilding from zero (#897: prior balance 0 => fresh cost basis).
-    let newCostBasis: number;
-    if (newBalance === 0) {
-        newCostBasis = 0;
-    } else if (currentBalance <= 0) {
-        newCostBasis = pricePerKeyXlm;
-    } else {
-        newCostBasis =
-            (currentCostBasis * currentBalance + pricePerKeyXlm * quantityBought) /
-            newBalance;
-    }
+   const newBalance = Math.max(0, currentBalance + quantityBought);
+   // Weighted average cost across the open position; resets when flat or
+   // when rebuilding from zero (#897: prior balance 0 => fresh cost basis).
+   let newCostBasis: number;
+   if (newBalance === 0) {
+      newCostBasis = 0;
+   } else if (currentBalance <= 0) {
+      newCostBasis = pricePerKeyXlm;
+   } else {
+      newCostBasis =
+         (currentCostBasis * currentBalance + pricePerKeyXlm * quantityBought) /
+         newBalance;
+   }
 
-    const updated = (await (prisma.keyOwnership.upsert({
-        where: {
-            ownerAddress_creatorId: { ownerAddress, creatorId },
-        },
-        update: {
-            balance: { increment: quantityBought },
-            costBasis: newCostBasis,
-            lastBuyAt: boughtAt,
-        },
-        create: {
-            ownerAddress,
-            creatorId,
-            balance: quantityBought,
-            costBasis: pricePerKeyXlm,
-            lastBuyAt: boughtAt,
-        },
-    }) as unknown)) as KeyOwnership;
+   const updated = (await (prisma.keyOwnership.upsert({
+      where: {
+         ownerAddress_creatorId: { ownerAddress, creatorId },
+      },
+      update: {
+         balance: { increment: quantityBought },
+         costBasis: newCostBasis,
+         lastBuyAt: boughtAt,
+      },
+      create: {
+         ownerAddress,
+         creatorId,
+         balance: quantityBought,
+         costBasis: pricePerKeyXlm,
+         lastBuyAt: boughtAt,
+      },
+   }) as unknown)) as KeyOwnership;
 
-    // Holdings snapshot for the portfolio history chart (#1008).
-    await recordHoldingSnapshot({
-        ownerAddress,
-        creatorId,
-        balance: Number(updated.balance),
-        recordedAt: boughtAt,
-    });
+   // Holdings snapshot for the portfolio history chart (#1008).
+   await recordHoldingSnapshot({
+      ownerAddress,
+      creatorId,
+      balance: Number(updated.balance),
+      recordedAt: boughtAt,
+   });
 
-    // Recompute the holder leaderboard after the balance change (#1013).
-    await onHolderBalanceChanged(creatorId);
+   // Recompute the holder leaderboard after the balance change (#1013).
+   await onHolderBalanceChanged(creatorId);
 
-    return updated;
+   return updated;
 }
 
 export class InsufficientKeyBalanceError extends Error {
-    constructor() {
-        super('Insufficient key balance for sell');
-        this.name = 'InsufficientKeyBalanceError';
-    }
+   constructor() {
+      super('Insufficient key balance for sell');
+      this.name = 'InsufficientKeyBalanceError';
+   }
 }
 
 /**
@@ -168,20 +168,20 @@ export class InsufficientKeyBalanceError extends Error {
  * `creator/sell.controller.ts` can reuse it atomically via its `tx` client.
  */
 export function computeRealisedPnlForSale(
-    costBasisPerKeyXlm: number,
-    sellPricePerKeyXlm: number,
-    quantitySold: number
+   costBasisPerKeyXlm: number,
+   sellPricePerKeyXlm: number,
+   quantitySold: number
 ): number {
-    return (sellPricePerKeyXlm - costBasisPerKeyXlm) * quantitySold;
+   return (sellPricePerKeyXlm - costBasisPerKeyXlm) * quantitySold;
 }
 
 /** Cost basis after a sell: unchanged on partial sells, reset when flat. */
 export function computeCostBasisAfterSale(
-    currentCostBasis: number,
-    currentBalance: number,
-    quantitySold: number
+   currentCostBasis: number,
+   currentBalance: number,
+   quantitySold: number
 ): number {
-    return currentBalance - quantitySold <= 0 ? 0 : currentCostBasis;
+   return currentBalance - quantitySold <= 0 ? 0 : currentCostBasis;
 }
 
 /**
@@ -190,60 +190,60 @@ export function computeCostBasisAfterSale(
  * while preserving lifetime realised P&L.
  */
 export async function recordKeySale(
-    ownerAddress: string,
-    creatorId: string,
-    quantitySold: number,
-    pricePerKeyXlm: number,
-    soldAt: Date = new Date()
+   ownerAddress: string,
+   creatorId: string,
+   quantitySold: number,
+   pricePerKeyXlm: number,
+   soldAt: Date = new Date()
 ): Promise<KeyOwnership> {
-    const existing = await prisma.keyOwnership.findUnique({
-        where: {
-            ownerAddress_creatorId: { ownerAddress, creatorId },
-        },
-        select: { balance: true, costBasis: true, realisedPnl: true },
-    });
+   const existing = await prisma.keyOwnership.findUnique({
+      where: {
+         ownerAddress_creatorId: { ownerAddress, creatorId },
+      },
+      select: { balance: true, costBasis: true, realisedPnl: true },
+   });
 
-    const currentBalance = Number((existing as any)?.balance ?? 0);
-    const currentCostBasis = Number((existing as any)?.costBasis ?? 0);
-    const currentRealised = Number((existing as any)?.realisedPnl ?? 0);
+   const currentBalance = Number((existing as any)?.balance ?? 0);
+   const currentCostBasis = Number((existing as any)?.costBasis ?? 0);
+   const currentRealised = Number((existing as any)?.realisedPnl ?? 0);
 
-    if (!existing || currentBalance < quantitySold) {
-        throw new InsufficientKeyBalanceError();
-    }
+   if (!existing || currentBalance < quantitySold) {
+      throw new InsufficientKeyBalanceError();
+   }
 
-    const realisedForTrade = computeRealisedPnlForSale(
-        currentCostBasis,
-        pricePerKeyXlm,
-        quantitySold
-    );
-    const newBalance = currentBalance - quantitySold;
-    const newCostBasis = computeCostBasisAfterSale(
-        currentCostBasis,
-        currentBalance,
-        quantitySold
-    );
+   const realisedForTrade = computeRealisedPnlForSale(
+      currentCostBasis,
+      pricePerKeyXlm,
+      quantitySold
+   );
+   const newBalance = currentBalance - quantitySold;
+   const newCostBasis = computeCostBasisAfterSale(
+      currentCostBasis,
+      currentBalance,
+      quantitySold
+   );
 
-    const updated = (await (prisma.keyOwnership.update({
-        where: {
-            ownerAddress_creatorId: { ownerAddress, creatorId },
-        },
-        data: {
-            balance: newBalance,
-            costBasis: newCostBasis,
-            realisedPnl: currentRealised + realisedForTrade,
-        },
-    }) as unknown)) as KeyOwnership;
+   const updated = (await (prisma.keyOwnership.update({
+      where: {
+         ownerAddress_creatorId: { ownerAddress, creatorId },
+      },
+      data: {
+         balance: newBalance,
+         costBasis: newCostBasis,
+         realisedPnl: currentRealised + realisedForTrade,
+      },
+   }) as unknown)) as KeyOwnership;
 
-    // Holdings snapshot for the portfolio history chart (#1008).
-    await recordHoldingSnapshot({
-        ownerAddress,
-        creatorId,
-        balance: Number(updated.balance),
-        recordedAt: soldAt,
-    });
+   // Holdings snapshot for the portfolio history chart (#1008).
+   await recordHoldingSnapshot({
+      ownerAddress,
+      creatorId,
+      balance: Number(updated.balance),
+      recordedAt: soldAt,
+   });
 
-    // Recompute the holder leaderboard after the balance change (#1013).
-    await onHolderBalanceChanged(creatorId);
+   // Recompute the holder leaderboard after the balance change (#1013).
+   await onHolderBalanceChanged(creatorId);
 
-    return updated;
+   return updated;
 }

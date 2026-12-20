@@ -39,12 +39,7 @@ investorHealthRouter.get('/:wallet/health-score', async (req, res, next) => {
       sendSuccess(res, await getInvestorHealthScore(params.data.wallet));
    } catch (error) {
       if (error instanceof HealthScoreUnavailableError) {
-         sendError(
-            res,
-            503,
-            ErrorCode.SERVICE_UNAVAILABLE,
-            error.message
-         );
+         sendError(res, 503, ErrorCode.SERVICE_UNAVAILABLE, error.message);
          return;
       }
       next(error);

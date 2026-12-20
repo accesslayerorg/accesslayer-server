@@ -225,8 +225,9 @@ function aggregatePaymentAssets(
          unique_traders: group.buyers.size,
          total_volume: group.volume.toString(),
          trade_share_percent: trades.length
-            ? Number((BigInt(group.tradeCount) * 10000n) / BigInt(trades.length)) /
-              100
+            ? Number(
+                 (BigInt(group.tradeCount) * 10000n) / BigInt(trades.length)
+              ) / 100
             : 0,
       }))
       .sort((a, b) => a.payment_asset.localeCompare(b.payment_asset));
@@ -249,7 +250,10 @@ export async function getKeyPaymentAssetAnalytics(
       where: { creatorId: creator.id },
       select: { buyer: true, price: true, quantity: true, paymentAsset: true },
    });
-   const analytics = { keyId: creator.id, assets: aggregatePaymentAssets(trades) };
+   const analytics = {
+      keyId: creator.id,
+      assets: aggregatePaymentAssets(trades),
+   };
 
    await cacheSetJson(cacheKey, analytics, KEY_ANALYTICS_CACHE_TTL_SECONDS);
    return analytics;
@@ -257,7 +261,8 @@ export async function getKeyPaymentAssetAnalytics(
 
 export async function getPlatformPaymentAssetDistribution(): Promise<PlatformPaymentAssetDistribution> {
    const cacheKey = 'platform:payment-asset-distribution';
-   const cached = await cacheGetJson<PlatformPaymentAssetDistribution>(cacheKey);
+   const cached =
+      await cacheGetJson<PlatformPaymentAssetDistribution>(cacheKey);
    if (cached) return cached;
 
    const trades = await prisma.trade.findMany({

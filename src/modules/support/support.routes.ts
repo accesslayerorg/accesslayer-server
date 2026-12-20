@@ -6,7 +6,10 @@
 
 import express, { Response, Router } from 'express';
 import { ErrorCode } from '../../constants/error.constants';
-import { linkedUserIdOf, requireLinkedUser } from '../../middlewares/linked-user.middleware';
+import {
+   linkedUserIdOf,
+   requireLinkedUser,
+} from '../../middlewares/linked-user.middleware';
 import {
    sendConflict,
    sendError,
@@ -38,14 +41,25 @@ import {
 import { MAX_ATTACHMENT_BYTES } from './support.constants';
 
 /** Maps an attachment policy error to a 400 or 422 response. */
-export function sendAttachmentPolicyError(res: Response, error: AttachmentPolicyError): void {
-   const code = error.statusCode === 422 ? ErrorCode.UNPROCESSABLE_ENTITY : ErrorCode.VALIDATION_ERROR;
-   const details = error.field ? [{ field: error.field, message: error.message }] : undefined;
+export function sendAttachmentPolicyError(
+   res: Response,
+   error: AttachmentPolicyError
+): void {
+   const code =
+      error.statusCode === 422
+         ? ErrorCode.UNPROCESSABLE_ENTITY
+         : ErrorCode.VALIDATION_ERROR;
+   const details = error.field
+      ? [{ field: error.field, message: error.message }]
+      : undefined;
    sendError(res, error.statusCode, code, error.message, details);
 }
 
 /** Maps an upload-link error to its HTTP response. */
-export function sendUploadError(res: Response, error: AttachmentUploadError): void {
+export function sendUploadError(
+   res: Response,
+   error: AttachmentUploadError
+): void {
    const code =
       error.statusCode === 403
          ? ErrorCode.FORBIDDEN
@@ -85,14 +99,22 @@ supportAttachmentUploadRouter.put(
       const expires = Number(req.query.expires);
       const signature = typeof req.query.sig === 'string' ? req.query.sig : '';
       if (!Number.isFinite(expires) || signature.length === 0) {
-         sendValidationError(res, 'Upload link is missing its expiry or signature');
+         sendValidationError(
+            res,
+            'Upload link is missing its expiry or signature'
+         );
          return;
       }
       const bytes = Buffer.isBuffer(req.body) ? req.body : Buffer.alloc(0);
       try {
          sendSuccess(
             res,
-            await storeAttachmentUpload(req.params.attachmentId, expires, signature, bytes)
+            await storeAttachmentUpload(
+               req.params.attachmentId,
+               expires,
+               signature,
+               bytes
+            )
          );
       } catch (error) {
          if (error instanceof AttachmentUploadError) {
@@ -116,11 +138,19 @@ export const supportRouter = Router();
 supportRouter.post('/tickets', requireLinkedUser, async (req, res, next) => {
    const body = createTicketSchema.safeParse(req.body);
    if (!body.success) {
-      sendValidationError(res, 'Invalid ticket', zodIssuesToDetails(body.error.issues));
+      sendValidationError(
+         res,
+         'Invalid ticket',
+         zodIssuesToDetails(body.error.issues)
+      );
       return;
    }
    try {
-      sendSuccess(res, await createSupportTicket(linkedUserIdOf(req), body.data), 201);
+      sendSuccess(
+         res,
+         await createSupportTicket(linkedUserIdOf(req), body.data),
+         201
+      );
    } catch (error) {
       if (error instanceof AttachmentPolicyError) {
          sendAttachmentPolicyError(res, error);
@@ -134,11 +164,18 @@ supportRouter.post('/tickets', requireLinkedUser, async (req, res, next) => {
 supportRouter.get('/tickets', requireLinkedUser, async (req, res, next) => {
    const query = listTicketsQuerySchema.safeParse(req.query);
    if (!query.success) {
-      sendValidationError(res, 'Invalid query', zodIssuesToDetails(query.error.issues));
+      sendValidationError(
+         res,
+         'Invalid query',
+         zodIssuesToDetails(query.error.issues)
+      );
       return;
    }
    try {
-      const { data, meta } = await listUserTickets(linkedUserIdOf(req), query.data);
+      const { data, meta } = await listUserTickets(
+         linkedUserIdOf(req),
+         query.data
+      );
       sendPaginatedSuccess(res, data, meta);
    } catch (error) {
       next(error);
@@ -146,53 +183,68 @@ supportRouter.get('/tickets', requireLinkedUser, async (req, res, next) => {
 });
 
 /** GET /support/tickets/:ticketId — one ticket with its thread and status history. */
-supportRouter.get('/tickets/:ticketId', requireLinkedUser, async (req, res, next) => {
-   const ticketId = ticketIdParamSchema.safeParse(req.params.ticketId);
-   if (!ticketId.success) {
-      sendValidationError(res, 'Invalid ticket id');
-      return;
-   }
-   try {
-      sendSuccess(res, await getUserTicket(linkedUserIdOf(req), ticketId.data));
-   } catch (error) {
-      if (error instanceof TicketNotFoundError) {
-         sendNotFound(res, 'Support ticket');
+supportRouter.get(
+   '/tickets/:ticketId',
+   requireLinkedUser,
+   async (req, res, next) => {
+      const ticketId = ticketIdParamSchema.safeParse(req.params.ticketId);
+      if (!ticketId.success) {
+         sendValidationError(res, 'Invalid ticket id');
          return;
       }
-      next(error);
+      try {
+         sendSuccess(
+            res,
+            await getUserTicket(linkedUserIdOf(req), ticketId.data)
+         );
+      } catch (error) {
+         if (error instanceof TicketNotFoundError) {
+            sendNotFound(res, 'Support ticket');
+            return;
+         }
+         next(error);
+      }
    }
-});
+);
 
 /** POST /support/tickets/:ticketId/messages — reply on the caller's ticket. */
-supportRouter.post('/tickets/:ticketId/messages', requireLinkedUser, async (req, res, next) => {
-   const ticketId = ticketIdParamSchema.safeParse(req.params.ticketId);
-   const body = messageBodySchema.safeParse(req.body);
-   if (!ticketId.success || !body.success) {
-      sendValidationError(
-         res,
-         'Invalid message',
-         body.success ? undefined : zodIssuesToDetails(body.error.issues)
-      );
-      return;
-   }
-   try {
-      sendSuccess(
-         res,
-         await addUserMessage(linkedUserIdOf(req), ticketId.data, body.data.body),
-         201
-      );
-   } catch (error) {
-      if (error instanceof TicketNotFoundError) {
-         sendNotFound(res, 'Support ticket');
+supportRouter.post(
+   '/tickets/:ticketId/messages',
+   requireLinkedUser,
+   async (req, res, next) => {
+      const ticketId = ticketIdParamSchema.safeParse(req.params.ticketId);
+      const body = messageBodySchema.safeParse(req.body);
+      if (!ticketId.success || !body.success) {
+         sendValidationError(
+            res,
+            'Invalid message',
+            body.success ? undefined : zodIssuesToDetails(body.error.issues)
+         );
          return;
       }
-      if (error instanceof TicketClosedError) {
-         sendConflict(res, error.message);
-         return;
+      try {
+         sendSuccess(
+            res,
+            await addUserMessage(
+               linkedUserIdOf(req),
+               ticketId.data,
+               body.data.body
+            ),
+            201
+         );
+      } catch (error) {
+         if (error instanceof TicketNotFoundError) {
+            sendNotFound(res, 'Support ticket');
+            return;
+         }
+         if (error instanceof TicketClosedError) {
+            sendConflict(res, error.message);
+            return;
+         }
+         next(error);
       }
-      next(error);
    }
-});
+);
 
 /** GET /support/tickets/:ticketId/attachments/:attachmentId — download an uploaded file. */
 supportRouter.get(

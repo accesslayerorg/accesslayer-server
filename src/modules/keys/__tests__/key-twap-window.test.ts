@@ -11,9 +11,11 @@ jest.mock('../../../utils/redis.utils', () => ({
          redisStore.delete(key);
          return 1;
       }),
-      scan: jest.fn(async (_cursor: string, _match: string, _pattern: string) => {
-         return ['0', []];
-      }),
+      scan: jest.fn(
+         async (_cursor: string, _match: string, _pattern: string) => {
+            return ['0', []];
+         }
+      ),
    }),
    cacheGetJson: jest.fn(async <T>(key: string): Promise<T | null> => {
       const val = redisStore.get(key);
@@ -86,17 +88,23 @@ describe('GET /api/v1/keys/:keyId/twap/trade-history (#866)', () => {
    afterEach(() => jest.useRealTimers());
 
    it('returns 422 for invalid or missing window param', async () => {
-      const res1 = await request(app).get('/api/v1/keys/creator-1/twap/trade-history');
+      const res1 = await request(app).get(
+         '/api/v1/keys/creator-1/twap/trade-history'
+      );
       expect(res1.status).toBe(422);
 
-      const res2 = await request(app).get('/api/v1/keys/creator-1/twap/trade-history?window=invalid');
+      const res2 = await request(app).get(
+         '/api/v1/keys/creator-1/twap/trade-history?window=invalid'
+      );
       expect(res2.status).toBe(422);
    });
 
    it('returns 404 when key is not found', async () => {
       (prisma.creatorProfile.findFirst as jest.Mock).mockResolvedValue(null);
 
-      const res = await request(app).get('/api/v1/keys/nonexistent/twap/trade-history?window=1h');
+      const res = await request(app).get(
+         '/api/v1/keys/nonexistent/twap/trade-history?window=1h'
+      );
       expect(res.status).toBe(404);
    });
 
@@ -113,12 +121,16 @@ describe('GET /api/v1/keys/:keyId/twap/trade-history (#866)', () => {
             recordedAt: new Date(now.getTime() - 10 * 60 * 1000),
          },
       ]);
-      (prisma.creatorPriceHistory.findFirst as jest.Mock).mockResolvedValue(null);
+      (prisma.creatorPriceHistory.findFirst as jest.Mock).mockResolvedValue(
+         null
+      );
       (prisma.creatorPriceSnapshot.findUnique as jest.Mock).mockResolvedValue({
          currentPrice: 10000000n,
       });
 
-      const res = await request(app).get('/api/v1/keys/creator-1/twap/trade-history?window=1h');
+      const res = await request(app).get(
+         '/api/v1/keys/creator-1/twap/trade-history?window=1h'
+      );
       expect(res.status).toBe(200);
       expect(res.body.success).toBe(true);
       expect(res.body.data.twapPrice).toBe('10000000');
@@ -132,13 +144,17 @@ describe('GET /api/v1/keys/:keyId/twap/trade-history (#866)', () => {
          id: 'creator-1',
          handle: 'creator-1',
       });
-      (prisma.creatorPriceHistory.findFirst as jest.Mock).mockResolvedValue(null);
+      (prisma.creatorPriceHistory.findFirst as jest.Mock).mockResolvedValue(
+         null
+      );
       (prisma.creatorPriceHistory.findMany as jest.Mock).mockResolvedValue([]);
       (prisma.creatorPriceSnapshot.findUnique as jest.Mock).mockResolvedValue({
          currentPrice: 12500000n,
       });
 
-      const res = await request(app).get('/api/v1/keys/creator-1/twap/trade-history?window=1h');
+      const res = await request(app).get(
+         '/api/v1/keys/creator-1/twap/trade-history?window=1h'
+      );
 
       expect(res.status).toBe(200);
       expect(res.body.data.twapPrice).toBe('12500000');
@@ -158,12 +174,16 @@ describe('GET /api/v1/keys/:keyId/twap/trade-history (#866)', () => {
          { id: 'h1', creatorId: 'creator-1', price: 10000000n, recordedAt: t0 },
          { id: 'h2', creatorId: 'creator-1', price: 20000000n, recordedAt: t1 },
       ]);
-      (prisma.creatorPriceHistory.findFirst as jest.Mock).mockResolvedValue(null);
+      (prisma.creatorPriceHistory.findFirst as jest.Mock).mockResolvedValue(
+         null
+      );
       (prisma.creatorPriceSnapshot.findUnique as jest.Mock).mockResolvedValue({
          currentPrice: 20000000n,
       });
 
-      const res = await request(app).get('/api/v1/keys/creator-1/twap/trade-history?window=24h');
+      const res = await request(app).get(
+         '/api/v1/keys/creator-1/twap/trade-history?window=24h'
+      );
       expect(res.status).toBe(200);
       expect(res.body.success).toBe(true);
       expect(res.body.data.twapPrice).toBe('15000000');
@@ -178,22 +198,36 @@ describe('GET /api/v1/keys/:keyId/twap/trade-history (#866)', () => {
          handle: 'creator-1',
       });
       (prisma.creatorPriceHistory.findMany as jest.Mock).mockResolvedValue([
-         { id: 'h1', creatorId: 'creator-1', price: 10000000n, recordedAt: new Date(now.getTime() - 1000) },
-         { id: 'h2', creatorId: 'creator-1', price: 20000000n, recordedAt: now },
+         {
+            id: 'h1',
+            creatorId: 'creator-1',
+            price: 10000000n,
+            recordedAt: new Date(now.getTime() - 1000),
+         },
+         {
+            id: 'h2',
+            creatorId: 'creator-1',
+            price: 20000000n,
+            recordedAt: now,
+         },
       ]);
       (prisma.creatorPriceSnapshot.findUnique as jest.Mock).mockResolvedValue({
          currentPrice: 20000000n,
       });
 
       // First call populates cache
-      const res1 = await request(app).get('/api/v1/keys/creator-1/twap/trade-history?window=7d');
+      const res1 = await request(app).get(
+         '/api/v1/keys/creator-1/twap/trade-history?window=7d'
+      );
       expect(res1.status).toBe(200);
       expect(prisma.creatorPriceHistory.findMany).toHaveBeenCalledTimes(1);
       expect(prisma.creatorPriceHistory.findFirst).toHaveBeenCalledWith(
          expect.objectContaining({
             where: {
                creatorId: 'creator-1',
-               recordedAt: { lt: new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000) },
+               recordedAt: {
+                  lt: new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000),
+               },
             },
          })
       );
@@ -204,7 +238,9 @@ describe('GET /api/v1/keys/:keyId/twap/trade-history (#866)', () => {
       );
 
       // Second call hits cache
-      const res2 = await request(app).get('/api/v1/keys/creator-1/twap/trade-history?window=7d');
+      const res2 = await request(app).get(
+         '/api/v1/keys/creator-1/twap/trade-history?window=7d'
+      );
       expect(res2.status).toBe(200);
       expect(prisma.creatorPriceHistory.findMany).toHaveBeenCalledTimes(1);
 
@@ -212,7 +248,9 @@ describe('GET /api/v1/keys/:keyId/twap/trade-history (#866)', () => {
       await invalidateKeyTwapCache('creator-1');
 
       // Third call fetches from DB
-      const res3 = await request(app).get('/api/v1/keys/creator-1/twap/trade-history?window=7d');
+      const res3 = await request(app).get(
+         '/api/v1/keys/creator-1/twap/trade-history?window=7d'
+      );
       expect(res3.status).toBe(200);
       expect(prisma.creatorPriceHistory.findMany).toHaveBeenCalledTimes(2);
    });

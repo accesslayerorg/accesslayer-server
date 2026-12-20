@@ -6,7 +6,9 @@ jest.mock('../ownership/ownership.service', () => ({
    recordKeyPurchase: jest.fn(),
    recordKeySale: jest.fn(),
 }));
-jest.mock('./price-snapshot.service', () => ({ upsertPriceSnapshot: jest.fn() }));
+jest.mock('./price-snapshot.service', () => ({
+   upsertPriceSnapshot: jest.fn(),
+}));
 jest.mock('./persist-circulating-supply.service', () => ({
    persistCirculatingSupply: jest.fn().mockResolvedValue(0),
 }));

@@ -51,7 +51,9 @@ describe('GET /api/v1/keys/:keyId/metadata', () => {
       expect(res.body.success).toBe(true);
       expect(res.body.data.name).toBe('Alice Creator Key');
       expect(res.body.data.symbol).toBe('ALICE');
-      expect(res.body.data.imageUrl).toBe(`https://gateway.pinata.cloud/ipfs/${MOCK_CID}`);
+      expect(res.body.data.imageUrl).toBe(
+         `https://gateway.pinata.cloud/ipfs/${MOCK_CID}`
+      );
       expect(res.body.data.stale).toBe(false);
       expect(mockGetKeyMetadata).toHaveBeenCalledWith('creator-key-1');
    });

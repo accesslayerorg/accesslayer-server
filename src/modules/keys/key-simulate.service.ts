@@ -30,14 +30,18 @@ export class InsufficientCirculatingSupplyError extends Error {
 }
 
 export class QuantityExceedsLimitError extends Error {
-   constructor(message: string = 'Quantity exceeds maximum allowed limit (1,000,000)') {
+   constructor(
+      message: string = 'Quantity exceeds maximum allowed limit (1,000,000)'
+   ) {
       super(message);
       this.name = 'QuantityExceedsLimitError';
    }
 }
 
 export class BatchSizeExceedsLimitError extends Error {
-   constructor(message: string = 'Maximum 20 quantities allowed per simulation request') {
+   constructor(
+      message: string = 'Maximum 20 quantities allowed per simulation request'
+   ) {
       super(message);
       this.name = 'BatchSizeExceedsLimitError';
    }
@@ -59,7 +63,11 @@ function getSpotPrice(supply: number, exponent: number = 1): bigint {
  * Constant-time calculation for total cost between s0 and s1:
  * Integrates P(s) = base + k * s^e -> base * (s1 - s0) + k / (e + 1) * (s1^(e+1) - s0^(e+1)).
  */
-function computeCostInterval(s0: number, s1: number, exponent: number = 1): bigint {
+function computeCostInterval(
+   s0: number,
+   s1: number,
+   exponent: number = 1
+): bigint {
    if (s1 <= s0) return 0n;
    const basePart = 1_000_000n * BigInt(s1 - s0);
    const expPlusOne = exponent + 1;
@@ -81,7 +89,9 @@ function computeBuyCostConstantTime(
    let s = currentSupply;
    let total = 0n;
 
-   const sortedMilestones = [...milestones].sort((a, b) => a.supplyThreshold - b.supplyThreshold);
+   const sortedMilestones = [...milestones].sort(
+      (a, b) => a.supplyThreshold - b.supplyThreshold
+   );
 
    for (const m of sortedMilestones) {
       if (remaining <= 0) break;
@@ -113,7 +123,9 @@ function computeSellPayoutConstantTime(
    let s = currentSupply;
    let total = 0n;
 
-   const sortedMilestones = [...milestones].sort((a, b) => b.supplyThreshold - a.supplyThreshold);
+   const sortedMilestones = [...milestones].sort(
+      (a, b) => b.supplyThreshold - a.supplyThreshold
+   );
 
    for (const m of sortedMilestones) {
       if (remaining <= 0) break;
@@ -148,7 +160,10 @@ export async function simulateKeyTrade(
       }
    }
 
-   const sortedKey = quantities.slice().sort((a, b) => a - b).join(',');
+   const sortedKey = quantities
+      .slice()
+      .sort((a, b) => a - b)
+      .join(',');
    const cacheKey = `cache:keys:simulate:${keyId}:${side}:${sortedKey}`;
    const cached = await cacheGetJson<SimulateTradeResult>(cacheKey);
    if (cached !== null) {
@@ -169,7 +184,8 @@ export async function simulateKeyTrade(
 
    logger.info(
       {
-         operation: side === 'buy' ? 'simulate_buy_preview' : 'simulate_sell_preview',
+         operation:
+            side === 'buy' ? 'simulate_buy_preview' : 'simulate_sell_preview',
          keyId: creator.id,
          quantities,
          currentSupply,
@@ -191,19 +207,30 @@ export async function simulateKeyTrade(
       let endPrice: bigint;
 
       if (side === 'buy') {
-         totalAmount = computeBuyCostConstantTime(currentSupply, q, milestones, baseExponent);
+         totalAmount = computeBuyCostConstantTime(
+            currentSupply,
+            q,
+            milestones,
+            baseExponent
+         );
          endPrice = getSpotPrice(currentSupply + q, baseExponent);
       } else {
-         totalAmount = computeSellPayoutConstantTime(currentSupply, q, milestones, baseExponent);
+         totalAmount = computeSellPayoutConstantTime(
+            currentSupply,
+            q,
+            milestones,
+            baseExponent
+         );
          endPrice = getSpotPrice(Math.max(0, currentSupply - q), baseExponent);
       }
 
       const pricePerUnit = (totalAmount / BigInt(q)).toString();
       const startPriceNum = Number(startPrice);
       const endPriceNum = Number(endPrice);
-      const impactPct = startPriceNum > 0
-         ? (((endPriceNum - startPriceNum) / startPriceNum) * 100).toFixed(2)
-         : '0.00';
+      const impactPct =
+         startPriceNum > 0
+            ? (((endPriceNum - startPriceNum) / startPriceNum) * 100).toFixed(2)
+            : '0.00';
 
       simulations.push({
          quantity: q,

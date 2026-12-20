@@ -29,14 +29,20 @@ function position(amount: number, share: number, ageSeconds: number) {
 }
 
 function accrued(sum: number | null, count = 1) {
-   aggregate.mockResolvedValue({ _sum: { amount: sum }, _count: { _all: count } });
+   aggregate.mockResolvedValue({
+      _sum: { amount: sum },
+      _count: { _all: count },
+   });
 }
 
 describe('getLpPoolSummary windowed APR', () => {
    beforeEach(() => jest.clearAllMocks());
 
    it('annualizes the rewards of the default window against the pool amount', async () => {
-      positions.mockResolvedValue([position(1000, 60, 30 * DAY), position(500, 40, 30 * DAY)]);
+      positions.mockResolvedValue([
+         position(1000, 60, 30 * DAY),
+         position(500, 40, 30 * DAY),
+      ]);
       accrued(3); // 3 reward units over 7 days on a pool of 1500
       const result = await getLpPoolSummary('key-1', undefined, now);
       const expected = (3 / 1500) * (YEAR / (7 * DAY)) * 100;
@@ -70,7 +76,10 @@ describe('getLpPoolSummary windowed APR', () => {
       accrued(2);
       const result = await getLpPoolSummary('key-1', 7 * DAY, now);
       expect(result.aprWindow!.seconds).toBe(2 * DAY);
-      expect(result.estimatedApr).toBeCloseTo((2 / 1000) * (YEAR / (2 * DAY)) * 100, 9);
+      expect(result.estimatedApr).toBeCloseTo(
+         (2 / 1000) * (YEAR / (2 * DAY)) * 100,
+         9
+      );
    });
 
    it('returns no value for an empty pool', async () => {
@@ -86,7 +95,9 @@ describe('getLpPoolSummary windowed APR', () => {
 
    it('returns no value when the pool amount is zero', async () => {
       positions.mockResolvedValue([position(0, 100, 10 * DAY)]);
-      expect((await getLpPoolSummary('key-1', undefined, now)).estimatedApr).toBeNull();
+      expect(
+         (await getLpPoolSummary('key-1', undefined, now)).estimatedApr
+      ).toBeNull();
    });
 
    it('returns no value with less than an hour of history', async () => {

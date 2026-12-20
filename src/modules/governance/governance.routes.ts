@@ -43,7 +43,10 @@ import {
    NonceAlreadyConsumedError,
    NonceMismatchError,
 } from '../nonce';
-import { getCurrentAdmin, listGovernanceEvents } from './governance-events.service';
+import {
+   getCurrentAdmin,
+   listGovernanceEvents,
+} from './governance-events.service';
 import {
    convictionService,
    ConvictionProposalNotFoundError,
@@ -57,10 +60,13 @@ router.use('/timelock', timelockRouter);
 
 router.get('/events', async (req, res, next) => {
    try {
-      sendSuccess(res, await listGovernanceEvents(
-         typeof req.query.type === 'string' ? req.query.type : undefined,
-         typeof req.query.cursor === 'string' ? req.query.cursor : undefined
-      ));
+      sendSuccess(
+         res,
+         await listGovernanceEvents(
+            typeof req.query.type === 'string' ? req.query.type : undefined,
+            typeof req.query.cursor === 'string' ? req.query.cursor : undefined
+         )
+      );
    } catch (error) {
       next(error);
    }
@@ -356,7 +362,8 @@ router.get('/conviction/:proposalId', async (req, res, next) => {
    try {
       const proposalId = String(req.params.proposalId);
       const wallet =
-         typeof req.query.wallet === 'string' && req.query.wallet.trim().length > 0
+         typeof req.query.wallet === 'string' &&
+         req.query.wallet.trim().length > 0
             ? req.query.wallet.trim()
             : undefined;
       const result = await convictionService.progress(proposalId, { wallet });
@@ -378,10 +385,13 @@ router.get('/proposals/:id/ragequit', async (req, res, next) => {
    try {
       const proposalId = String(req.params.id);
       const wallet =
-         typeof req.query.wallet === 'string' && req.query.wallet.trim().length > 0
+         typeof req.query.wallet === 'string' &&
+         req.query.wallet.trim().length > 0
             ? req.query.wallet.trim()
             : undefined;
-      const result = await convictionService.getRagequitStatus(proposalId, { wallet });
+      const result = await convictionService.getRagequitStatus(proposalId, {
+         wallet,
+      });
       sendSuccess(res, result);
    } catch (error) {
       if (error instanceof ConvictionProposalNotFoundError) {

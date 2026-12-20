@@ -145,7 +145,9 @@ describe('GET /api/v1/keys/:keyId/holders/leaderboard', () => {
       expect(res.status).toBe(200);
       const { items, totalHolders } = res.body.data;
       expect(totalHolders).toBe(3);
-      expect(items.map((i: any) => [i.rank, i.wallet_address, i.balance])).toEqual([
+      expect(
+         items.map((i: any) => [i.rank, i.wallet_address, i.balance])
+      ).toEqual([
          [1, addr(2), 500],
          [2, addr(3), 250],
          [3, addr(1), 100],
@@ -170,11 +172,7 @@ describe('GET /api/v1/keys/:keyId/holders/leaderboard', () => {
    });
 
    it('breaks balance ties deterministically (earlier holder, then wallet)', async () => {
-      mockDb.rows = [
-         holder(7, 100, 5),
-         holder(8, 100, 3),
-         holder(6, 100, 3),
-      ];
+      mockDb.rows = [holder(7, 100, 5), holder(8, 100, 3), holder(6, 100, 3)];
       const page = await getHolderLeaderboard('key-1');
       expect(page.items.map(i => i.wallet_address)).toEqual([
          addr(6),
@@ -230,7 +228,9 @@ describe('GET /api/v1/keys/:keyId/holders/leaderboard', () => {
    });
 
    it('keeps cursor pages stable when balances change between requests', async () => {
-      mockDb.rows = Array.from({ length: 6 }, (_, i) => holder(i + 1, 600 - i * 100));
+      mockDb.rows = Array.from({ length: 6 }, (_, i) =>
+         holder(i + 1, 600 - i * 100)
+      );
       const p1 = await getHolderLeaderboard('key-1', { limit: 2 });
       expect(p1.items.map(i => i.balance)).toEqual([600, 500]);
 
@@ -271,12 +271,18 @@ describe('GET /api/v1/keys/:keyId/holders/:wallet/rank', () => {
 
    it('returns 404 for a wallet with no balance, 400 for a malformed wallet', async () => {
       expect(
-         (await supertest(app).get(`/api/v1/keys/key-1/holders/${addr(4)}/rank`))
-            .status
+         (
+            await supertest(app).get(
+               `/api/v1/keys/key-1/holders/${addr(4)}/rank`
+            )
+         ).status
       ).toBe(404);
       expect(
-         (await supertest(app).get('/api/v1/keys/key-1/holders/not-a-wallet/rank'))
-            .status
+         (
+            await supertest(app).get(
+               '/api/v1/keys/key-1/holders/not-a-wallet/rank'
+            )
+         ).status
       ).toBe(400);
    });
 });
@@ -305,7 +311,9 @@ describe('recompute and cache behaviour', () => {
       await onHolderBalanceChanged('key-1');
 
       const after = await getHolderLeaderboard('key-1');
-      expect(after.items.map(i => [i.rank, i.wallet_address, i.balance])).toEqual([
+      expect(
+         after.items.map(i => [i.rank, i.wallet_address, i.balance])
+      ).toEqual([
          [1, addr(1), 1000],
          [2, addr(2), 500],
          [3, addr(3), 250],
@@ -314,6 +322,8 @@ describe('recompute and cache behaviour', () => {
    });
 
    it('never throws from the event hook when the refresh fails', async () => {
-      await expect(onHolderBalanceChanged('missing-key')).resolves.toBeUndefined();
+      await expect(
+         onHolderBalanceChanged('missing-key')
+      ).resolves.toBeUndefined();
    });
 });

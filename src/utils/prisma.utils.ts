@@ -86,7 +86,10 @@ export const prisma = basePrisma.$extends({
          // This avoids false positives from slow operations like TRUNCATE during test cleanup.
          // Unit tests for circuit breaker still work because they test the
          // circuit breaker directly, not through Prisma operations.
-         if (envConfig.MODE !== 'test' || process.env.ENABLE_DB_CIRCUIT_BREAKER === '1') {
+         if (
+            envConfig.MODE !== 'test' ||
+            process.env.ENABLE_DB_CIRCUIT_BREAKER === '1'
+         ) {
             databaseCircuitBreaker.checkState();
          }
          const timeoutMs = envConfig.DB_QUERY_TIMEOUT_MS;
@@ -213,13 +216,19 @@ export const prisma = basePrisma.$extends({
 
          return Promise.race([queryPromise, timeoutPromise])
             .then(result => {
-               if (envConfig.MODE !== 'test' || process.env.ENABLE_DB_CIRCUIT_BREAKER === '1') {
+               if (
+                  envConfig.MODE !== 'test' ||
+                  process.env.ENABLE_DB_CIRCUIT_BREAKER === '1'
+               ) {
                   databaseCircuitBreaker.recordSuccess();
                }
                return result;
             })
             .catch(err => {
-               if (envConfig.MODE !== 'test' || process.env.ENABLE_DB_CIRCUIT_BREAKER === '1') {
+               if (
+                  envConfig.MODE !== 'test' ||
+                  process.env.ENABLE_DB_CIRCUIT_BREAKER === '1'
+               ) {
                   databaseCircuitBreaker.recordFailure(err);
                }
                throw err;

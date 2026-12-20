@@ -68,7 +68,10 @@ import {
    registerReferral,
    SelfReferralError,
 } from './referrals.service';
-import { REFERRAL_CODE_ALPHABET, REFERRAL_CODE_LENGTH } from './referrals.constants';
+import {
+   REFERRAL_CODE_ALPHABET,
+   REFERRAL_CODE_LENGTH,
+} from './referrals.constants';
 
 const codeFindUnique = prisma.referralCode.findUnique as jest.Mock;
 const codeCreate = prisma.referralCode.create as jest.Mock;
@@ -239,7 +242,8 @@ describe('registerReferral', () => {
    it('rejects a duplicate registration for the same wallet', async () => {
       codeFindUnique.mockResolvedValue({ walletAddress: REFERRER });
       referralFindUnique.mockResolvedValue({
-         referrerAddress: 'GDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD',
+         referrerAddress:
+            'GDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD',
       });
 
       await expect(registerReferral(REFEREE, CODE)).rejects.toBeInstanceOf(
@@ -261,9 +265,9 @@ describe('registerReferral', () => {
    it('rejects an unknown referral code', async () => {
       codeFindUnique.mockResolvedValue(null);
 
-      await expect(registerReferral(REFEREE, 'NOPE1234XX')).rejects.toBeInstanceOf(
-         ReferralCodeNotFoundError
-      );
+      await expect(
+         registerReferral(REFEREE, 'NOPE1234XX')
+      ).rejects.toBeInstanceOf(ReferralCodeNotFoundError);
       expect(referralCreate).not.toHaveBeenCalled();
    });
 
@@ -353,7 +357,9 @@ describe('getReferralEarnings', () => {
    });
 
    it('creates and returns a referral code for a wallet that has none yet', async () => {
-      codeFindUnique.mockResolvedValueOnce(null).mockResolvedValueOnce({ code: CODE });
+      codeFindUnique
+         .mockResolvedValueOnce(null)
+         .mockResolvedValueOnce({ code: CODE });
       codeCreate.mockImplementation(async ({ data }: any) => ({
          code: data.code,
       }));
@@ -791,7 +797,11 @@ describe('recordTradeReferralReward', () => {
 
          await expect(recordTradeReferralReward(trade)).resolves.toBe(false);
          await expect(
-            recordTradeReferralReward({ ...trade, keyId: 'key-2', eventIndex: 4 })
+            recordTradeReferralReward({
+               ...trade,
+               keyId: 'key-2',
+               eventIndex: 4,
+            })
          ).resolves.toBe(false);
 
          expect(abuseEvaluate).not.toHaveBeenCalled();

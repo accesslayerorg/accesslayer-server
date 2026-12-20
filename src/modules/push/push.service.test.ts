@@ -3,7 +3,8 @@ const subscriptions = new Map<string, any>();
 function matchWhere(row: any, where: any): boolean {
    if (where.wallet && row.wallet !== where.wallet) return false;
    if (where.endpoint && row.endpoint !== where.endpoint) return false;
-   if (where.events?.has && !row.events.includes(where.events.has)) return false;
+   if (where.events?.has && !row.events.includes(where.events.has))
+      return false;
    return true;
 }
 
@@ -36,7 +37,9 @@ const prismaMock: any = {
          return { count };
       }),
       findMany: jest.fn(async ({ where }: any) => {
-         return Array.from(subscriptions.values()).filter(r => matchWhere(r, where));
+         return Array.from(subscriptions.values()).filter(r =>
+            matchWhere(r, where)
+         );
       }),
       update: jest.fn(async ({ where, data }: any) => {
          for (const [ep, row] of subscriptions.entries()) {
@@ -62,7 +65,12 @@ const prismaMock: any = {
 
 jest.mock('../../utils/prisma.utils', () => ({ prisma: prismaMock }));
 jest.mock('../../utils/logger.utils', () => ({
-   logger: { info: jest.fn(), warn: jest.fn(), error: jest.fn(), debug: jest.fn() },
+   logger: {
+      info: jest.fn(),
+      warn: jest.fn(),
+      error: jest.fn(),
+      debug: jest.fn(),
+   },
 }));
 jest.mock('../../config', () => ({
    envConfig: {
@@ -85,7 +93,10 @@ import {
 } from '../../utils/push-metrics.utils';
 import { emitOrderExecutable } from '../orders/order-events.utils';
 import { emitGiftReceived, emitPriceAlert } from './push-events.utils';
-import { startPushEventListeners, stopPushEventListeners } from './push.service';
+import {
+   startPushEventListeners,
+   stopPushEventListeners,
+} from './push.service';
 
 describe('PushService (#1314)', () => {
    const sendNotification = jest.fn();
@@ -140,9 +151,13 @@ describe('PushService (#1314)', () => {
 
       // Unsubscribe stops delivery immediately
       await PushService.unsubscribe('GWALLET1', 'https://push.example/1');
-      const afterUnsub = await PushService.send('GWALLET1', 'order.executable', {
-         orderId: 'ord-2',
-      });
+      const afterUnsub = await PushService.send(
+         'GWALLET1',
+         'order.executable',
+         {
+            orderId: 'ord-2',
+         }
+      );
       expect(afterUnsub.sent).toBe(0);
       expect(sendNotification).toHaveBeenCalledTimes(1);
    });
@@ -155,7 +170,9 @@ describe('PushService (#1314)', () => {
       });
 
       sendNotification.mockRejectedValueOnce({ statusCode: 410 });
-      const res = await PushService.send('GWALLET1', 'price.alert', { keyId: 'k-1' });
+      const res = await PushService.send('GWALLET1', 'price.alert', {
+         keyId: 'k-1',
+      });
       expect(res.removed).toBe(1);
       expect(subscriptions.size).toBe(0);
       expect(getPushMetrics().push_expired_removed_total).toBe(1);
@@ -174,7 +191,9 @@ describe('PushService (#1314)', () => {
       });
 
       sendNotification.mockRejectedValue({ statusCode: 503 });
-      const res = await PushService.send('GWALLET1', 'price.alert', { keyId: 'k-1' });
+      const res = await PushService.send('GWALLET1', 'price.alert', {
+         keyId: 'k-1',
+      });
 
       expect(res.failed).toBe(1);
       expect(sleepDelays).toEqual([1000, 2000]);
@@ -219,7 +238,11 @@ describe('PushService (#1314)', () => {
          currentPrice: '9',
          triggeredAt: new Date().toISOString(),
       });
-      emitGiftReceived({ type: 'gift.received', wallet: 'GWALLET1', giftId: 'g1' });
+      emitGiftReceived({
+         type: 'gift.received',
+         wallet: 'GWALLET1',
+         giftId: 'g1',
+      });
       emitPriceAlert({ type: 'price.alert', wallet: 'GWALLET1', keyId: 'k1' });
 
       await new Promise(resolve => setTimeout(resolve, 20));

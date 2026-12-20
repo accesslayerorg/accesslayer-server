@@ -14,7 +14,8 @@ describe('TradersRoutes', () => {
    app.use('/api/v1/traders', tradersRouter);
    app.use('/traders', tradersRouter);
 
-   const VALID_WALLET = 'GA2C5RFPE6GCKMY3US5PAB6UZLKIGAHWKXX2G6EXO2Z6K35GUR223746';
+   const VALID_WALLET =
+      'GA2C5RFPE6GCKMY3US5PAB6UZLKIGAHWKXX2G6EXO2Z6K35GUR223746';
 
    beforeEach(() => {
       jest.clearAllMocks();
@@ -30,11 +31,13 @@ describe('TradersRoutes', () => {
             volume30d: '1000000000000',
             volume30dStroops: '1000000000000',
          };
-         (traderDiscountService.getTraderDiscount as jest.Mock).mockResolvedValue(
-            mockDiscount
-         );
+         (
+            traderDiscountService.getTraderDiscount as jest.Mock
+         ).mockResolvedValue(mockDiscount);
 
-         const res = await request(app).get(`/api/v1/traders/${VALID_WALLET}/discount`);
+         const res = await request(app).get(
+            `/api/v1/traders/${VALID_WALLET}/discount`
+         );
 
          expect(res.status).toBe(200);
          expect(res.body.success).toBe(true);
@@ -45,7 +48,9 @@ describe('TradersRoutes', () => {
       });
 
       it('returns 400 validation error for an invalid Stellar wallet address', async () => {
-         const res = await request(app).get('/api/v1/traders/invalid-wallet-address/discount');
+         const res = await request(app).get(
+            '/api/v1/traders/invalid-wallet-address/discount'
+         );
 
          expect(res.status).toBe(400);
          expect(res.body.success).toBe(false);
@@ -63,11 +68,13 @@ describe('TradersRoutes', () => {
             volume30d: '0',
             volume30dStroops: '0',
          };
-         (traderDiscountService.getTraderDiscount as jest.Mock).mockResolvedValue(
-            mockDiscount
-         );
+         (
+            traderDiscountService.getTraderDiscount as jest.Mock
+         ).mockResolvedValue(mockDiscount);
 
-         const res = await request(app).get(`/traders/${VALID_WALLET}/discount`);
+         const res = await request(app).get(
+            `/traders/${VALID_WALLET}/discount`
+         );
 
          expect(res.status).toBe(200);
          expect(res.body.success).toBe(true);

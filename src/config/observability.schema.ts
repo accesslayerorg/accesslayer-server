@@ -44,7 +44,11 @@ export const observabilitySchema = z.object({
    // Webhook delivery settings
    WEBHOOK_MAX_PER_CREATOR: z.coerce.number().int().positive().default(5),
    WEBHOOK_RETRY_MAX_ATTEMPTS: z.coerce.number().int().positive().default(3),
-   WEBHOOK_RETRY_BASE_DELAY_MS: z.coerce.number().int().positive().default(1000),
+   WEBHOOK_RETRY_BASE_DELAY_MS: z.coerce
+      .number()
+      .int()
+      .positive()
+      .default(1000),
    HORIZON_WEBHOOK_SECRET: optionalNonEmptyString,
 
    // SSE transport tuning — per-connection heartbeat, queue, and replay settings.
@@ -55,9 +59,17 @@ export const observabilitySchema = z.object({
 
    // SSE subscription management (src/modules/subscriptions) — per-wallet
    // subscription sets persisted in Redis.
-   SSE_MAX_CONNECTIONS_PER_WALLET: z.coerce.number().int().positive().default(10),
+   SSE_MAX_CONNECTIONS_PER_WALLET: z.coerce
+      .number()
+      .int()
+      .positive()
+      .default(10),
    SSE_SUBSCRIPTION_TTL_MS: z.coerce.number().int().positive().default(300000),
-   SSE_MAX_SUBSCRIPTIONS_PER_WALLET: z.coerce.number().int().positive().default(10),
+   SSE_MAX_SUBSCRIPTIONS_PER_WALLET: z.coerce
+      .number()
+      .int()
+      .positive()
+      .default(10),
    SSE_THROTTLE_DURATION_MS: z.coerce.number().int().positive().default(1000),
 
    // Oracle price feed.
@@ -65,6 +77,10 @@ export const observabilitySchema = z.object({
    //   the response includes `isStale: true`.
    // ORACLE_CACHE_TTL_MS: how long the oracle-price response is cached in
    //   Redis; should match the typical oracle update frequency.
-   ORACLE_STALENESS_THRESHOLD_MS: z.coerce.number().int().positive().default(300_000),
+   ORACLE_STALENESS_THRESHOLD_MS: z.coerce
+      .number()
+      .int()
+      .positive()
+      .default(300_000),
    ORACLE_CACHE_TTL_MS: z.coerce.number().int().positive().default(30_000),
 });

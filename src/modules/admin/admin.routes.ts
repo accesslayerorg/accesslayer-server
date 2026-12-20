@@ -27,7 +27,10 @@ import {
    httpRejectMultisigProposal,
 } from './multisig-proposal.controllers';
 import aclRouter from '../acl/acl.routes';
-import { getKeySnapshot, KeySnapshotNotFoundError } from './key-snapshot.service';
+import {
+   getKeySnapshot,
+   KeySnapshotNotFoundError,
+} from './key-snapshot.service';
 import { createAuditEntry } from './audit-log.service';
 import { invalidateProtocolStatusCache } from '../protocol/protocol.routes';
 import {
@@ -41,10 +44,7 @@ import {
    sellBlocksQuerySchema,
    sellBlocksSummaryQuerySchema,
 } from './sell-blocks.schemas';
-import {
-   getSellBlocks,
-   getSellBlocksSummary,
-} from './sell-blocks.service';
+import { getSellBlocks, getSellBlocksSummary } from './sell-blocks.service';
 import {
    adminGuard,
    AdminRequest,
@@ -104,7 +104,9 @@ function formatCountdown(ms: number): string {
    return parts.join(' ');
 }
 
-function getTimelockEventType(status: string): 'ActionProposed' | 'ActionExecuted' | 'ActionCancelled' {
+function getTimelockEventType(
+   status: string
+): 'ActionProposed' | 'ActionExecuted' | 'ActionCancelled' {
    switch (status) {
       case 'executed':
          return 'ActionExecuted';
@@ -132,9 +134,15 @@ function serializeTimelockAction(action: any) {
       payload: action.payload ?? {},
       status: action.status,
       eventType: getTimelockEventType(action.status),
-      createdAt: action.createdAt ? new Date(action.createdAt).toISOString() : null,
-      executionTimestamp: executionTimestamp ? executionTimestamp.toISOString() : null,
-      executionNotBefore: executionNotBefore ? executionNotBefore.toISOString() : null,
+      createdAt: action.createdAt
+         ? new Date(action.createdAt).toISOString()
+         : null,
+      executionTimestamp: executionTimestamp
+         ? executionTimestamp.toISOString()
+         : null,
+      executionNotBefore: executionNotBefore
+         ? executionNotBefore.toISOString()
+         : null,
       executedAt: executedAt ? executedAt.toISOString() : null,
       cancelledAt:
          action.status === 'cancelled' && action.createdAt
@@ -204,7 +212,9 @@ const securityFlagsQuerySchema = z.object({
       label: 'Offset',
    }),
    wallet: z.string().trim().min(1).optional(),
-   reason: z.enum(['NEW_IP_FOR_WALLET', 'HIGH_REQUEST_RATE', 'UNUSUAL_HOUR_ACCESS']).optional(),
+   reason: z
+      .enum(['NEW_IP_FOR_WALLET', 'HIGH_REQUEST_RATE', 'UNUSUAL_HOUR_ACCESS'])
+      .optional(),
 });
 
 /**
@@ -275,7 +285,11 @@ adminRouter.post('/proposals/:id/sign', adminGuard, httpSignMultisigProposal);
  * Reject a multisig proposal.
  * Requires admin JWT and valid signer from ADMIN_MULTISIG_WALLETS.
  */
-adminRouter.post('/proposals/:id/reject', adminGuard, httpRejectMultisigProposal);
+adminRouter.post(
+   '/proposals/:id/reject',
+   adminGuard,
+   httpRejectMultisigProposal
+);
 
 // ── ACL whitelist management (#966) ───────────────────────────
 // GET/POST /admin/acl, DELETE /admin/acl/:contractId, GET /admin/acl/history
@@ -375,23 +389,27 @@ adminRouter.get(
  * Platform-wide trade count, unique traders, total volume, and number of
  * traded keys for the admin dashboard. Cached 60s per window (#916).
  */
-adminRouter.get('/analytics', adminGuard, async (req: AdminRequest, res, next) => {
-   const parsed = analyticsWindowQuerySchema.safeParse(req.query);
-   if (!parsed.success) {
-      sendValidationError(
-         res,
-         'Invalid analytics query',
-         zodIssuesToDetails(parsed.error.issues)
-      );
-      return;
+adminRouter.get(
+   '/analytics',
+   adminGuard,
+   async (req: AdminRequest, res, next) => {
+      const parsed = analyticsWindowQuerySchema.safeParse(req.query);
+      if (!parsed.success) {
+         sendValidationError(
+            res,
+            'Invalid analytics query',
+            zodIssuesToDetails(parsed.error.issues)
+         );
+         return;
+      }
+      try {
+         sendSuccess(res, await getPlatformAnalytics(parsed.data));
+      } catch (error) {
+         logger.error({ error }, 'Platform analytics failed');
+         next(error);
+      }
    }
-   try {
-      sendSuccess(res, await getPlatformAnalytics(parsed.data));
-   } catch (error) {
-      logger.error({ error }, 'Platform analytics failed');
-      next(error);
-   }
-});
+);
 
 /**
  * GET /api/v1/admin/lp-overview
@@ -400,14 +418,18 @@ adminRouter.get('/analytics', adminGuard, async (req: AdminRequest, res, next) =
  * number of keys holding LP, and the number of allocation events. Sourced
  * from LPAllocationSent contract events. Cached 60s (#943).
  */
-adminRouter.get('/lp-overview', adminGuard, async (_req: AdminRequest, res, next) => {
-   try {
-      sendSuccess(res, await getProtocolLpOverview());
-   } catch (error) {
-      logger.error({ error }, 'LP overview failed');
-      next(error);
+adminRouter.get(
+   '/lp-overview',
+   adminGuard,
+   async (_req: AdminRequest, res, next) => {
+      try {
+         sendSuccess(res, await getProtocolLpOverview());
+      } catch (error) {
+         logger.error({ error }, 'LP overview failed');
+         next(error);
+      }
    }
-});
+);
 
 /**
  * GET /api/v1/admin/keys/:keyId/snapshot
@@ -416,116 +438,167 @@ adminRouter.get('/lp-overview', adminGuard, async (_req: AdminRequest, res, next
  * database values, with a `drift` boolean per field. Requires a valid admin
  * JWT. Returns 404 for unknown key IDs.
  */
-adminRouter.get('/keys/:keyId/snapshot', adminGuard, async (req: AdminRequest, res, next) => {
-   try {
-      const keyId = String(req.params.keyId);
-      const snapshot = await getKeySnapshot(keyId);
-      sendSuccess(res, snapshot);
-   } catch (error) {
-      if (error instanceof KeySnapshotNotFoundError) {
-         sendNotFound(res, 'Key');
-         return;
+adminRouter.get(
+   '/keys/:keyId/snapshot',
+   adminGuard,
+   async (req: AdminRequest, res, next) => {
+      try {
+         const keyId = String(req.params.keyId);
+         const snapshot = await getKeySnapshot(keyId);
+         sendSuccess(res, snapshot);
+      } catch (error) {
+         if (error instanceof KeySnapshotNotFoundError) {
+            sendNotFound(res, 'Key');
+            return;
+         }
+         logger.error(
+            { error, keyId: req.params.keyId },
+            'Key snapshot failed'
+         );
+         next(error);
       }
-      logger.error(
-         { error, keyId: req.params.keyId },
-         'Key snapshot failed'
-      );
-      next(error);
    }
-});
+);
 
 /**
  * POST /api/v1/admin/vesting
  * Add a vesting schedule creation endpoint for admins (#835).
  */
-adminRouter.post('/vesting', adminGuard, async (req: AdminRequest, res, next) => {
-   const { keyId, beneficiary, totalKeys, startLedger } = req.body || {};
+adminRouter.post(
+   '/vesting',
+   adminGuard,
+   async (req: AdminRequest, res, next) => {
+      const { keyId, beneficiary, totalKeys, startLedger } = req.body || {};
 
-   if (totalKeys === undefined || totalKeys === null || typeof totalKeys !== 'number' || totalKeys <= 0) {
-      sendError(res, 422, ErrorCode.UNPROCESSABLE_ENTITY, 'totalKeys must be a positive number');
-      return;
+      if (
+         totalKeys === undefined ||
+         totalKeys === null ||
+         typeof totalKeys !== 'number' ||
+         totalKeys <= 0
+      ) {
+         sendError(
+            res,
+            422,
+            ErrorCode.UNPROCESSABLE_ENTITY,
+            'totalKeys must be a positive number'
+         );
+         return;
+      }
+
+      // Fixed function call from isValidStellarContractAddress to isValidStellarAddress
+      if (!beneficiary || !isValidStellarAddress(beneficiary)) {
+         sendError(
+            res,
+            422,
+            ErrorCode.UNPROCESSABLE_ENTITY,
+            'Invalid beneficiary address'
+         );
+         return;
+      }
+
+      if (!keyId || startLedger === undefined) {
+         sendError(
+            res,
+            422,
+            ErrorCode.UNPROCESSABLE_ENTITY,
+            'keyId and startLedger are required'
+         );
+         return;
+      }
+
+      try {
+         const vestingPeriodSeconds = 90 * 24 * 60 * 60; // 90 days
+         const endLedger =
+            Number(startLedger) + Math.floor(vestingPeriodSeconds / 5);
+         const vestingEndsAt = new Date(
+            Date.now() + vestingPeriodSeconds * 1000
+         );
+
+         const schedule = await prisma.vestingSchedule.create({
+            data: {
+               keyId: String(keyId),
+               wallet: String(beneficiary),
+               totalKeys: new Prisma.Decimal(totalKeys),
+               startLedger: Number(startLedger),
+               endLedger,
+               claimedKeys: new Prisma.Decimal(0),
+            },
+         });
+         await invalidateKeyVestingCache(String(keyId), String(beneficiary));
+
+         sendSuccess(res, {
+            ...schedule,
+            totalKeys: Number(schedule.totalKeys),
+            claimedKeys: Number(schedule.claimedKeys),
+            vestingEndsAt: vestingEndsAt.toISOString(),
+         });
+      } catch (error) {
+         next(error);
+      }
    }
-
-   // Fixed function call from isValidStellarContractAddress to isValidStellarAddress
-   if (!beneficiary || !isValidStellarAddress(beneficiary)) {
-      sendError(res, 422, ErrorCode.UNPROCESSABLE_ENTITY, 'Invalid beneficiary address');
-      return;
-   }
-
-   if (!keyId || startLedger === undefined) {
-      sendError(res, 422, ErrorCode.UNPROCESSABLE_ENTITY, 'keyId and startLedger are required');
-      return;
-   }
-
-   try {
-      const vestingPeriodSeconds = 90 * 24 * 60 * 60; // 90 days
-      const endLedger = Number(startLedger) + Math.floor(vestingPeriodSeconds / 5);
-      const vestingEndsAt = new Date(Date.now() + vestingPeriodSeconds * 1000);
-
-      const schedule = await prisma.vestingSchedule.create({
-         data: {
-            keyId: String(keyId),
-            wallet: String(beneficiary),
-            totalKeys: new Prisma.Decimal(totalKeys),
-            startLedger: Number(startLedger),
-            endLedger,
-            claimedKeys: new Prisma.Decimal(0),
-         },
-      });
-      await invalidateKeyVestingCache(String(keyId), String(beneficiary));
-
-      sendSuccess(res, {
-         ...schedule,
-         totalKeys: Number(schedule.totalKeys),
-         claimedKeys: Number(schedule.claimedKeys),
-         vestingEndsAt: vestingEndsAt.toISOString(),
-      });
-   } catch (error) {
-      next(error);
-   }
-});
+);
 
 /**
  * POST /api/v1/admin/protocol/fee
  * Add a protocol fee update endpoint for admins (#839).
  */
-adminRouter.post('/protocol/fee', adminGuard, async (req: AdminRequest, res, next) => {
-   const { feeBps, treasuryAddress } = req.body || {};
+adminRouter.post(
+   '/protocol/fee',
+   adminGuard,
+   async (req: AdminRequest, res, next) => {
+      const { feeBps, treasuryAddress } = req.body || {};
 
-   if (feeBps === undefined || feeBps === null || typeof feeBps !== 'number' || feeBps < 0 || feeBps > 1000) {
-      sendError(res, 422, ErrorCode.UNPROCESSABLE_ENTITY, 'feeBps must be between 0 and 1000');
-      return;
+      if (
+         feeBps === undefined ||
+         feeBps === null ||
+         typeof feeBps !== 'number' ||
+         feeBps < 0 ||
+         feeBps > 1000
+      ) {
+         sendError(
+            res,
+            422,
+            ErrorCode.UNPROCESSABLE_ENTITY,
+            'feeBps must be between 0 and 1000'
+         );
+         return;
+      }
+
+      if (!treasuryAddress || !isValidStellarAddress(treasuryAddress)) {
+         sendError(
+            res,
+            422,
+            ErrorCode.UNPROCESSABLE_ENTITY,
+            'Invalid treasury address'
+         );
+         return;
+      }
+
+      try {
+         const executionNotBefore = new Date(Date.now() + 48 * 60 * 60 * 1000);
+         const proposalId = generateSecureId('tl-fee');
+
+         const proposal = await prisma.timelockProposal.create({
+            data: {
+               proposalId,
+               changeType: 'update_fee',
+               payload: { feeBps, treasuryAddress },
+               executionNotBefore,
+               status: 'pending',
+            },
+         });
+
+         sendSuccess(res, {
+            proposalId: proposal.proposalId,
+            executionNotBefore: proposal.executionNotBefore.toISOString(),
+         });
+
+         await invalidateProtocolStatusCache();
+      } catch (error) {
+         next(error);
+      }
    }
-
-   if (!treasuryAddress || !isValidStellarAddress(treasuryAddress)) {
-      sendError(res, 422, ErrorCode.UNPROCESSABLE_ENTITY, 'Invalid treasury address');
-      return;
-   }
-
-   try {
-      const executionNotBefore = new Date(Date.now() + 48 * 60 * 60 * 1000);
-      const proposalId = generateSecureId('tl-fee');
-
-      const proposal = await prisma.timelockProposal.create({
-         data: {
-            proposalId,
-            changeType: 'update_fee',
-            payload: { feeBps, treasuryAddress },
-            executionNotBefore,
-            status: 'pending',
-         },
-      });
-
-      sendSuccess(res, {
-         proposalId: proposal.proposalId,
-         executionNotBefore: proposal.executionNotBefore.toISOString(),
-      });
-
-      await invalidateProtocolStatusCache();
-   } catch (error) {
-      next(error);
-   }
-});
+);
 
 // ── Oracle approved callers ───────────────────────────────────
 

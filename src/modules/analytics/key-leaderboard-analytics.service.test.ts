@@ -73,9 +73,27 @@ describe('computeDailySnapshotChange', () => {
 
 describe('rankKeyAnalyticsLeaderboard', () => {
    const rows = [
-      { keyId: 'key-2', keyName: 'Two', creator: 'two', value: 9n, change: 1.5 },
-      { keyId: 'key-1', keyName: 'One', creator: 'one', value: 9n, change: null },
-      { keyId: 'key-3', keyName: 'Three', creator: 'three', value: 5n, change: -2 },
+      {
+         keyId: 'key-2',
+         keyName: 'Two',
+         creator: 'two',
+         value: 9n,
+         change: 1.5,
+      },
+      {
+         keyId: 'key-1',
+         keyName: 'One',
+         creator: 'one',
+         value: 9n,
+         change: null,
+      },
+      {
+         keyId: 'key-3',
+         keyName: 'Three',
+         creator: 'three',
+         value: 5n,
+         change: -2,
+      },
    ];
 
    it('ranks by value descending and breaks ties by key id', () => {

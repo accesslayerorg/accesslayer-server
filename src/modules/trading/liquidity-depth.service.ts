@@ -38,23 +38,36 @@ async function resolveContractId(keyIdentifier: string): Promise<string> {
    const metadata = registered
       ? null
       : await prisma.keyMetadata.findFirst({
-           where: { OR: [{ keyId: keyIdentifier }, { keyAddress: keyIdentifier }] },
+           where: {
+              OR: [{ keyId: keyIdentifier }, { keyAddress: keyIdentifier }],
+           },
            select: { keyAddress: true },
         });
    const contractId =
       registered?.keyAddress ??
       metadata?.keyAddress ??
       (/^C[A-Z2-7]{55}$/.test(keyIdentifier) ? keyIdentifier : null);
-   if (!contractId) throw new LiquidityDepthUnavailableError('No contract is registered for this key');
+   if (!contractId)
+      throw new LiquidityDepthUnavailableError(
+         'No contract is registered for this key'
+      );
    return contractId;
 }
 
 async function getSequence(wallet: string): Promise<string> {
    const response = await horizonGet(`/accounts/${encodeURIComponent(wallet)}`);
-   if (!response.ok) throw new LiquidityDepthUnavailableError('Unable to load the wallet sequence');
+   if (!response.ok)
+      throw new LiquidityDepthUnavailableError(
+         'Unable to load the wallet sequence'
+      );
    const account = (await response.json()) as { sequence?: unknown };
-   if (typeof account.sequence !== 'string' || !/^\d+$/.test(account.sequence)) {
-      throw new LiquidityDepthUnavailableError('Horizon returned an invalid wallet sequence');
+   if (
+      typeof account.sequence !== 'string' ||
+      !/^\d+$/.test(account.sequence)
+   ) {
+      throw new LiquidityDepthUnavailableError(
+         'Horizon returned an invalid wallet sequence'
+      );
    }
    return account.sequence;
 }
@@ -64,7 +77,9 @@ function decodeIntegerScVal(value: string): bigint {
    try {
       scVal = xdr.ScVal.fromXDR(value, 'base64');
    } catch {
-      throw new LiquidityDepthUnavailableError('Contract returned an invalid depth value');
+      throw new LiquidityDepthUnavailableError(
+         'Contract returned an invalid depth value'
+      );
    }
    const type = scVal.switch();
    if (type === xdr.ScValType.scvU32()) return BigInt(scVal.u32());
@@ -72,13 +87,16 @@ function decodeIntegerScVal(value: string): bigint {
    if (type === xdr.ScValType.scvU64()) return BigInt(scVal.u64().toString());
    if (type === xdr.ScValType.scvI64()) return BigInt(scVal.i64().toString());
    if (type === xdr.ScValType.scvU128() || type === xdr.ScValType.scvI128()) {
-      const parts = type === xdr.ScValType.scvU128() ? scVal.u128() : scVal.i128();
+      const parts =
+         type === xdr.ScValType.scvU128() ? scVal.u128() : scVal.i128();
       return (
          (BigInt(parts.hi().toString()) << 64n) |
          BigInt.asUintN(64, BigInt(parts.lo().toString()))
       );
    }
-   throw new LiquidityDepthUnavailableError('Contract returned a non-integer depth value');
+   throw new LiquidityDepthUnavailableError(
+      'Contract returned a non-integer depth value'
+   );
 }
 
 /** Read a key contract's `get_max_buy` / `get_max_sell` view with a short cache. */
@@ -99,11 +117,16 @@ export async function getMaxAvailableDepth(
       const operation = new Contract(contractId).call(
          side === 'buy' ? 'get_max_buy' : 'get_max_sell'
       );
-      const transaction = new TransactionBuilder(new Account(wallet, sequence), {
-         fee: '100',
-         networkPassphrase:
-            envConfig.STELLAR_NETWORK === 'mainnet' ? Networks.PUBLIC : Networks.TESTNET,
-      })
+      const transaction = new TransactionBuilder(
+         new Account(wallet, sequence),
+         {
+            fee: '100',
+            networkPassphrase:
+               envConfig.STELLAR_NETWORK === 'mainnet'
+                  ? Networks.PUBLIC
+                  : Networks.TESTNET,
+         }
+      )
          .addOperation(operation)
          .setTimeout(300)
          .build()
@@ -130,11 +153,14 @@ export async function getMaxAvailableDepth(
          result?: { results?: Array<{ retval?: string }> };
       };
       const resultXdr = envelope.result?.results?.[0]?.retval;
-      if (envelope.error || !resultXdr) throw new LiquidityDepthUnavailableError();
+      if (envelope.error || !resultXdr)
+         throw new LiquidityDepthUnavailableError();
 
       const result = decodeIntegerScVal(resultXdr);
       if (result < 0n) {
-         throw new LiquidityDepthUnavailableError('Contract returned negative liquidity depth');
+         throw new LiquidityDepthUnavailableError(
+            'Contract returned negative liquidity depth'
+         );
       }
       return result;
    })();

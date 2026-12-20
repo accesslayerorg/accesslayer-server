@@ -63,7 +63,9 @@ interface ScreenerCursorPayload {
 
 export class SavedScreenLimitError extends Error {
    constructor() {
-      super(`Saved screens limit of ${MAX_SAVED_SCREENS_PER_USER} per user reached`);
+      super(
+         `Saved screens limit of ${MAX_SAVED_SCREENS_PER_USER} per user reached`
+      );
       this.name = 'SavedScreenLimitError';
    }
 }
@@ -127,7 +129,9 @@ export function buildParameterizedWhere(rules: ScreenerRule[]): {
             break;
          }
          default:
-            throw new Error(`Unsupported screener operator: ${String(rule.operator)}`);
+            throw new Error(
+               `Unsupported screener operator: ${String(rule.operator)}`
+            );
       }
    }
 
@@ -245,7 +249,9 @@ export class ScreenerService {
             'REFRESH MATERIALIZED VIEW CONCURRENTLY key_metrics'
          );
       } catch {
-         await prisma.$executeRawUnsafe('REFRESH MATERIALIZED VIEW key_metrics');
+         await prisma.$executeRawUnsafe(
+            'REFRESH MATERIALIZED VIEW key_metrics'
+         );
       }
    }
 

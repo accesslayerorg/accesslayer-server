@@ -3,18 +3,18 @@
 
 import { z } from 'zod';
 
-const isoDateString = z
-   .string()
-   .refine(val => !Number.isNaN(Date.parse(val)), {
-      message: 'Invalid ISO date string',
-   });
+const isoDateString = z.string().refine(val => !Number.isNaN(Date.parse(val)), {
+   message: 'Invalid ISO date string',
+});
 
 export const createIncidentSchema = z.object({
    title: z.string().trim().min(1, 'Title is required'),
    services: z
       .union([
          z.string().trim().min(1),
-         z.array(z.string().trim().min(1)).min(1, 'At least one service is required'),
+         z
+            .array(z.string().trim().min(1))
+            .min(1, 'At least one service is required'),
       ])
       .transform(val => (Array.isArray(val) ? val : [val])),
    status: z

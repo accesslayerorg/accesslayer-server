@@ -38,7 +38,10 @@ export async function getLedgerEntries(
    }
 
    // Skip circuit breaker in test mode unless explicitly enabled
-   if (envConfig.MODE !== 'test' || process.env.ENABLE_SOROBAN_CIRCUIT_BREAKER === '1') {
+   if (
+      envConfig.MODE !== 'test' ||
+      process.env.ENABLE_SOROBAN_CIRCUIT_BREAKER === '1'
+   ) {
       sorobanRpcCircuitBreaker.checkState();
    }
 
@@ -59,7 +62,10 @@ export async function getLedgerEntries(
       });
 
       if (!response.ok) {
-         if (envConfig.MODE !== 'test' || process.env.ENABLE_SOROBAN_CIRCUIT_BREAKER === '1') {
+         if (
+            envConfig.MODE !== 'test' ||
+            process.env.ENABLE_SOROBAN_CIRCUIT_BREAKER === '1'
+         ) {
             sorobanRpcCircuitBreaker.recordFailure(
                new Error(`Soroban HTTP ${response.status}`)
             );
@@ -92,12 +98,18 @@ export async function getLedgerEntries(
          return null;
       }
 
-      if (envConfig.MODE !== 'test' || process.env.ENABLE_SOROBAN_CIRCUIT_BREAKER === '1') {
+      if (
+         envConfig.MODE !== 'test' ||
+         process.env.ENABLE_SOROBAN_CIRCUIT_BREAKER === '1'
+      ) {
          sorobanRpcCircuitBreaker.recordSuccess();
       }
       return json.result;
    } catch (error) {
-      if (envConfig.MODE !== 'test' || process.env.ENABLE_SOROBAN_CIRCUIT_BREAKER === '1') {
+      if (
+         envConfig.MODE !== 'test' ||
+         process.env.ENABLE_SOROBAN_CIRCUIT_BREAKER === '1'
+      ) {
          sorobanRpcCircuitBreaker.recordFailure(error);
       }
       logger.warn({ error }, 'Failed to query Soroban RPC');

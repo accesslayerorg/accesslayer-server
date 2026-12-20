@@ -12,7 +12,9 @@ export class RoyaltyKeyNotFoundError extends Error {
 }
 
 export async function getApprovedMarketplaces() {
-   const cached = await cacheGetJson<{ address: string; approvedAt: string | null }[]>(MARKETPLACE_CACHE_KEY);
+   const cached = await cacheGetJson<
+      { address: string; approvedAt: string | null }[]
+   >(MARKETPLACE_CACHE_KEY);
    if (cached !== null) return cached;
    const rows = await prisma.approvedMarketplace.findMany({
       where: { approved: true },
@@ -32,19 +34,34 @@ export async function getRoyaltyEnforcement(keyId: string) {
       where: { OR: [{ id: keyId }, { handle: keyId }] },
       select: { id: true, handle: true },
    });
-   const resolvedKeyId = creator?.id ?? await resolveCreatorId(keyId);
+   const resolvedKeyId = creator?.id ?? (await resolveCreatorId(keyId));
    if (!resolvedKeyId) throw new RoyaltyKeyNotFoundError();
    const registered = await prisma.registeredKey.findFirst({
-      where: { OR: [
-         { id: resolvedKeyId }, { id: keyId }, { keyAddress: keyId },
-         { handle: creator?.handle ?? keyId },
-      ] },
+      where: {
+         OR: [
+            { id: resolvedKeyId },
+            { id: keyId },
+            { keyAddress: keyId },
+            { handle: creator?.handle ?? keyId },
+         ],
+      },
       select: { id: true, handle: true, keyAddress: true },
    });
-   const aliases = [...new Set([
-      resolvedKeyId, keyId, creator?.handle,
-      registered?.id, registered?.handle, registered?.keyAddress,
-   ].filter((value): value is string => typeof value === 'string' && value.length > 0))];
+   const aliases = [
+      ...new Set(
+         [
+            resolvedKeyId,
+            keyId,
+            creator?.handle,
+            registered?.id,
+            registered?.handle,
+            registered?.keyAddress,
+         ].filter(
+            (value): value is string =>
+               typeof value === 'string' && value.length > 0
+         )
+      ),
+   ];
    // Unknown identifiers may be indexed before their creator/registration exists.
    // Compare their historical projection with the canonical row after registration.
    const state = await prisma.keyRoyaltyEnforcement.findFirst({

@@ -25,7 +25,9 @@ describe('computeStakingRewardRate', () => {
    it('never falls below the minimum rate', () => {
       // 0.1 / sqrt(1e8) = 0.00001, well under the 0.001 floor.
       expect(computeStakingRewardRate(1e8, CONFIG)).toBe(0.001);
-      expect(computeStakingRewardRate(Number.MAX_SAFE_INTEGER, CONFIG)).toBe(0.001);
+      expect(computeStakingRewardRate(Number.MAX_SAFE_INTEGER, CONFIG)).toBe(
+         0.001
+      );
    });
 
    it('holds the floor exactly where the formula crosses it', () => {
@@ -49,24 +51,38 @@ describe('computeStakingRewardRate', () => {
    });
 
    it('uses the default config when none is given', () => {
-      expect(computeStakingRewardRate(0)).toBe(DEFAULT_STAKING_RATE_CONFIG.baseRate);
+      expect(computeStakingRewardRate(0)).toBe(
+         DEFAULT_STAKING_RATE_CONFIG.baseRate
+      );
    });
 
    it('lets the floor win when it is above the base rate', () => {
-      expect(computeStakingRewardRate(100, { baseRate: 0.01, minRate: 0.05 })).toBe(0.05);
+      expect(
+         computeStakingRewardRate(100, { baseRate: 0.01, minRate: 0.05 })
+      ).toBe(0.05);
    });
 
    it('rejects an invalid supply', () => {
       for (const bad of [-1, NaN, Infinity, 'abc']) {
-         expect(() => computeStakingRewardRate(bad, CONFIG)).toThrow(RangeError);
+         expect(() => computeStakingRewardRate(bad, CONFIG)).toThrow(
+            RangeError
+         );
       }
    });
 
    it('rejects an invalid config', () => {
-      expect(() => computeStakingRewardRate(10, { baseRate: 0, minRate: 0 })).toThrow(RangeError);
-      expect(() => computeStakingRewardRate(10, { baseRate: -1, minRate: 0 })).toThrow(RangeError);
-      expect(() => computeStakingRewardRate(10, { baseRate: NaN, minRate: 0 })).toThrow(RangeError);
-      expect(() => computeStakingRewardRate(10, { baseRate: 0.1, minRate: -0.1 })).toThrow(RangeError);
+      expect(() =>
+         computeStakingRewardRate(10, { baseRate: 0, minRate: 0 })
+      ).toThrow(RangeError);
+      expect(() =>
+         computeStakingRewardRate(10, { baseRate: -1, minRate: 0 })
+      ).toThrow(RangeError);
+      expect(() =>
+         computeStakingRewardRate(10, { baseRate: NaN, minRate: 0 })
+      ).toThrow(RangeError);
+      expect(() =>
+         computeStakingRewardRate(10, { baseRate: 0.1, minRate: -0.1 })
+      ).toThrow(RangeError);
    });
 });
 

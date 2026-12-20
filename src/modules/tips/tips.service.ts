@@ -255,9 +255,7 @@ export async function getTipMessageContent(
    try {
       const response = await fetch(url, { signal: controller.signal });
       if (!response.ok) {
-         throw new Error(
-            `IPFS gateway returned ${response.status} for ${cid}`
-         );
+         throw new Error(`IPFS gateway returned ${response.status} for ${cid}`);
       }
 
       const contentLength = Number(response.headers.get('content-length'));
@@ -273,7 +271,10 @@ export async function getTipMessageContent(
          throw new Error(`IPFS message exceeds ${MAX_TIP_MESSAGE_BYTES} bytes`);
       }
 
-      const result: TipMessageContent = { message_hash: messageHash, content: text };
+      const result: TipMessageContent = {
+         message_hash: messageHash,
+         content: text,
+      };
 
       try {
          await cacheSetJson(
@@ -296,4 +297,3 @@ export async function getTipMessageContent(
       clearTimeout(timeout);
    }
 }
-

@@ -150,7 +150,11 @@ describe('Creator Public Profile Service (#1009)', () => {
          // Verify cache set with 5-minute TTL (300 seconds)
          expect(mockCache.cacheSetJson).toHaveBeenCalledWith(
             `creator-public-profile:v1:${wallet}`,
-            expect.objectContaining({ wallet, totalKeys: 2, totalVolume: '900' }),
+            expect.objectContaining({
+               wallet,
+               totalKeys: 2,
+               totalVolume: '900',
+            }),
             300
          );
       });
@@ -236,12 +240,11 @@ describe('Creator Public Profile Service (#1009)', () => {
                },
             ])
             // Third call in getCreatorDeployedKeys (allIds query)
-            .mockResolvedValueOnce([
-               { id: 'key-1' },
-               { id: 'key-2' },
-            ]);
+            .mockResolvedValueOnce([{ id: 'key-1' }, { id: 'key-2' }]);
 
-         mockPrisma.kycRecord.findUnique.mockResolvedValue({ status: 'APPROVED' });
+         mockPrisma.kycRecord.findUnique.mockResolvedValue({
+            status: 'APPROVED',
+         });
 
          // Mock keyOwnership, trade, and priceSnapshot for each key
          mockPrisma.keyOwnership.count
@@ -304,9 +307,9 @@ describe('Creator Public Profile Service (#1009)', () => {
             { id: 'key-1', userId: 'user-1', createdAt: date1 },
          ]);
 
-         await expect(getCreatorDeployedKeys(wallet, 'invalid')).rejects.toThrow(
-            'Invalid keys pagination limit'
-         );
+         await expect(
+            getCreatorDeployedKeys(wallet, 'invalid')
+         ).rejects.toThrow('Invalid keys pagination limit');
          await expect(getCreatorDeployedKeys(wallet, '0')).rejects.toThrow(
             'Invalid keys pagination limit'
          );

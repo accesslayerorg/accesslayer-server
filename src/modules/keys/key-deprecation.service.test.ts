@@ -69,9 +69,7 @@ describe('dispatchKeySunsetNotifications', () => {
          { ownerAddress: 'GAAAAAA1' },
          { ownerAddress: 'GAAAAAA2' },
       ]);
-      const dispatcher = jest
-         .fn()
-         .mockResolvedValue(undefined);
+      const dispatcher = jest.fn().mockResolvedValue(undefined);
 
       const result = await dispatchKeySunsetNotifications({
          keyId: 'creator-1',
@@ -122,7 +120,9 @@ describe('dispatchKeySunsetNotifications', () => {
       expect(first.deliveredCount).toBe(2);
       expect(second.skippedCount).toBe(2);
       expect(dispatcher).toHaveBeenCalledTimes(2);
-      expect(second.dispatches.every(item => item.status === 'skipped')).toBe(true);
+      expect(second.dispatches.every(item => item.status === 'skipped')).toBe(
+         true
+      );
    });
 
    it('retries each failed dispatch up to the configured retry limit', async () => {
@@ -159,7 +159,9 @@ describe('dispatchKeySunsetNotifications', () => {
       prismaMock.keyOwnership.findMany.mockResolvedValue([
          { ownerAddress: 'GAAAAAA6' },
       ]);
-      const dispatcher = jest.fn().mockRejectedValue(new Error('permanent failure'));
+      const dispatcher = jest
+         .fn()
+         .mockRejectedValue(new Error('permanent failure'));
 
       const result = await dispatchKeySunsetNotifications({
          keyId: 'creator-4',

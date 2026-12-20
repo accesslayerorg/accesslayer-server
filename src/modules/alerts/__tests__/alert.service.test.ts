@@ -168,7 +168,9 @@ describe('deleteAlert', () => {
    });
 
    it('does not delete an alert belonging to a different wallet address', async () => {
-      (mockedPrisma.priceAlert.findFirst as jest.Mock).mockResolvedValue(DB_ALERT);
+      (mockedPrisma.priceAlert.findFirst as jest.Mock).mockResolvedValue(
+         DB_ALERT
+      );
 
       await expect(
          deleteAlert(

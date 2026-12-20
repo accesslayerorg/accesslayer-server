@@ -27,7 +27,8 @@ export class DcaPlanForbiddenError extends Error {
 }
 
 export function computeNextRunAt(from: Date, frequency: DcaFrequency): Date {
-   const interval = FREQUENCY_INTERVAL_MS[frequency] ?? FREQUENCY_INTERVAL_MS.daily;
+   const interval =
+      FREQUENCY_INTERVAL_MS[frequency] ?? FREQUENCY_INTERVAL_MS.daily;
    return new Date(from.getTime() + interval);
 }
 
@@ -114,7 +115,9 @@ export class DcaService {
          where: { id },
          data: {
             ...(input.amount !== undefined ? { amount: input.amount } : {}),
-            ...(input.frequency !== undefined ? { frequency: input.frequency } : {}),
+            ...(input.frequency !== undefined
+               ? { frequency: input.frequency }
+               : {}),
             ...(input.budgetRemaining !== undefined
                ? { budgetRemaining: input.budgetRemaining }
                : {}),

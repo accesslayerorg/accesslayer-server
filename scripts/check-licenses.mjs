@@ -35,7 +35,8 @@ export function isLicenseExpressionAllowed(expression, allowed) {
          if (take() !== ')') return false;
          return value;
       }
-      if (token === undefined || token === ')' || /^(AND|OR)$/i.test(token)) return false;
+      if (token === undefined || token === ')' || /^(AND|OR)$/i.test(token))
+         return false;
       // Trailing '*' or '+' is an SPDX-ish marker for "or later"; drop it.
       return allowed.has(token.replace(/[*+]$/, ''));
    }
@@ -96,13 +97,21 @@ export function findLicenseViolations(report, policy, today = new Date()) {
          }
          const expires = new Date(`${exception.expires}T23:59:59Z`);
          if (Number.isNaN(expires.getTime()) || expires < today) {
-            violations.push({ name, license, reason: `exception expired on ${exception.expires}` });
+            violations.push({
+               name,
+               license,
+               reason: `exception expired on ${exception.expires}`,
+            });
             continue;
          }
          continue;
       }
 
-      violations.push({ name, license: license || 'UNKNOWN', reason: 'license not on the allowlist' });
+      violations.push({
+         name,
+         license: license || 'UNKNOWN',
+         reason: 'license not on the allowlist',
+      });
    }
 
    return violations;
@@ -116,15 +125,23 @@ function parseTodayFlag(argv) {
 
 function main() {
    const argv = process.argv.slice(2);
-   const [reportPath, policyPath = 'license-policy.json'] = argv.filter(arg => !arg.startsWith('--') && !/^\d{4}-/.test(arg));
+   const [reportPath, policyPath = 'license-policy.json'] = argv.filter(
+      arg => !arg.startsWith('--') && !/^\d{4}-/.test(arg)
+   );
    if (!reportPath) {
-      console.error('Usage: node scripts/check-licenses.mjs <licenses.json> [license-policy.json] [--today YYYY-MM-DD]');
+      console.error(
+         'Usage: node scripts/check-licenses.mjs <licenses.json> [license-policy.json] [--today YYYY-MM-DD]'
+      );
       process.exit(2);
    }
 
    const report = JSON.parse(readFileSync(reportPath, 'utf8'));
    const policy = JSON.parse(readFileSync(policyPath, 'utf8'));
-   const violations = findLicenseViolations(report, policy, parseTodayFlag(argv));
+   const violations = findLicenseViolations(
+      report,
+      policy,
+      parseTodayFlag(argv)
+   );
 
    for (const violation of violations) {
       console.error(
@@ -133,10 +150,14 @@ function main() {
    }
 
    if (violations.length > 0) {
-      console.error(`${violations.length} dependency license violation(s). See license-policy.json.`);
+      console.error(
+         `${violations.length} dependency license violation(s). See license-policy.json.`
+      );
       process.exit(1);
    }
-   console.log(`Checked ${Object.keys(report).length} package(s). All licenses are allowed.`);
+   console.log(
+      `Checked ${Object.keys(report).length} package(s). All licenses are allowed.`
+   );
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1]).href) {

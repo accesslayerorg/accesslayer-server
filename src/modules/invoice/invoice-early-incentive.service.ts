@@ -7,7 +7,11 @@
 // latest on-chain configuration.
 
 import { prisma } from '../../utils/prisma.utils';
-import { cacheGetJson, cacheInvalidate, cacheSetJson } from '../../utils/redis.utils';
+import {
+   cacheGetJson,
+   cacheInvalidate,
+   cacheSetJson,
+} from '../../utils/redis.utils';
 
 export const EARLY_INCENTIVE_CACHE_TTL_SECONDS = 30;
 

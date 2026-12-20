@@ -19,10 +19,18 @@ export interface AirdropMerkleTree {
  * Address.to_xdr serializes the ScVal; amount is a signed big-endian i128.
  */
 export function hashAirdropLeaf(input: Allocation): string {
-   const allocation = AllocationSchema.parse({ address: input.address, amount: input.amount });
+   const allocation = AllocationSchema.parse({
+      address: input.address,
+      amount: input.amount,
+   });
    const addressXdr = Address.fromString(allocation.address).toScVal().toXDR();
-   const amountBytes = Buffer.from(BigInt(allocation.amount).toString(16).padStart(32, '0'), 'hex');
-   return createHash('sha256').update(Buffer.concat([addressXdr, amountBytes])).digest('hex');
+   const amountBytes = Buffer.from(
+      BigInt(allocation.amount).toString(16).padStart(32, '0'),
+      'hex'
+   );
+   return createHash('sha256')
+      .update(Buffer.concat([addressXdr, amountBytes]))
+      .digest('hex');
 }
 
 /** The contract sorts BytesN<32> siblings before hashing; no side/index bit is used. */
@@ -39,12 +47,15 @@ export class MerkleService {
       let levels: string[][] = [allocations.map(hashAirdropLeaf)];
       while (levels[levels.length - 1].length > 1) {
          const current = levels[levels.length - 1];
-         const next = Array.from({ length: Math.ceil(current.length / 2) }, (_, pairIndex) => {
-            const left = current[pairIndex * 2];
-            const right = current[pairIndex * 2 + 1];
-            // The verifier consumes only siblings; promote an unmatched node.
-            return right === undefined ? left : hashPair(left, right);
-         });
+         const next = Array.from(
+            { length: Math.ceil(current.length / 2) },
+            (_, pairIndex) => {
+               const left = current[pairIndex * 2];
+               const right = current[pairIndex * 2 + 1];
+               // The verifier consumes only siblings; promote an unmatched node.
+               return right === undefined ? left : hashPair(left, right);
+            }
+         );
          levels = [...levels, next];
       }
 
@@ -61,12 +72,22 @@ export class MerkleService {
       return { root: levels[levels.length - 1][0], leaves };
    }
 
-   static verify(allocation: Allocation, proof: readonly string[], root: string): boolean {
-      if (!/^[a-fA-F0-9]{64}$/.test(root) || proof.some(hash => !/^[a-fA-F0-9]{64}$/.test(hash))) {
+   static verify(
+      allocation: Allocation,
+      proof: readonly string[],
+      root: string
+   ): boolean {
+      if (
+         !/^[a-fA-F0-9]{64}$/.test(root) ||
+         proof.some(hash => !/^[a-fA-F0-9]{64}$/.test(hash))
+      ) {
          return false;
       }
       try {
-         const computed = proof.reduce((hash, sibling) => hashPair(hash, sibling), hashAirdropLeaf(allocation));
+         const computed = proof.reduce(
+            (hash, sibling) => hashPair(hash, sibling),
+            hashAirdropLeaf(allocation)
+         );
          return computed === root.toLowerCase();
       } catch (_error) {
          return false;

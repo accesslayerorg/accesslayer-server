@@ -27,7 +27,8 @@ const creatorFindFirst = prisma.creatorProfile.findFirst as jest.Mock;
 const walletFindUnique = prisma.stellarWallet.findUnique as jest.Mock;
 const indexedLedgerFindFirst = prisma.indexedLedger.findFirst as jest.Mock;
 const vestingScheduleFindMany = prisma.vestingSchedule.findMany as jest.Mock;
-const vestingClaimHistoryFindMany = prisma.vestingClaimHistory.findMany as jest.Mock;
+const vestingClaimHistoryFindMany = prisma.vestingClaimHistory
+   .findMany as jest.Mock;
 
 const app = express();
 app.use(express.json());
@@ -59,7 +60,10 @@ describe('GET /api/v1/keys/:keyId/vesting', () => {
    it('returns the key vesting summary for the creator', async () => {
       const res = await request(app)
          .get('/api/v1/keys/key-1/vesting')
-         .set('Authorization', `Bearer ${makeToken('GTESTWALLET1234567890123456789012345678901234567890')}`);
+         .set(
+            'Authorization',
+            `Bearer ${makeToken('GTESTWALLET1234567890123456789012345678901234567890')}`
+         );
 
       expect(res.status).toBe(200);
       expect(res.body.success).toBe(true);
@@ -84,7 +88,10 @@ describe('GET /api/v1/keys/:keyId/vesting', () => {
 
       const res = await request(app)
          .get('/api/v1/keys/key-1/vesting/history')
-         .set('Authorization', `Bearer ${makeToken('GTESTWALLET1234567890123456789012345678901234567890')}`);
+         .set(
+            'Authorization',
+            `Bearer ${makeToken('GTESTWALLET1234567890123456789012345678901234567890')}`
+         );
 
       expect(res.status).toBe(200);
       expect(res.body.data[0]).toMatchObject({
@@ -99,13 +106,17 @@ describe('processVestingClaimEvent', () => {
    it('creates a claim history record and invalidates the cache key', async () => {
       const createSpy = jest.fn().mockResolvedValue({ id: 'h1' });
       const vestingService = require('./vesting.service');
-      (vestingService.invalidateKeyVestingCache as jest.Mock).mockResolvedValue(undefined);
+      (vestingService.invalidateKeyVestingCache as jest.Mock).mockResolvedValue(
+         undefined
+      );
       (prisma.vestingSchedule.findUnique as jest.Mock).mockResolvedValue({
          id: 'v1',
          keyId: 'key-1',
          wallet: 'GTESTWALLET1234567890123456789012345678901234567890',
       });
-      (prisma.vestingClaimHistory.create as jest.Mock).mockImplementation(createSpy);
+      (prisma.vestingClaimHistory.create as jest.Mock).mockImplementation(
+         createSpy
+      );
 
       await processVestingClaimEvent({
          eventType: 'VestingClaimed',

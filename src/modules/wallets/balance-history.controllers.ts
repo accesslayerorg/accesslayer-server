@@ -21,7 +21,7 @@ export async function httpGetWalletBalanceHistory(
          sendValidationError(
             res,
             'Invalid wallet address',
-            parsedParams.error.issues.map((issue) => ({
+            parsedParams.error.issues.map(issue => ({
                field: 'address',
                message: issue.message,
             }))
@@ -34,7 +34,7 @@ export async function httpGetWalletBalanceHistory(
          sendValidationError(
             res,
             'Invalid query parameters',
-            parsedQuery.error.issues.map((issue) => ({
+            parsedQuery.error.issues.map(issue => ({
                field: issue.path.join('.') || 'query',
                message: issue.message,
             }))
@@ -73,7 +73,7 @@ export async function httpGetWalletPortfolioAsOf(
          sendValidationError(
             res,
             'Invalid wallet address',
-            parsedParams.error.issues.map((issue) => ({
+            parsedParams.error.issues.map(issue => ({
                field: 'address',
                message: issue.message,
             }))
@@ -86,7 +86,7 @@ export async function httpGetWalletPortfolioAsOf(
          sendValidationError(
             res,
             'Invalid query parameters',
-            parsedQuery.error.issues.map((issue) => ({
+            parsedQuery.error.issues.map(issue => ({
                field: issue.path.join('.') || 'query',
                message: issue.message,
             }))

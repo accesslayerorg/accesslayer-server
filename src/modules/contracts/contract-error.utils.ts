@@ -88,9 +88,7 @@ const TRANSIENT_ERROR_MARKERS = [
  * meaningful even when the node embeds opaque blobs in the error text.
  */
 function sanitizeMessage(message: string): string {
-   return message
-      .replace(/[A-Za-z0-9+/=]{40,}/g, '[xdr]')
-      .toLowerCase();
+   return message.replace(/[A-Za-z0-9+/=]{40,}/g, '[xdr]').toLowerCase();
 }
 
 /**

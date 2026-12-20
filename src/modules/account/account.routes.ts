@@ -52,35 +52,46 @@ const downloadQuerySchema = z.object({
 // ── Data export ─────────────────────────────────────────────
 
 /** POST /me/data-export — queue an archive of the account's personal data. */
-accountRouter.post('/data-export', requireLinkedUser, async (req, res, next) => {
-   try {
-      sendSuccess(res, await requestDataExport(linkedUserId(req)), 202);
-   } catch (error) {
-      if (error instanceof DataExportInProgressError) {
-         sendConflict(res, error.message);
-         return;
+accountRouter.post(
+   '/data-export',
+   requireLinkedUser,
+   async (req, res, next) => {
+      try {
+         sendSuccess(res, await requestDataExport(linkedUserId(req)), 202);
+      } catch (error) {
+         if (error instanceof DataExportInProgressError) {
+            sendConflict(res, error.message);
+            return;
+         }
+         next(error);
       }
-      next(error);
    }
-});
+);
 
 /** GET /me/data-export/:id — status, and a 24-hour download link once ready. */
-accountRouter.get('/data-export/:id', requireLinkedUser, async (req, res, next) => {
-   const jobId = jobIdParamSchema.safeParse(req.params.id);
-   if (!jobId.success) {
-      sendValidationError(res, 'Invalid export id');
-      return;
-   }
-   try {
-      sendSuccess(res, await getDataExportJob(linkedUserId(req), jobId.data));
-   } catch (error) {
-      if (error instanceof DataExportNotFoundError) {
-         sendNotFound(res, 'Data export');
+accountRouter.get(
+   '/data-export/:id',
+   requireLinkedUser,
+   async (req, res, next) => {
+      const jobId = jobIdParamSchema.safeParse(req.params.id);
+      if (!jobId.success) {
+         sendValidationError(res, 'Invalid export id');
          return;
       }
-      next(error);
+      try {
+         sendSuccess(
+            res,
+            await getDataExportJob(linkedUserId(req), jobId.data)
+         );
+      } catch (error) {
+         if (error instanceof DataExportNotFoundError) {
+            sendNotFound(res, 'Data export');
+            return;
+         }
+         next(error);
+      }
    }
-});
+);
 
 /**
  * GET /me/data-export/:id/download?expires=&sig= — the archive as a JSON file.
@@ -89,7 +100,11 @@ accountRouter.get('/data-export/:id', requireLinkedUser, async (req, res, next) 
 accountRouter.get('/data-export/:id/download', async (req, res, next) => {
    const query = downloadQuerySchema.safeParse(req.query);
    if (!query.success) {
-      sendValidationError(res, 'Invalid download link', zodIssuesToDetails(query.error.issues));
+      sendValidationError(
+         res,
+         'Invalid download link',
+         zodIssuesToDetails(query.error.issues)
+      );
       return;
    }
    try {
@@ -98,7 +113,10 @@ accountRouter.get('/data-export/:id/download', async (req, res, next) => {
          query.data.expires,
          query.data.sig
       );
-      res.setHeader('Content-Disposition', `attachment; filename="data-export-${req.params.id}.json"`);
+      res.setHeader(
+         'Content-Disposition',
+         `attachment; filename="data-export-${req.params.id}.json"`
+      );
       res.setHeader('Cache-Control', 'no-store');
       res.status(200).json(archive);
    } catch (error) {
@@ -127,7 +145,10 @@ accountRouter.post('/deletion', requireLinkedUser, async (req, res, next) => {
             409,
             ErrorCode.CONFLICT,
             error.message,
-            error.blockers.map(blocker => ({ field: blocker.code, message: blocker.message }))
+            error.blockers.map(blocker => ({
+               field: blocker.code,
+               message: blocker.message,
+            }))
          );
          return;
       }

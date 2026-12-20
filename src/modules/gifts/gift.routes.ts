@@ -36,33 +36,41 @@ giftRouter.post('/gifts', async (req, res, next) => {
    }
 });
 
-giftRouter.get('/wallets/:address/gifts', requireWalletParamMatch('address'), async (req, res, next) => {
-   const params = walletAddressParamSchema.safeParse(req.params);
-   const query = listReceivedGiftsQuerySchema.safeParse(req.query);
-   if (!params.success || !query.success) {
-      return res.status(400).json({ error: 'Invalid request' });
+giftRouter.get(
+   '/wallets/:address/gifts',
+   requireWalletParamMatch('address'),
+   async (req, res, next) => {
+      const params = walletAddressParamSchema.safeParse(req.params);
+      const query = listReceivedGiftsQuerySchema.safeParse(req.query);
+      if (!params.success || !query.success) {
+         return res.status(400).json({ error: 'Invalid request' });
+      }
+      try {
+         const gifts = await giftService.listReceivedGifts(
+            params.data.address,
+            query.data.unseen ?? false
+         );
+         return res.json(gifts);
+      } catch (err) {
+         return handleError(err, res, next);
+      }
    }
-   try {
-      const gifts = await giftService.listReceivedGifts(
-         params.data.address,
-         query.data.unseen ?? false
-      );
-      return res.json(gifts);
-   } catch (err) {
-      return handleError(err, res, next);
-   }
-});
+);
 
-giftRouter.post('/gifts/:id/seen', requireJwtAuth, async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
-   const params = giftIdParamSchema.safeParse(req.params);
-   if (!params.success) {
-      return res.status(400).json({ error: 'Invalid request' });
+giftRouter.post(
+   '/gifts/:id/seen',
+   requireJwtAuth,
+   async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
+      const params = giftIdParamSchema.safeParse(req.params);
+      if (!params.success) {
+         return res.status(400).json({ error: 'Invalid request' });
+      }
+      const requester = req.user!.wallet;
+      try {
+         const gift = await giftService.markSeen(params.data.id, requester);
+         return res.json(gift);
+      } catch (err) {
+         return handleError(err, res, next);
+      }
    }
-   const requester = req.user!.wallet;
-   try {
-      const gift = await giftService.markSeen(params.data.id, requester);
-      return res.json(gift);
-   } catch (err) {
-      return handleError(err, res, next);
-   }
-});
+);

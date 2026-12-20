@@ -52,7 +52,12 @@ function readEnvExampleKeys(): string[] {
 }
 
 /** Return the shape keys of a Zod object schema (handles ZodEffects wrappers). */
-function schemaKeys(schema: { _def?: { shape?: () => Record<string, unknown>; schema?: { _def?: { shape?: () => Record<string, unknown> } } } }): string[] {
+function schemaKeys(schema: {
+   _def?: {
+      shape?: () => Record<string, unknown>;
+      schema?: { _def?: { shape?: () => Record<string, unknown> } };
+   };
+}): string[] {
    // Unwrap superRefine / ZodEffects
    let inner = schema;
    while (inner._def?.schema) {
@@ -108,7 +113,9 @@ describe('.env.example sync', () => {
 
    it('every uncommented variable in .env.example is present in envSchema', () => {
       const exampleKeys = readEnvExampleKeys();
-      const composedKeys = new Set(schemaKeys(envSchema as Parameters<typeof schemaKeys>[0]));
+      const composedKeys = new Set(
+         schemaKeys(envSchema as Parameters<typeof schemaKeys>[0])
+      );
 
       const missing = exampleKeys.filter(
          k => !composedKeys.has(k) && !ENV_EXAMPLE_ONLY.has(k)
@@ -117,14 +124,16 @@ describe('.env.example sync', () => {
       if (missing.length > 0) {
          throw new Error(
             `.env.example contains variables not found in envSchema:\n  ${missing.join('\n  ')}\n` +
-            'Add them to the appropriate domain sub-schema under src/config/.'
+               'Add them to the appropriate domain sub-schema under src/config/.'
          );
       }
    });
 
    it('every envSchema variable is present in .env.example', () => {
       const exampleKeys = new Set(readEnvExampleKeys());
-      const composedKeys = schemaKeys(envSchema as Parameters<typeof schemaKeys>[0]);
+      const composedKeys = schemaKeys(
+         envSchema as Parameters<typeof schemaKeys>[0]
+      );
 
       const missing = composedKeys.filter(
          k => !exampleKeys.has(k) && !SCHEMA_ONLY.has(k)
@@ -133,7 +142,7 @@ describe('.env.example sync', () => {
       if (missing.length > 0) {
          throw new Error(
             `envSchema contains variables not found in .env.example:\n  ${missing.join('\n  ')}\n` +
-            'Add them (with a default or as a comment) to .env.example, or add to SCHEMA_ONLY with a reason.'
+               'Add them (with a default or as a comment) to .env.example, or add to SCHEMA_ONLY with a reason.'
          );
       }
    });
@@ -207,7 +216,9 @@ describe('database schema', () => {
    });
 
    it('applies pool defaults', () => {
-      const result = databaseSchema.parse({ DATABASE_URL: 'postgresql://localhost/test' });
+      const result = databaseSchema.parse({
+         DATABASE_URL: 'postgresql://localhost/test',
+      });
       expect(result.DB_QUERY_TIMEOUT_MS).toBe(5000);
       expect(result.DB_POOL_WAIT_WARN_MS).toBe(2000);
       expect(result.DB_POOL_WAIT_ERROR_MS).toBe(5000);
@@ -238,7 +249,10 @@ describe('services schema', () => {
    };
 
    it('requires CLOUDINARY_CLOUD_NAME and names it in the error', () => {
-      const res = servicesSchema.safeParse({ ...BASE_SERVICES, CLOUDINARY_CLOUD_NAME: '' });
+      const res = servicesSchema.safeParse({
+         ...BASE_SERVICES,
+         CLOUDINARY_CLOUD_NAME: '',
+      });
       expect(res.success).toBe(false);
       if (!res.success) {
          const paths = res.error.issues.map(i => i.path.join('.'));
@@ -247,13 +261,18 @@ describe('services schema', () => {
    });
 
    it('treats blank PAYSTACK_PUBLIC_KEY as unset', () => {
-      const result = servicesSchema.parse({ ...BASE_SERVICES, PAYSTACK_PUBLIC_KEY: '' });
+      const result = servicesSchema.parse({
+         ...BASE_SERVICES,
+         PAYSTACK_PUBLIC_KEY: '',
+      });
       expect(result.PAYSTACK_PUBLIC_KEY).toBeUndefined();
    });
 
    it('defaults PINATA_GATEWAY_URL', () => {
       const result = servicesSchema.parse(BASE_SERVICES);
-      expect(result.PINATA_GATEWAY_URL).toBe('https://gateway.pinata.cloud/ipfs');
+      expect(result.PINATA_GATEWAY_URL).toBe(
+         'https://gateway.pinata.cloud/ipfs'
+      );
    });
 });
 
@@ -261,8 +280,12 @@ describe('stellar schema', () => {
    it('defaults to testnet URLs', () => {
       const result = stellarSchema.parse({});
       expect(result.STELLAR_NETWORK).toBe('testnet');
-      expect(result.STELLAR_HORIZON_URL).toBe('https://horizon-testnet.stellar.org');
-      expect(result.STELLAR_SOROBAN_RPC_URL).toBe('https://soroban-testnet.stellar.org');
+      expect(result.STELLAR_HORIZON_URL).toBe(
+         'https://horizon-testnet.stellar.org'
+      );
+      expect(result.STELLAR_SOROBAN_RPC_URL).toBe(
+         'https://soroban-testnet.stellar.org'
+      );
    });
 
    it('rejects an unknown STELLAR_NETWORK value', () => {
@@ -300,12 +323,16 @@ describe('protocol schema', () => {
    });
 
    it('coerces FLASH_LOAN_AUTO_SUSPEND_ENABLED string correctly', () => {
-      const result = protocolSchema.parse({ FLASH_LOAN_AUTO_SUSPEND_ENABLED: 'false' });
+      const result = protocolSchema.parse({
+         FLASH_LOAN_AUTO_SUSPEND_ENABLED: 'false',
+      });
       expect(result.FLASH_LOAN_AUTO_SUSPEND_ENABLED).toBe(false);
    });
 
    it('rejects KEY_PRICE_VELOCITY_WINDOW_SIZE above 500', () => {
-      const res = protocolSchema.safeParse({ KEY_PRICE_VELOCITY_WINDOW_SIZE: '501' });
+      const res = protocolSchema.safeParse({
+         KEY_PRICE_VELOCITY_WINDOW_SIZE: '501',
+      });
       expect(res.success).toBe(false);
       if (!res.success) {
          const paths = res.error.issues.map(i => i.path.join('.'));
@@ -349,7 +376,9 @@ describe('jobs schema', () => {
    });
 
    it('rejects SESSION_ANOMALY_UNUSUAL_HOUR_START above 23', () => {
-      const res = jobsSchema.safeParse({ SESSION_ANOMALY_UNUSUAL_HOUR_START: '24' });
+      const res = jobsSchema.safeParse({
+         SESSION_ANOMALY_UNUSUAL_HOUR_START: '24',
+      });
       expect(res.success).toBe(false);
       if (!res.success) {
          const paths = res.error.issues.map(i => i.path.join('.'));
@@ -382,18 +411,28 @@ describe('observability schema', () => {
 
 describe('composed envSchema cross-field validation', () => {
    it('rejects production MODE with testnet STELLAR_NETWORK', () => {
-      const res = envSchema.safeParse({ ...BASE_ENV, MODE: 'production', STELLAR_NETWORK: 'testnet' });
+      const res = envSchema.safeParse({
+         ...BASE_ENV,
+         MODE: 'production',
+         STELLAR_NETWORK: 'testnet',
+      });
       expect(res.success).toBe(false);
       if (!res.success) {
          const issue = res.error.issues.find(
-            i => i.path.includes('STELLAR_NETWORK') && i.message.includes('mainnet')
+            i =>
+               i.path.includes('STELLAR_NETWORK') &&
+               i.message.includes('mainnet')
          );
          expect(issue).toBeDefined();
       }
    });
 
    it('accepts production MODE with mainnet STELLAR_NETWORK', () => {
-      const res = envSchema.safeParse({ ...BASE_ENV, MODE: 'production', STELLAR_NETWORK: 'mainnet' });
+      const res = envSchema.safeParse({
+         ...BASE_ENV,
+         MODE: 'production',
+         STELLAR_NETWORK: 'mainnet',
+      });
       expect(res.success).toBe(true);
    });
 
@@ -411,7 +450,9 @@ describe('composed envSchema cross-field validation', () => {
       // Redis
       expect(result.REDIS_URL).toBe('redis://localhost:6379');
       // Services
-      expect(result.PINATA_GATEWAY_URL).toBe('https://gateway.pinata.cloud/ipfs');
+      expect(result.PINATA_GATEWAY_URL).toBe(
+         'https://gateway.pinata.cloud/ipfs'
+      );
       // Stellar
       expect(result.STELLAR_NETWORK).toBe('testnet');
       expect(result.SOROBAN_SUBMIT_MAX_ATTEMPTS).toBe(3);

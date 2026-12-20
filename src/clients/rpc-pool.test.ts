@@ -51,7 +51,9 @@ describe('RpcPool', () => {
       now += 1001;
       aSeq = 100;
       await pool.probeAll();
-      expect(pool.getHealth().find(h => h.url === 'https://a')?.ejected).toBe(false);
+      expect(pool.getHealth().find(h => h.url === 'https://a')?.ejected).toBe(
+         false
+      );
    });
 
    it('pins submission and fails over only on connection errors', async () => {
@@ -84,7 +86,8 @@ describe('RpcPool', () => {
             if (body.method === 'sendTransaction' && url === 'https://a') {
                return { error: { code: -32000, message: 'tx_bad_seq' } };
             }
-            if (body.method === 'sendTransaction') return ok({ hash: 'h2', status: 'PENDING' });
+            if (body.method === 'sendTransaction')
+               return ok({ hash: 'h2', status: 'PENDING' });
             if (body.method === 'getLatestLedger') return ok({ sequence: 10 });
             return ok({ status: 'healthy' });
          },
@@ -97,7 +100,9 @@ describe('RpcPool', () => {
    });
 
    it('hedges slow reads and cancels losing request', async () => {
-      const { resetRpcPoolMetrics } = require('../utils/rpc-pool-metrics.utils');
+      const {
+         resetRpcPoolMetrics,
+      } = require('../utils/rpc-pool-metrics.utils');
       resetRpcPoolMetrics();
       const pool = new RpcPool({
          endpoints: ['https://a', 'https://b'],
@@ -106,8 +111,18 @@ describe('RpcPool', () => {
             if (body.method === 'getLatestLedger') {
                if (url === 'https://a') {
                   return await new Promise((_resolve, reject) => {
-                     const t = setTimeout(() => _resolve(ok({ sequence: 1 })), 5000);
-                     signal?.addEventListener('abort', () => { clearTimeout(t); reject(new Error('aborted')); }, { once: true });
+                     const t = setTimeout(
+                        () => _resolve(ok({ sequence: 1 })),
+                        5000
+                     );
+                     signal?.addEventListener(
+                        'abort',
+                        () => {
+                           clearTimeout(t);
+                           reject(new Error('aborted'));
+                        },
+                        { once: true }
+                     );
                   });
                }
                return ok({ sequence: 7 });
@@ -119,7 +134,9 @@ describe('RpcPool', () => {
       await pool.probeAll();
       const result = await pool.getLatestLedger();
       expect(result.sequence).toBe(7);
-      const hedge = pool.getMetrics().rpc_failovers_total.find((m: any) => m.labels.reason === 'hedge');
+      const hedge = pool
+         .getMetrics()
+         .rpc_failovers_total.find((m: any) => m.labels.reason === 'hedge');
       expect(hedge?.value ?? 0).toBeGreaterThanOrEqual(0);
       expect(result.sequence).toBe(7);
    }, 10000);

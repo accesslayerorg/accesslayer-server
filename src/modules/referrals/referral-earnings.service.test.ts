@@ -91,7 +91,10 @@ describe('getReferralEarnings', () => {
    it('returns a next cursor when a full page is returned', async () => {
       findMany.mockResolvedValue([
          row(),
-         row({ id: 'earning-2', earnedAt: new Date('2026-08-19T10:00:00.000Z') }),
+         row({
+            id: 'earning-2',
+            earnedAt: new Date('2026-08-19T10:00:00.000Z'),
+         }),
       ]);
 
       const page = await getReferralEarnings({ wallet: WALLET, limit: 1 });
@@ -140,7 +143,11 @@ describe('getReferralEarnings', () => {
                AND: [
                   {
                      OR: [
-                        { earnedAt: { lt: new Date('2026-08-20T10:00:00.000Z') } },
+                        {
+                           earnedAt: {
+                              lt: new Date('2026-08-20T10:00:00.000Z'),
+                           },
+                        },
                         {
                            earnedAt: new Date('2026-08-20T10:00:00.000Z'),
                            id: { lt: 'earning-1' },
@@ -186,7 +193,10 @@ describe('getReferralEarningsSummary', () => {
    });
 
    it('caches the summary with a 2-minute TTL', async () => {
-      aggregate.mockResolvedValue({ _sum: { amount: '5' }, _count: { _all: 1 } });
+      aggregate.mockResolvedValue({
+         _sum: { amount: '5' },
+         _count: { _all: 1 },
+      });
       groupBy.mockResolvedValueOnce([{ tier: 1, _sum: { amount: '5' } }]);
       findMany.mockResolvedValue([{ sourceWallet: 'GSOURCEA' }]);
 

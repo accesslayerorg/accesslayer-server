@@ -1,7 +1,10 @@
 // src/modules/orders/escrow-order.routes.ts
 import { Router } from 'express';
 import { z } from 'zod';
-import { sendSuccess, sendValidationError } from '../../utils/api-response.utils';
+import {
+   sendSuccess,
+   sendValidationError,
+} from '../../utils/api-response.utils';
 import {
    getKeeperStats,
    listEscrowOrders,
@@ -30,7 +33,9 @@ escrowOrderRouter.get('/escrow', async (req, res, next) => {
          ]);
       }
       return sendSuccess(res, await listEscrowOrders(parsed.data));
-   } catch (error) { next(error); }
+   } catch (error) {
+      next(error);
+   }
 });
 
 /**
@@ -40,7 +45,9 @@ escrowOrderRouter.get('/escrow', async (req, res, next) => {
 escrowOrderRouter.get('/escrow/:id/fills', async (req, res, next) => {
    try {
       return sendSuccess(res, await listFills(String(req.params.id)));
-   } catch (error) { next(error); }
+   } catch (error) {
+      next(error);
+   }
 });
 
 /**
@@ -50,7 +57,9 @@ escrowOrderRouter.get('/escrow/:id/fills', async (req, res, next) => {
 escrowOrderRouter.get('/escrow/keepers', async (_req, res, next) => {
    try {
       return sendSuccess(res, await getKeeperStats());
-   } catch (error) { next(error); }
+   } catch (error) {
+      next(error);
+   }
 });
 
 export default escrowOrderRouter;

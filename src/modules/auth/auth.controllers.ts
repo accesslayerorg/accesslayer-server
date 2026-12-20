@@ -1,4 +1,7 @@
-import { CreateUserWithPasswordType, LoginWithPasswordType } from './auth.schemas';
+import {
+   CreateUserWithPasswordType,
+   LoginWithPasswordType,
+} from './auth.schemas';
 import { AsyncController } from '../../types/auth.types';
 import {
    checkUserEmailExists,
@@ -68,8 +71,8 @@ export const httpRegisterUserWithPassword: AsyncController = async (
 
       const { passwordHash: _passwordHash, ...newUser } =
          await createNewUserWithPassword({
-         ...validatedUserDetails,
-         passwordHash,
+            ...validatedUserDetails,
+            passwordHash,
          });
 
       return res.status(HTTP_STATUS.CREATED).json({
@@ -85,7 +88,10 @@ export const httpRegisterUserWithPassword: AsyncController = async (
          },
       });
    } catch (error) {
-      logger.error({ error, requestId: req.requestId }, 'Failed to register user');
+      logger.error(
+         { error, requestId: req.requestId },
+         'Failed to register user'
+      );
       next(error);
    }
 };
@@ -125,7 +131,10 @@ export const httpLogin: AsyncController = async (req, res, next) => {
          user.id
       );
 
-      logger.info({ userId: user.id, requestId: req.requestId }, 'Password login succeeded');
+      logger.info(
+         { userId: user.id, requestId: req.requestId },
+         'Password login succeeded'
+      );
 
       return res.status(HTTP_STATUS.OK).json({
          success: true,

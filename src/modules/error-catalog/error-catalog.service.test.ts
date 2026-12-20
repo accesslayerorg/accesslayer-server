@@ -36,7 +36,13 @@ const scanned = (
 function fixture(): ErrorCatalogFile {
    const first = buildErrorCatalogFile({
       scanned: [
-         scanned('creator-keys', 'FeatureError', 'Unauthorized', 1, 'Caller is not the creator.'),
+         scanned(
+            'creator-keys',
+            'FeatureError',
+            'Unauthorized',
+            1,
+            'Caller is not the creator.'
+         ),
          scanned('creator-keys', 'FeatureError', 'NotRegistered', 3),
       ],
       existing: null,
@@ -44,9 +50,21 @@ function fixture(): ErrorCatalogFile {
    });
    return buildErrorCatalogFile({
       scanned: [
-         scanned('creator-keys', 'FeatureError', 'Unauthorized', 1, 'Caller is not the creator.'),
+         scanned(
+            'creator-keys',
+            'FeatureError',
+            'Unauthorized',
+            1,
+            'Caller is not the creator.'
+         ),
          scanned('creator-keys', 'FeatureError', 'NotRegistered', 3),
-         scanned('creator-keys', 'FeatureError', 'ProtocolPaused', 4, 'Protocol is paused.'),
+         scanned(
+            'creator-keys',
+            'FeatureError',
+            'ProtocolPaused',
+            4,
+            'Protocol is paused.'
+         ),
       ],
       existing: first,
       sourceCommit: 'sha-2',
@@ -78,9 +96,20 @@ describe('committed error-catalog.json', () => {
          }
       }
 
-      const baselinePath = path.resolve(__dirname, '..', '..', '..', 'scripts', 'error-catalog-baseline.json');
+      const baselinePath = path.resolve(
+         __dirname,
+         '..',
+         '..',
+         '..',
+         'scripts',
+         'error-catalog-baseline.json'
+      );
       const baseline = new Set(
-         (JSON.parse(readFileSync(baselinePath, 'utf8')) as { undocumented: string[] }).undocumented
+         (
+            JSON.parse(readFileSync(baselinePath, 'utf8')) as {
+               undocumented: string[];
+            }
+         ).undocumented
       );
       for (const key of listUndocumentedErrors(file)) {
          expect(baseline.has(key)).toBe(true);
@@ -99,15 +128,25 @@ describe('findCatalogVersion', () => {
    it('resolves older versions by version id and by wasm hash', () => {
       const file = fixture();
       const [oldest] = file.contracts['creator-keys'].versions;
-      expect(findCatalogVersion(file, 'creator-keys', oldest.version)).toBe(oldest);
-      expect(findCatalogVersion(file, 'creator-keys', 'a1b2').wasmHash).toBe('a1b2');
+      expect(findCatalogVersion(file, 'creator-keys', oldest.version)).toBe(
+         oldest
+      );
+      expect(findCatalogVersion(file, 'creator-keys', 'a1b2').wasmHash).toBe(
+         'a1b2'
+      );
    });
 
    it('throws not-found for unknown contracts, versions and prototype keys', () => {
       const file = fixture();
-      expect(() => findCatalogVersion(file, 'missing')).toThrow(ErrorCatalogNotFoundError);
-      expect(() => findCatalogVersion(file, 'creator-keys', 'nope')).toThrow(ErrorCatalogNotFoundError);
-      expect(() => findCatalogVersion(file, 'constructor')).toThrow(ErrorCatalogNotFoundError);
+      expect(() => findCatalogVersion(file, 'missing')).toThrow(
+         ErrorCatalogNotFoundError
+      );
+      expect(() => findCatalogVersion(file, 'creator-keys', 'nope')).toThrow(
+         ErrorCatalogNotFoundError
+      );
+      expect(() => findCatalogVersion(file, 'constructor')).toThrow(
+         ErrorCatalogNotFoundError
+      );
    });
 });
 
@@ -126,7 +165,13 @@ describe('getErrorCatalogView', () => {
       const again = getErrorCatalogView({ contract: 'creator-keys' }, file);
       expect(again.etag).toBe(latest.etag);
 
-      const older = getErrorCatalogView({ contract: 'creator-keys', version: file.contracts['creator-keys'].versions[0].version }, file);
+      const older = getErrorCatalogView(
+         {
+            contract: 'creator-keys',
+            version: file.contracts['creator-keys'].versions[0].version,
+         },
+         file
+      );
       expect(older.etag).not.toBe(latest.etag);
       expect(older.body.errorCount).toBe(2);
    });
@@ -135,7 +180,9 @@ describe('getErrorCatalogView', () => {
 describe('parseContractErrorCode', () => {
    it('extracts codes from Soroban diagnostics and plain strings', () => {
       expect(parseContractErrorCode('HostError: Error(Contract, #7)')).toBe(7);
-      expect(parseContractErrorCode('contract error 12 at invocation')).toBe(12);
+      expect(parseContractErrorCode('contract error 12 at invocation')).toBe(
+         12
+      );
       expect(parseContractErrorCode('failed with code: 5')).toBe(5);
       expect(parseContractErrorCode('network timeout')).toBeNull();
    });
@@ -164,7 +211,10 @@ describe('decodeContractError', () => {
    });
 
    it('humanizes the name for undocumented errors', () => {
-      const result = decodeContractError(fixture(), { contract: 'creator-keys', code: 3 });
+      const result = decodeContractError(fixture(), {
+         contract: 'creator-keys',
+         code: 3,
+      });
       expect(result.matched).toBe(true);
       expect(result.error).toMatchObject({
          message: 'Not registered',
@@ -174,12 +224,30 @@ describe('decodeContractError', () => {
 
    it('falls back when the code, contract or version is unknown', () => {
       const file = fixture();
-      const unknownCode = decodeContractError(file, { contract: 'creator-keys', code: 99 });
-      const unknownContract = decodeContractError(file, { contract: 'nope', code: 1 });
-      const unknownVersion = decodeContractError(file, { contract: 'creator-keys', version: 'zzz', code: 1 });
-      const noCode = decodeContractError(file, { contract: 'creator-keys', raw: 'network timeout' });
+      const unknownCode = decodeContractError(file, {
+         contract: 'creator-keys',
+         code: 99,
+      });
+      const unknownContract = decodeContractError(file, {
+         contract: 'nope',
+         code: 1,
+      });
+      const unknownVersion = decodeContractError(file, {
+         contract: 'creator-keys',
+         version: 'zzz',
+         code: 1,
+      });
+      const noCode = decodeContractError(file, {
+         contract: 'creator-keys',
+         raw: 'network timeout',
+      });
 
-      for (const result of [unknownCode, unknownContract, unknownVersion, noCode]) {
+      for (const result of [
+         unknownCode,
+         unknownContract,
+         unknownVersion,
+         noCode,
+      ]) {
          expect(result.matched).toBe(false);
          expect(result.error).toBeNull();
          expect(result.fallback?.message).toMatch(/does not describe/);
@@ -189,6 +257,8 @@ describe('decodeContractError', () => {
 
 describe('humanizeErrorName', () => {
    it('splits camel case into a sentence', () => {
-      expect(humanizeErrorName('InvalidCurveMilestones')).toBe('Invalid curve milestones');
+      expect(humanizeErrorName('InvalidCurveMilestones')).toBe(
+         'Invalid curve milestones'
+      );
    });
 });

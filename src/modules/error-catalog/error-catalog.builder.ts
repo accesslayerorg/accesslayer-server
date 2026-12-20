@@ -111,7 +111,10 @@ export function digestErrors(errors: CatalogError[]): string {
 }
 
 /** Stable key used by the undocumented-error baseline. */
-export function undocumentedKey(crate: string, error: { enum: string; name: string }): string {
+export function undocumentedKey(
+   crate: string,
+   error: { enum: string; name: string }
+): string {
    return `${crate}::${error.enum}::${error.name}`;
 }
 
@@ -178,7 +181,9 @@ export function buildErrorCatalogFile(
 
    // Crates that disappeared from the sources keep their history so older
    // deployments can still decode their errors.
-   for (const [crate, contract] of Object.entries(input.existing?.contracts ?? {})) {
+   for (const [crate, contract] of Object.entries(
+      input.existing?.contracts ?? {}
+   )) {
       if (!(crate in contracts)) contracts[crate] = contract;
    }
 

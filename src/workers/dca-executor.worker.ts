@@ -3,10 +3,7 @@
 
 import { prisma } from '../utils/prisma.utils';
 import { logger } from '../utils/logger.utils';
-import {
-   computeNextRunAt,
-   DcaFrequency,
-} from '../modules/dca/dca.service';
+import { computeNextRunAt, DcaFrequency } from '../modules/dca/dca.service';
 import { emitDcaPaused } from '../modules/dca/dca.events';
 
 export const DCA_MAX_CONSECUTIVE_FAILURES = 3;
@@ -146,7 +143,14 @@ export class DcaExecutorWorker {
       try {
          balance = await this.client.getWalletBalance(plan.wallet);
       } catch (error) {
-         await this.recordFailure(tx, plan, scheduledFor, nextRunAt, now, error);
+         await this.recordFailure(
+            tx,
+            plan,
+            scheduledFor,
+            nextRunAt,
+            now,
+            error
+         );
          return;
       }
 
@@ -169,9 +173,19 @@ export class DcaExecutorWorker {
       // 3. Slippage check
       let slippageBps: number;
       try {
-         slippageBps = await this.client.getSlippageBps(plan.keyId, plan.amount);
+         slippageBps = await this.client.getSlippageBps(
+            plan.keyId,
+            plan.amount
+         );
       } catch (error) {
-         await this.recordFailure(tx, plan, scheduledFor, nextRunAt, now, error);
+         await this.recordFailure(
+            tx,
+            plan,
+            scheduledFor,
+            nextRunAt,
+            now,
+            error
+         );
          return;
       }
 
@@ -236,7 +250,14 @@ export class DcaExecutorWorker {
             },
          });
       } catch (error) {
-         await this.recordFailure(tx, plan, scheduledFor, nextRunAt, now, error);
+         await this.recordFailure(
+            tx,
+            plan,
+            scheduledFor,
+            nextRunAt,
+            now,
+            error
+         );
       }
    }
 
@@ -272,7 +293,11 @@ export class DcaExecutorWorker {
 
       if (shouldPause) {
          logger.warn(
-            { planId: plan.id, wallet: plan.wallet, consecutiveFailures: newFailures },
+            {
+               planId: plan.id,
+               wallet: plan.wallet,
+               consecutiveFailures: newFailures,
+            },
             'Pausing DCA plan after 3 consecutive failures'
          );
          emitDcaPaused({

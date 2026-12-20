@@ -25,7 +25,10 @@ async function resolveKeyId(keyIdOrHandle: string): Promise<string> {
    return profile?.id ?? keyIdOrHandle;
 }
 
-async function assertKeyCreator(keyId: string, walletAddress: string): Promise<void> {
+async function assertKeyCreator(
+   keyId: string,
+   walletAddress: string
+): Promise<void> {
    const [profile, wallet] = await Promise.all([
       prisma.creatorProfile.findFirst({
          where: { OR: [{ id: keyId }, { handle: keyId }] },
@@ -81,10 +84,7 @@ export async function scheduleQaSession(input: {
  * Returns a Q&A session and its questions sorted by vote count descending,
  * optionally filtered by `answered`.
  */
-export async function getQaSession(
-   sessionId: string,
-   answered?: boolean
-) {
+export async function getQaSession(sessionId: string, answered?: boolean) {
    const session = await prisma.qaSession.findUnique({
       where: { id: sessionId },
    });

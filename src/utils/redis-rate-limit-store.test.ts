@@ -89,7 +89,9 @@ describe('RedisRateLimitStore', () => {
       expect(server.ttl.get('rl:app:ip')).toBe(60_000);
       server.ttl.set('rl:app:ip', 5_000);
       const second = await s.increment('ip');
-      expect(second.resetTime!.getTime()).toBeLessThanOrEqual(Date.now() + 5_000);
+      expect(second.resetTime!.getTime()).toBeLessThanOrEqual(
+         Date.now() + 5_000
+      );
       expect(server.ttl.get('rl:app:ip')).toBe(5_000);
 
       // A counter that lost its expiry gets one again on the next hit.
@@ -125,7 +127,10 @@ describe('RedisRateLimitStore', () => {
    });
 
    it('falls back to memory with one warning when Redis is unavailable', async () => {
-      const s = new RedisRateLimitStore({ prefix: 'app', getClient: () => null });
+      const s = new RedisRateLimitStore({
+         prefix: 'app',
+         getClient: () => null,
+      });
       s.init(options);
       expect((await s.increment('ip')).totalHits).toBe(1);
       expect((await s.increment('ip')).totalHits).toBe(2);

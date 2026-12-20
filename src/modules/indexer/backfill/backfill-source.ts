@@ -42,7 +42,10 @@ export class BackfillSourceError extends Error {
    }
 }
 
-type FetchLike = (url: string, init?: { signal?: AbortSignal }) => Promise<{
+type FetchLike = (
+   url: string,
+   init?: { signal?: AbortSignal }
+) => Promise<{
    ok: boolean;
    status: number;
    json(): Promise<unknown>;
@@ -52,15 +55,24 @@ type FetchLike = (url: string, init?: { signal?: AbortSignal }) => Promise<{
  * Checks every event before it reaches the database. A malformed or
  * out-of-range event fails the whole shard, so bad data never half-applies.
  */
-export function validatePage(raw: unknown, query: BackfillPageQuery): BackfillPage {
+export function validatePage(
+   raw: unknown,
+   query: BackfillPageQuery
+): BackfillPage {
    if (!raw || typeof raw !== 'object') {
       throw new BackfillSourceError('source response is not an object');
    }
    const body = raw as { events?: unknown; nextCursor?: unknown };
    if (!Array.isArray(body.events)) {
-      throw new BackfillSourceError('source response is missing an events array');
+      throw new BackfillSourceError(
+         'source response is missing an events array'
+      );
    }
-   if (body.nextCursor !== null && body.nextCursor !== undefined && typeof body.nextCursor !== 'string') {
+   if (
+      body.nextCursor !== null &&
+      body.nextCursor !== undefined &&
+      typeof body.nextCursor !== 'string'
+   ) {
       throw new BackfillSourceError('nextCursor must be a string or null');
    }
 
@@ -69,24 +81,39 @@ export function validatePage(raw: unknown, query: BackfillPageQuery): BackfillPa
       if (typeof event.txHash !== 'string' || event.txHash.length === 0) {
          throw new BackfillSourceError(`event ${position} has no txHash`);
       }
-      if (!Number.isInteger(event.eventIndex) || (event.eventIndex as number) < 0) {
-         throw new BackfillSourceError(`event ${event.txHash} has an invalid eventIndex`);
+      if (
+         !Number.isInteger(event.eventIndex) ||
+         (event.eventIndex as number) < 0
+      ) {
+         throw new BackfillSourceError(
+            `event ${event.txHash} has an invalid eventIndex`
+         );
       }
       if (!Number.isInteger(event.ledger)) {
-         throw new BackfillSourceError(`event ${event.txHash}:${event.eventIndex} has no ledger`);
+         throw new BackfillSourceError(
+            `event ${event.txHash}:${event.eventIndex} has no ledger`
+         );
       }
-      if ((event.ledger as number) < query.fromLedger || (event.ledger as number) > query.toLedger) {
+      if (
+         (event.ledger as number) < query.fromLedger ||
+         (event.ledger as number) > query.toLedger
+      ) {
          throw new BackfillSourceError(
             `event ${event.txHash}:${event.eventIndex} is in ledger ${event.ledger}, outside ${query.fromLedger}-${query.toLedger}`
          );
       }
       if (typeof event.eventType !== 'string' || event.eventType.length === 0) {
-         throw new BackfillSourceError(`event ${event.txHash}:${event.eventIndex} has no eventType`);
+         throw new BackfillSourceError(
+            `event ${event.txHash}:${event.eventIndex} has no eventType`
+         );
       }
       return event as BackfillEvent;
    });
 
-   return { events, nextCursor: (body.nextCursor as string | null | undefined) ?? null };
+   return {
+      events,
+      nextCursor: (body.nextCursor as string | null | undefined) ?? null,
+   };
 }
 
 export interface HttpEventSourceOptions {
@@ -96,10 +123,14 @@ export interface HttpEventSourceOptions {
 }
 
 /** Event source backed by the indexer worker's export endpoint. */
-export function createHttpEventSource(options: HttpEventSourceOptions): BackfillEventSource {
+export function createHttpEventSource(
+   options: HttpEventSourceOptions
+): BackfillEventSource {
    const timeoutMs = options.timeoutMs ?? 10_000;
    const fetchImpl: FetchLike =
-      options.fetchImpl ?? ((url, init) => fetch(url, init as RequestInit) as unknown as ReturnType<FetchLike>);
+      options.fetchImpl ??
+      ((url, init) =>
+         fetch(url, init as RequestInit) as unknown as ReturnType<FetchLike>);
 
    return {
       async fetchPage(query) {
@@ -113,9 +144,13 @@ export function createHttpEventSource(options: HttpEventSourceOptions): Backfill
          const controller = new AbortController();
          const timer = setTimeout(() => controller.abort(), timeoutMs);
          try {
-            const response = await fetchImpl(url.toString(), { signal: controller.signal });
+            const response = await fetchImpl(url.toString(), {
+               signal: controller.signal,
+            });
             if (!response.ok) {
-               throw new BackfillSourceError(`event source returned HTTP ${response.status}`);
+               throw new BackfillSourceError(
+                  `event source returned HTTP ${response.status}`
+               );
             }
             return validatePage(await response.json(), query);
          } finally {

@@ -1,6 +1,10 @@
 import pino from 'pino';
 import { lintLogLines } from './log-linter';
-import { createPinoScrubHooks, createScrubRules, createWalletHasher } from './scrub';
+import {
+   createPinoScrubHooks,
+   createScrubRules,
+   createWalletHasher,
+} from './scrub';
 
 const WALLET = 'G' + 'A'.repeat(55);
 const SEED = 'S' + 'C'.repeat(55);
@@ -18,18 +22,38 @@ function captureScrubbedLogs(): string[] {
       },
    };
    const rules = createScrubRules({
-      walletHasher: createWalletHasher({ secret: 'lint-secret', rotationMs: 60_000, now: () => 0 }),
+      walletHasher: createWalletHasher({
+         secret: 'lint-secret',
+         rotationMs: 60_000,
+         now: () => 0,
+      }),
    });
-   const logger = pino({ hooks: createPinoScrubHooks(rules) }, stream as unknown as pino.DestinationStream);
+   const logger = pino(
+      { hooks: createPinoScrubHooks(rules) },
+      stream as unknown as pino.DestinationStream
+   );
 
-   logger.info({ route: '/api/v1/auth/login', email: 'jane@example.com' }, 'login attempt');
+   logger.info(
+      { route: '/api/v1/auth/login', email: 'jane@example.com' },
+      'login attempt'
+   );
    logger.warn(
-      { headers: { authorization: 'Bearer abcdefghijklmnopqrstuv' }, token: 'tok-123' },
+      {
+         headers: { authorization: 'Bearer abcdefghijklmnopqrstuv' },
+         token: 'tok-123',
+      },
       'rejected request'
    );
-   logger.info({ actor: WALLET, creatorId: 'c_1', amount: 3 }, `KEY_BOUGHT by ${WALLET}`);
+   logger.info(
+      { actor: WALLET, creatorId: 'c_1', amount: 3 },
+      `KEY_BOUGHT by ${WALLET}`
+   );
    logger.error(
-      { err: new Error('webhook failed for https://hooks.example.com/x?api_key=supersecretvalue') },
+      {
+         err: new Error(
+            'webhook failed for https://hooks.example.com/x?api_key=supersecretvalue'
+         ),
+      },
       'webhook delivery failed'
    );
    logger.info({ seed: SEED, note: 'should never be logged' }, 'diagnostic');
@@ -56,7 +80,9 @@ describe('log linter', () => {
    });
 
    it('fails a log line with an unredacted secret-named JSON field', () => {
-      const findings = lintLogLines(['{"level":30,"apiKey":"live-abcdef123456"}']);
+      const findings = lintLogLines([
+         '{"level":30,"apiKey":"live-abcdef123456"}',
+      ]);
 
       expect(findings.map(f => f.rule)).toContain('secret-field');
    });
@@ -70,17 +96,26 @@ describe('log linter', () => {
       ]);
 
       expect(findings.map(f => f.rule)).toEqual(
-         expect.arrayContaining(['bearer-token', 'jwt', 'api-key', 'stellar-seed'])
+         expect.arrayContaining([
+            'bearer-token',
+            'jwt',
+            'api-key',
+            'stellar-seed',
+         ])
       );
    });
 
    it('flags raw wallet addresses so they are hashed instead', () => {
       const findings = lintLogLines([`buyer ${WALLET}`]);
-      expect(findings).toEqual([expect.objectContaining({ rule: 'wallet-address', line: 1 })]);
+      expect(findings).toEqual([
+         expect.objectContaining({ rule: 'wallet-address', line: 1 }),
+      ]);
    });
 
    it('does not echo full secret values in its report', () => {
-      const findings = lintLogLines(['{"password":"hunter2-very-long-secret-value"}']);
+      const findings = lintLogLines([
+         '{"password":"hunter2-very-long-secret-value"}',
+      ]);
 
       for (const finding of findings) {
          expect(finding.match).not.toContain('hunter2-very-long-secret-value');
@@ -88,7 +123,13 @@ describe('log linter', () => {
    });
 
    it('reports the 1-based line number of each violation', () => {
-      const findings = lintLogLines(['clean line', 'mail a@b.co', 'clean again']);
-      expect(findings).toEqual([expect.objectContaining({ line: 2, rule: 'email' })]);
+      const findings = lintLogLines([
+         'clean line',
+         'mail a@b.co',
+         'clean again',
+      ]);
+      expect(findings).toEqual([
+         expect.objectContaining({ line: 2, rule: 'email' }),
+      ]);
    });
 });

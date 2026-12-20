@@ -28,7 +28,10 @@ const DECIMAL_PATTERN = /^[0-9]+(\.[0-9]+)?$/;
  * Exact value of a trade: quantity * price as a decimal, never a float.
  * Non-numeric values contribute zero, as the previous implementation did.
  */
-export function exactTradeValue(quantity: unknown, price: unknown): Prisma.Decimal {
+export function exactTradeValue(
+   quantity: unknown,
+   price: unknown
+): Prisma.Decimal {
    const q = String(quantity);
    const p = String(price);
    if (!DECIMAL_PATTERN.test(q) || !DECIMAL_PATTERN.test(p)) {
@@ -101,14 +104,34 @@ export class HourlyAggregator {
    static async verifyRange(
       from: Date,
       to: Date
-   ): Promise<{ keyId: string; bucketStart: Date; expected: string; stored: string | null }[]> {
+   ): Promise<
+      {
+         keyId: string;
+         bucketStart: Date;
+         expected: string;
+         stored: string | null;
+      }[]
+   > {
       const start = floorToUtcHour(from);
       const endExclusive = new Date(floorToUtcHour(to).getTime() + HOUR_MS);
       const trades = await prisma.trade.findMany({
          where: { timestamp: { gte: start, lt: endExclusive } },
-         select: { creatorId: true, quantity: true, price: true, timestamp: true },
+         select: {
+            creatorId: true,
+            quantity: true,
+            price: true,
+            timestamp: true,
+         },
       });
-      const expected = new Map<string, { keyId: string; bucketStart: Date; trades: number; volume: Prisma.Decimal }>();
+      const expected = new Map<
+         string,
+         {
+            keyId: string;
+            bucketStart: Date;
+            trades: number;
+            volume: Prisma.Decimal;
+         }
+      >();
       for (const trade of trades) {
          const bucketStart = floorToUtcHour(trade.timestamp);
          const key = `${trade.creatorId}::${bucketStart.toISOString()}`;
@@ -118,7 +141,12 @@ export class HourlyAggregator {
             current.trades += 1;
             current.volume = current.volume.add(value);
          } else {
-            expected.set(key, { keyId: trade.creatorId, bucketStart, trades: 1, volume: value });
+            expected.set(key, {
+               keyId: trade.creatorId,
+               bucketStart,
+               trades: 1,
+               volume: value,
+            });
          }
       }
       const stored = await prisma.tradeHourlyStat.findMany({
@@ -126,9 +154,17 @@ export class HourlyAggregator {
          select: { keyId: true, bucketStart: true, trades: true, volume: true },
       });
       const storedByKey = new Map(
-         stored.map(row => [`${row.keyId}::${row.bucketStart.toISOString()}`, row])
+         stored.map(row => [
+            `${row.keyId}::${row.bucketStart.toISOString()}`,
+            row,
+         ])
       );
-      const mismatches: { keyId: string; bucketStart: Date; expected: string; stored: string | null }[] = [];
+      const mismatches: {
+         keyId: string;
+         bucketStart: Date;
+         expected: string;
+         stored: string | null;
+      }[] = [];
       for (const [key, bucket] of expected) {
          const row = storedByKey.get(key);
          const expectedVolume = toStoredVolume(bucket.volume);
@@ -141,7 +177,9 @@ export class HourlyAggregator {
                keyId: bucket.keyId,
                bucketStart: bucket.bucketStart,
                expected: expectedVolume.toFixed(7),
-               stored: row ? new Prisma.Decimal(String(row.volume)).toFixed(7) : null,
+               stored: row
+                  ? new Prisma.Decimal(String(row.volume)).toFixed(7)
+                  : null,
             });
          }
       }
@@ -173,7 +211,12 @@ export class HourlyAggregator {
 
       const totals = new Map<
          string,
-         { keyId: string; bucketStart: Date; trades: number; volume: Prisma.Decimal }
+         {
+            keyId: string;
+            bucketStart: Date;
+            trades: number;
+            volume: Prisma.Decimal;
+         }
       >();
 
       for (const trade of trades) {
@@ -216,12 +259,17 @@ export class HourlyAggregator {
    /**
     * Updates the current and previous UTC hour buckets from recent trades.
     */
-   static async runLive(now: Date = new Date()): Promise<HourlyBucketAggregate[]> {
+   static async runLive(
+      now: Date = new Date()
+   ): Promise<HourlyBucketAggregate[]> {
       const currentHour = floorToUtcHour(now);
       const previousHour = new Date(currentHour.getTime() - HOUR_MS);
       const nextHour = new Date(currentHour.getTime() + HOUR_MS);
 
-      const results = await HourlyAggregator.aggregateRange(previousHour, nextHour);
+      const results = await HourlyAggregator.aggregateRange(
+         previousHour,
+         nextHour
+      );
       logger.info(
          {
             type: 'hourly_aggregator_live',

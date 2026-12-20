@@ -1,4 +1,8 @@
-export type RpcFailoverReason = 'lag' | 'error_rate' | 'connection_error' | 'hedge';
+export type RpcFailoverReason =
+   | 'lag'
+   | 'error_rate'
+   | 'connection_error'
+   | 'hedge';
 
 type RpcPoolMetricsState = {
    up: Map<string, number>;
@@ -21,7 +25,10 @@ export function setRpcEndpointUp(endpoint: string, up: number): void {
    state.up.set(endpoint, up);
 }
 
-export function setRpcEndpointLatencySeconds(endpoint: string, value: number | null): void {
+export function setRpcEndpointLatencySeconds(
+   endpoint: string,
+   value: number | null
+): void {
    state.latencySeconds.set(endpoint, value);
 }
 
@@ -46,10 +53,12 @@ export function getRpcPoolMetrics() {
       rpc_endpoint_latency_seconds: [...state.latencySeconds.entries()]
          .sort(([a], [b]) => a.localeCompare(b))
          .map(([endpoint, value]) => ({ labels: { endpoint }, value })),
-      rpc_failovers_total: [...state.failovers.entries()].map(([reason, value]) => ({
-         labels: { reason },
-         value,
-      })),
+      rpc_failovers_total: [...state.failovers.entries()].map(
+         ([reason, value]) => ({
+            labels: { reason },
+            value,
+         })
+      ),
    };
 }
 

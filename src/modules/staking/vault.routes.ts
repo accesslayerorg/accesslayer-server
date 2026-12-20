@@ -8,7 +8,11 @@ import {
    AuthenticatedRequest,
    requireJwtAuth,
 } from '../../middlewares/jwt-auth.middleware';
-import { ErrorCode, sendError, sendSuccess } from '../../utils/api-response.utils';
+import {
+   ErrorCode,
+   sendError,
+   sendSuccess,
+} from '../../utils/api-response.utils';
 import {
    getVaultPosition,
    getVaultRewards,

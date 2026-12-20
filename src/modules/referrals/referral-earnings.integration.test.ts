@@ -122,7 +122,9 @@ describe('Referral earnings endpoints (#1057)', () => {
 
          expect(page2.status).toBe(200);
          expect(page2.body.data.items).toHaveLength(1);
-         expect(page2.body.data.items[0].id).not.toBe(page1.body.data.items[0].id);
+         expect(page2.body.data.items[0].id).not.toBe(
+            page1.body.data.items[0].id
+         );
       });
 
       it('rejects an invalid cursor with 400', async () => {

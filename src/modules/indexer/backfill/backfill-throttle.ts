@@ -16,7 +16,8 @@ export interface ThrottleOptions {
    sleep?: (ms: number) => Promise<void>;
 }
 
-const defaultSleep = (ms: number) => new Promise<void>(resolve => setTimeout(resolve, ms));
+const defaultSleep = (ms: number) =>
+   new Promise<void>(resolve => setTimeout(resolve, ms));
 
 export function createThrottle(options: ThrottleOptions): Throttle {
    if (!(options.requestsPerSecond > 0)) {

@@ -78,10 +78,7 @@ export async function listActiveCoCreators(
          co_creators: CoCreatorListItem[];
       }>(cacheKey);
       if (cached !== null) {
-         logger.debug(
-            { keyId: resolvedKeyId },
-            'Co-creator list cache hit'
-         );
+         logger.debug({ keyId: resolvedKeyId }, 'Co-creator list cache hit');
          return cached;
       }
    } catch {

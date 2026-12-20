@@ -62,9 +62,9 @@ describe('GET /api/v1/keys/:keyId/polls/:pollId/weight/:wallet', () => {
          snapshot_block: 4821,
       });
 
-      const res = await request(
-         app
-      ).get(`/api/v1/keys/${KEY_ID}/polls/${POLL_ID}/weight/${WALLET}`);
+      const res = await request(app).get(
+         `/api/v1/keys/${KEY_ID}/polls/${POLL_ID}/weight/${WALLET}`
+      );
 
       expect(res.status).toBe(200);
       expect(res.body.success).toBe(true);
@@ -85,9 +85,9 @@ describe('GET /api/v1/keys/:keyId/polls/:pollId/weight/:wallet', () => {
          snapshot_block: 4821,
       });
 
-      const res = await request(
-         app
-      ).get(`/api/v1/keys/${KEY_ID}/polls/${POLL_ID}/weight/${WALLET}`);
+      const res = await request(app).get(
+         `/api/v1/keys/${KEY_ID}/polls/${POLL_ID}/weight/${WALLET}`
+      );
 
       expect(res.status).toBe(200);
       expect(res.body.data.vote_weight).toBe('0');
@@ -112,9 +112,9 @@ describe('GET /api/v1/keys/:keyId/polls/:pollId/weight/:wallet', () => {
       expect(mockGetPollVoteWeight).toHaveBeenCalledTimes(1);
       expect(mockTtls).toEqual([30]);
       expect(Date.now() - startedAt).toBeLessThan(200);
-      expect(mockCacheStore.has(pollWeightCacheKey(KEY_ID, POLL_ID, WALLET))).toBe(
-         true
-      );
+      expect(
+         mockCacheStore.has(pollWeightCacheKey(KEY_ID, POLL_ID, WALLET))
+      ).toBe(true);
    });
 
    it('caches each wallet/poll pair separately', async () => {
@@ -123,12 +123,10 @@ describe('GET /api/v1/keys/:keyId/polls/:pollId/weight/:wallet', () => {
          snapshot_block: 4821,
       });
 
-      await request(
-         app
-      ).get(`/api/v1/keys/${KEY_ID}/polls/${POLL_ID}/weight/${WALLET}`);
-      await request(
-         app
-      ).get(
+      await request(app).get(
+         `/api/v1/keys/${KEY_ID}/polls/${POLL_ID}/weight/${WALLET}`
+      );
+      await request(app).get(
          `/api/v1/keys/${KEY_ID}/polls/${POLL_ID}/weight/${OTHER_WALLET}`
       );
 
@@ -138,18 +136,18 @@ describe('GET /api/v1/keys/:keyId/polls/:pollId/weight/:wallet', () => {
    it('returns 404 when the poll is unknown', async () => {
       mockGetPollVoteWeight.mockRejectedValue(new PollNotFoundError(POLL_ID));
 
-      const res = await request(
-         app
-      ).get(`/api/v1/keys/${KEY_ID}/polls/prop-9/weight/${WALLET}`);
+      const res = await request(app).get(
+         `/api/v1/keys/${KEY_ID}/polls/prop-9/weight/${WALLET}`
+      );
 
       expect(res.status).toBe(404);
       expect(mockCacheStore.size).toBe(0);
    });
 
    it('returns 400 for a malformed wallet address', async () => {
-      const res = await request(
-         app
-      ).get(`/api/v1/keys/${KEY_ID}/polls/${POLL_ID}/weight/not-an-address`);
+      const res = await request(app).get(
+         `/api/v1/keys/${KEY_ID}/polls/${POLL_ID}/weight/not-an-address`
+      );
 
       expect(res.status).toBe(400);
       expect(mockGetPollVoteWeight).not.toHaveBeenCalled();

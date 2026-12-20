@@ -22,7 +22,9 @@ function monthStartUtc(date: Date): Date {
 }
 
 function addMonthsUtc(date: Date, months: number): Date {
-   return new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth() + months, 1));
+   return new Date(
+      Date.UTC(date.getUTCFullYear(), date.getUTCMonth() + months, 1)
+   );
 }
 
 function partitionName(table: string, month: Date): string {
@@ -125,9 +127,15 @@ export async function detachOldPartitions(
 function getDeps(overrides?: Partial<PartitionDeps>): PartitionDeps {
    return {
       queryRawUnsafe: (query, ...values) =>
-         (prisma.$queryRawUnsafe as PartitionDeps['queryRawUnsafe'])(query, ...values),
+         (prisma.$queryRawUnsafe as PartitionDeps['queryRawUnsafe'])(
+            query,
+            ...values
+         ),
       executeRawUnsafe: (query, ...values) =>
-         (prisma.$executeRawUnsafe as PartitionDeps['executeRawUnsafe'])(query, ...values),
+         (prisma.$executeRawUnsafe as PartitionDeps['executeRawUnsafe'])(
+            query,
+            ...values
+         ),
       now: () => new Date(),
       ...overrides,
    };
@@ -139,12 +147,26 @@ export async function runPartitionMaintenance(
    const results: PartitionMaintenanceResult[] = [];
    for (const table of PARTITIONED_TABLES) {
       try {
-         const created = await ensureFuturePartitions(table, envConfig.PARTITION_PRECREATE_MONTHS, deps);
-         const detached = await detachOldPartitions(table, envConfig.PARTITION_RETENTION_MONTHS, deps);
+         const created = await ensureFuturePartitions(
+            table,
+            envConfig.PARTITION_PRECREATE_MONTHS,
+            deps
+         );
+         const detached = await detachOldPartitions(
+            table,
+            envConfig.PARTITION_RETENTION_MONTHS,
+            deps
+         );
          results.push({ table, created, detached });
-         logger.info({ table, created, detached }, 'Partition maintenance completed');
+         logger.info(
+            { table, created, detached },
+            'Partition maintenance completed'
+         );
       } catch (error) {
-         logger.error({ table, err: error }, 'Partition maintenance failed for table');
+         logger.error(
+            { table, err: error },
+            'Partition maintenance failed for table'
+         );
          results.push({ table, created: [], detached: [] });
       }
    }

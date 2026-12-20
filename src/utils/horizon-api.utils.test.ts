@@ -1,9 +1,6 @@
 // Unit tests for #681 — structured logs for outbound Horizon API calls.
 
-import {
-   horizonRequest,
-   normalizeHorizonEndpoint,
-} from './horizon-api.utils';
+import { horizonRequest, normalizeHorizonEndpoint } from './horizon-api.utils';
 import { runWithRequestContext } from './als.utils';
 import { logger } from './logger.utils';
 import { RpcTimeoutError, withRpcTimeout } from './rpc-timeout.utils';
@@ -131,7 +128,9 @@ describe('#681 Horizon API structured logging', () => {
    });
 
    it('forwards the active request id as a correlation header', async () => {
-      const mockFetch = jest.fn().mockResolvedValue({ status: 200 } as Response);
+      const mockFetch = jest
+         .fn()
+         .mockResolvedValue({ status: 200 } as Response);
       global.fetch = mockFetch;
 
       await runWithRequestContext({ requestId: 'req-horizon' }, () =>

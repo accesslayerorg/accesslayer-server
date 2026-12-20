@@ -61,7 +61,8 @@ export async function processReferralRewardDistributedEvents(
          'ledger',
       ];
       for (const field of requiredFields) {
-         const value = typedEvent[field as keyof ReferralRewardDistributedEvent];
+         const value =
+            typedEvent[field as keyof ReferralRewardDistributedEvent];
          if (value === undefined || value === null || value === '') {
             logger.warn(
                {

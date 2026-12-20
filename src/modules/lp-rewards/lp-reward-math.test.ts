@@ -27,9 +27,12 @@ describe('lp-reward-math', () => {
          expect(parseScaled({ toFixed: () => '2.5000000' })).toBe(25_000_000n);
       });
 
-      it.each(['-1', '1e5', 'abc', '', '0.00000001', '1.2.3'])('rejects %s', input => {
-         expect(() => parseScaled(input)).toThrow(InvalidLpAmountError);
-      });
+      it.each(['-1', '1e5', 'abc', '', '0.00000001', '1.2.3'])(
+         'rejects %s',
+         input => {
+            expect(() => parseScaled(input)).toThrow(InvalidLpAmountError);
+         }
+      );
 
       it('round-trips', () => {
          expect(formatScaled(parseScaled('123.4567890'))).toBe('123.4567890');
@@ -89,7 +92,9 @@ describe('lp-reward-math', () => {
          expect(shares.reduce((a, b) => a + b, 0n)).toBe(pool);
          shares.forEach((share, i) => {
             const exactFloor = (pool * weights[i]) / total;
-            expect(share === exactFloor || share === exactFloor + 1n).toBe(true);
+            expect(share === exactFloor || share === exactFloor + 1n).toBe(
+               true
+            );
          });
       });
 

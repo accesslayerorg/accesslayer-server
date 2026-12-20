@@ -1,5 +1,9 @@
 import { prisma } from '../../utils/prisma.utils';
-import { cacheGetJson, cacheSetJson, cacheInvalidate } from '../../utils/redis.utils';
+import {
+   cacheGetJson,
+   cacheSetJson,
+   cacheInvalidate,
+} from '../../utils/redis.utils';
 import { logger } from '../../utils/logger.utils';
 
 export class CreatorNotFoundError extends Error {
@@ -156,7 +160,10 @@ export async function getCreatorReputation(
    try {
       await cacheSetJson(cacheKey, result, CACHE_TTL_SECONDS);
    } catch (error) {
-      logger.warn({ error, creatorId: creator.id }, 'Failed to cache reputation');
+      logger.warn(
+         { error, creatorId: creator.id },
+         'Failed to cache reputation'
+      );
    }
 
    return result;
@@ -233,7 +240,9 @@ export async function getCreatorReputationHistory(
          recordedAt: item.recordedAt.toISOString(),
       })),
       hasMore,
-      ...(hasMore && items.length > 0 ? { cursor: items[items.length - 1].id } : {}),
+      ...(hasMore && items.length > 0
+         ? { cursor: items[items.length - 1].id }
+         : {}),
    };
 
    return result;
@@ -245,7 +254,11 @@ export async function getCreatorReputationHistory(
  */
 export async function recordReputationEvent(
    creatorId: string,
-   eventType: 'KEY_LAUNCHED' | 'MILESTONE_REACHED' | 'GOVERNANCE_VOTE' | 'KEY_DEPRECATED',
+   eventType:
+      | 'KEY_LAUNCHED'
+      | 'MILESTONE_REACHED'
+      | 'GOVERNANCE_VOTE'
+      | 'KEY_DEPRECATED',
    ledger: number,
    txHash?: string
 ): Promise<void> {
@@ -348,36 +361,32 @@ export async function rebuildCreatorReputation(
 ): Promise<CreatorReputationResponse> {
    try {
       // Count activity events
-      const [
-         keyLaunches,
-         milestonesReached,
-         governanceVotes,
-         deprecations,
-      ] = await Promise.all([
-         prisma.activity.count({
-            where: {
-               creatorId,
-               type: 'CREATOR_REGISTERED',
-            },
-         }),
-         prisma.activity.count({
-            where: {
-               creatorId,
-               type: 'SUPPLY_CAP_SET',
-            },
-         }),
-         prisma.governanceVote.count({
-            where: {
-               keyId: creatorId,
-            },
-         }),
-         prisma.creatorProfile.count({
-            where: {
-               id: creatorId,
-               deprecatedAt: { not: null },
-            },
-         }),
-      ]);
+      const [keyLaunches, milestonesReached, governanceVotes, deprecations] =
+         await Promise.all([
+            prisma.activity.count({
+               where: {
+                  creatorId,
+                  type: 'CREATOR_REGISTERED',
+               },
+            }),
+            prisma.activity.count({
+               where: {
+                  creatorId,
+                  type: 'SUPPLY_CAP_SET',
+               },
+            }),
+            prisma.governanceVote.count({
+               where: {
+                  keyId: creatorId,
+               },
+            }),
+            prisma.creatorProfile.count({
+               where: {
+                  id: creatorId,
+                  deprecatedAt: { not: null },
+               },
+            }),
+         ]);
 
       const breakdown: ReputationBreakdown = {
          keyLaunches,

@@ -1,4 +1,3 @@
-
 import { z } from 'zod';
 import { isValidStellarAddress } from '../wallet/wallet.utils';
 
@@ -31,25 +30,32 @@ export const CreateAlertSchema = z
       direction: z.enum(['above', 'below'], {
          errorMap: () => ({ message: "direction must be 'above' or 'below'" }),
       }),
-      callback_url: z.string().url('callback_url must be a valid URL').optional(),
+      callback_url: z
+         .string()
+         .url('callback_url must be a valid URL')
+         .optional(),
       callbackUrl: z.string().url('callbackUrl must be a valid URL').optional(),
    })
    .refine(
-      (data) => !!(data.key_id || data.keyId || data.creator_id || data.creatorId),
+      data =>
+         !!(data.key_id || data.keyId || data.creator_id || data.creatorId),
       {
          message: 'keyId is required',
          path: ['keyId'],
       }
    )
    .refine(
-      (data) => data.targetPrice !== undefined || data.target_price !== undefined,
+      data => data.targetPrice !== undefined || data.target_price !== undefined,
       {
          message: 'targetPrice must be a positive number',
          path: ['targetPrice'],
       }
    )
-   .transform((data) => ({
-      creator_id: (data.key_id || data.keyId || data.creator_id || data.creatorId)!,
+   .transform(data => ({
+      creator_id: (data.key_id ||
+         data.keyId ||
+         data.creator_id ||
+         data.creatorId)!,
       wallet_address: data.wallet_address || data.walletAddress,
       target_price: (data.targetPrice ?? data.target_price)!,
       direction: data.direction,
@@ -95,7 +101,7 @@ export const AlertParamsSchema = z
       id: z.string().optional(),
       alertId: z.string().optional(),
    })
-   .refine((data) => !!(data.id || data.alertId), {
+   .refine(data => !!(data.id || data.alertId), {
       message: 'Alert id is required',
       path: ['id'],
    });

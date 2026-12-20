@@ -40,7 +40,10 @@ export function sseScenario(data) {
    const res = http.get(
       `${BASE_URL}/v1/subscriptions/${data.subscriptionId}/stream`,
       {
-         headers: { ...getAuthHeaders(WALLET_ADDRESS), Accept: 'text/event-stream' },
+         headers: {
+            ...getAuthHeaders(WALLET_ADDRESS),
+            Accept: 'text/event-stream',
+         },
          timeout: `${HOLD_SECONDS}s`,
          tags: { type: 'sse', name: 'GET /v1/subscriptions/:id/stream' },
       }

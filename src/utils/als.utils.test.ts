@@ -9,7 +9,10 @@ describe('request context helpers', () => {
    it('attaches a unique run id and matching trace id to a scheduled run', async () => {
       const result = await runScheduledJob('health-monitor', async () => {
          const context = getRequestContext();
-         expect(context).toMatchObject({ path: 'health-monitor', method: 'JOB' });
+         expect(context).toMatchObject({
+            path: 'health-monitor',
+            method: 'JOB',
+         });
          expect(context?.runId).toMatch(/^job_/);
          expect(context?.traceId).toBe(context?.runId);
          return 'done';

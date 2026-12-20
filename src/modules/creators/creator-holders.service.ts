@@ -3,8 +3,15 @@ import { prisma } from '../../utils/prisma.utils';
 import { logger } from '../../utils/logger.utils';
 import { cacheGetJson, cacheSetJson } from '../../utils/redis.utils';
 import { CreatorHoldersQueryType } from './creator-holders.schemas';
-import { encodeCursor, decodeCursor, CursorChecksumError } from '../../utils/cursor.utils';
-import { REDIS_KEYS, HOLDER_STAKING_CACHE_TTL_SECONDS } from '../../constants/notifications.constants';
+import {
+   encodeCursor,
+   decodeCursor,
+   CursorChecksumError,
+} from '../../utils/cursor.utils';
+import {
+   REDIS_KEYS,
+   HOLDER_STAKING_CACHE_TTL_SECONDS,
+} from '../../constants/notifications.constants';
 
 /**
  * Public-facing holder record returned by the holders endpoint.
@@ -123,7 +130,10 @@ export async function fetchCreatorHolders(
    const holders: HolderRecord[] = await Promise.all(
       rows.map(async (row, index) => {
          const keyBalance = Number(row.balance);
-         const stakedQuantity = await readStakedQuantity(creatorId, row.ownerAddress);
+         const stakedQuantity = await readStakedQuantity(
+            creatorId,
+            row.ownerAddress
+         );
          const liquidQuantity = keyBalance - stakedQuantity;
          return {
             wallet_address: row.ownerAddress,
@@ -266,7 +276,10 @@ export async function fetchCreatorHoldersByCursor(
    const holders: HolderRecord[] = await Promise.all(
       page.map(async (row, index) => {
          const keyBalance = Number(row.balance);
-         const stakedQuantity = await readStakedQuantity(creatorId, row.ownerAddress);
+         const stakedQuantity = await readStakedQuantity(
+            creatorId,
+            row.ownerAddress
+         );
          const liquidQuantity = keyBalance - stakedQuantity;
          return {
             wallet_address: row.ownerAddress,

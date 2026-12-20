@@ -85,7 +85,9 @@ function eventDate(...values: unknown[]): Date | null {
       }
       if (typeof value === 'number' && Number.isFinite(value)) {
          // Values below 1e12 are Unix seconds, the rest are milliseconds.
-         const date = new Date(value < 1_000_000_000_000 ? value * 1000 : value);
+         const date = new Date(
+            value < 1_000_000_000_000 ? value * 1000 : value
+         );
          if (!Number.isNaN(date.getTime())) return date;
       }
    }
@@ -127,8 +129,20 @@ async function applyPauseState(
 }
 
 async function applyEscapeRedemption(event: IndexerChainEvent): Promise<void> {
-   const keyId = requiredString(event, 'keyId', event.keyId, event.key_id, event.creatorId);
-   const wallet = requiredString(event, 'wallet', event.wallet, event.redeemer, event.owner);
+   const keyId = requiredString(
+      event,
+      'keyId',
+      event.keyId,
+      event.key_id,
+      event.creatorId
+   );
+   const wallet = requiredString(
+      event,
+      'wallet',
+      event.wallet,
+      event.redeemer,
+      event.owner
+   );
    const rawAmount = stringValue(event.amount);
    if (rawAmount === null || !/^\d+(?:\.\d{1,7})?$/.test(rawAmount)) {
       logger.error(

@@ -43,8 +43,18 @@ describe('TraderDiscountService', () => {
    describe('getVolumeDiscountTiers', () => {
       it('returns cached tiers when present in Redis', async () => {
          const cachedTiers = [
-            { tier: 2, name: 'Tier 2', volumeThreshold: '5000000000000', discountBps: 200 },
-            { tier: 1, name: 'Tier 1', volumeThreshold: '1000000000000', discountBps: 100 },
+            {
+               tier: 2,
+               name: 'Tier 2',
+               volumeThreshold: '5000000000000',
+               discountBps: 200,
+            },
+            {
+               tier: 1,
+               name: 'Tier 1',
+               volumeThreshold: '1000000000000',
+               discountBps: 100,
+            },
             { tier: 0, name: 'Tier 0', volumeThreshold: '0', discountBps: 0 },
          ];
          (redisUtils.cacheGetJson as jest.Mock).mockResolvedValue(cachedTiers);
@@ -58,11 +68,23 @@ describe('TraderDiscountService', () => {
       it('fetches from DB and caches with 5-minute TTL on cache miss', async () => {
          (redisUtils.cacheGetJson as jest.Mock).mockResolvedValue(null);
          const dbTiers = [
-            { tier: 2, name: 'VIP Gold', volumeThreshold: '5000000000000', discountBps: 200 },
-            { tier: 1, name: 'VIP Silver', volumeThreshold: '1000000000000', discountBps: 100 },
+            {
+               tier: 2,
+               name: 'VIP Gold',
+               volumeThreshold: '5000000000000',
+               discountBps: 200,
+            },
+            {
+               tier: 1,
+               name: 'VIP Silver',
+               volumeThreshold: '1000000000000',
+               discountBps: 100,
+            },
             { tier: 0, name: 'Base', volumeThreshold: '0', discountBps: 0 },
          ];
-         (prisma.volumeDiscountTier.findMany as jest.Mock).mockResolvedValue(dbTiers);
+         (prisma.volumeDiscountTier.findMany as jest.Mock).mockResolvedValue(
+            dbTiers
+         );
 
          const result = await getVolumeDiscountTiers();
 
@@ -77,12 +99,16 @@ describe('TraderDiscountService', () => {
 
       it('falls back to DEFAULT_DISCOUNT_TIERS when DB has no tiers', async () => {
          (redisUtils.cacheGetJson as jest.Mock).mockResolvedValue(null);
-         (prisma.volumeDiscountTier.findMany as jest.Mock).mockResolvedValue([]);
+         (prisma.volumeDiscountTier.findMany as jest.Mock).mockResolvedValue(
+            []
+         );
 
          const result = await getVolumeDiscountTiers();
 
          expect(result).toHaveLength(DEFAULT_DISCOUNT_TIERS.length);
-         expect(result.some(t => t.tier === 0 && t.discountBps === 0)).toBe(true);
+         expect(result.some(t => t.tier === 0 && t.discountBps === 0)).toBe(
+            true
+         );
       });
    });
 
@@ -96,21 +122,30 @@ describe('TraderDiscountService', () => {
             volume30d: '1500000000000',
             volume30dStroops: '1500000000000',
          };
-         (redisUtils.cacheGetJson as jest.Mock).mockImplementation((key: string) => {
-            if (key === traderDiscountRedisKey(WALLET)) return Promise.resolve(cached);
-            return Promise.resolve(null);
-         });
+         (redisUtils.cacheGetJson as jest.Mock).mockImplementation(
+            (key: string) => {
+               if (key === traderDiscountRedisKey(WALLET))
+                  return Promise.resolve(cached);
+               return Promise.resolve(null);
+            }
+         );
 
          const result = await getTraderDiscount(WALLET);
 
          expect(result).toEqual(cached);
-         expect(tradingVolumeUtils.computeWallet30dVolume).not.toHaveBeenCalled();
+         expect(
+            tradingVolumeUtils.computeWallet30dVolume
+         ).not.toHaveBeenCalled();
       });
 
       it('computes rolling 30d volume and returns Tier 0 (0 discount) for 0-volume wallet', async () => {
          (redisUtils.cacheGetJson as jest.Mock).mockResolvedValue(null);
-         (tradingVolumeUtils.computeWallet30dVolume as jest.Mock).mockResolvedValue(0n);
-         (prisma.volumeDiscountTier.findMany as jest.Mock).mockResolvedValue([]);
+         (
+            tradingVolumeUtils.computeWallet30dVolume as jest.Mock
+         ).mockResolvedValue(0n);
+         (prisma.volumeDiscountTier.findMany as jest.Mock).mockResolvedValue(
+            []
+         );
 
          const result = await getTraderDiscount(WALLET);
 
@@ -132,8 +167,12 @@ describe('TraderDiscountService', () => {
       it('computes rolling 30d volume and selects Tier 1 (100 bps) for 100,000+ XLM volume', async () => {
          (redisUtils.cacheGetJson as jest.Mock).mockResolvedValue(null);
          // 1,500,000,000,000 stroops = 150,000 XLM
-         (tradingVolumeUtils.computeWallet30dVolume as jest.Mock).mockResolvedValue(1500000000000n);
-         (prisma.volumeDiscountTier.findMany as jest.Mock).mockResolvedValue([]);
+         (
+            tradingVolumeUtils.computeWallet30dVolume as jest.Mock
+         ).mockResolvedValue(1500000000000n);
+         (prisma.volumeDiscountTier.findMany as jest.Mock).mockResolvedValue(
+            []
+         );
 
          const result = await getTraderDiscount(WALLET);
 
@@ -150,8 +189,12 @@ describe('TraderDiscountService', () => {
       it('computes rolling 30d volume and selects Tier 2 (200 bps) for 500,000+ XLM volume', async () => {
          (redisUtils.cacheGetJson as jest.Mock).mockResolvedValue(null);
          // 6,000,000,000,000 stroops = 600,000 XLM
-         (tradingVolumeUtils.computeWallet30dVolume as jest.Mock).mockResolvedValue(6000000000000n);
-         (prisma.volumeDiscountTier.findMany as jest.Mock).mockResolvedValue([]);
+         (
+            tradingVolumeUtils.computeWallet30dVolume as jest.Mock
+         ).mockResolvedValue(6000000000000n);
+         (prisma.volumeDiscountTier.findMany as jest.Mock).mockResolvedValue(
+            []
+         );
 
          const result = await getTraderDiscount(WALLET);
 

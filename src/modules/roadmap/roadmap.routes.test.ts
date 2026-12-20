@@ -55,7 +55,12 @@ describe('roadmap.routes', () => {
 
    it('GET /v1/keys/:keyId/roadmap returns milestones', async () => {
       (getKeyRoadmap as jest.Mock).mockResolvedValue([
-         { id: 'm1', title: 'Launch', position: 0, reactionCounts: { total: 2, byType: { rocket: 2 } } },
+         {
+            id: 'm1',
+            title: 'Launch',
+            position: 0,
+            reactionCounts: { total: 2, byType: { rocket: 2 } },
+         },
       ]);
 
       const res = await request(app).get('/v1/keys/key-1/roadmap');

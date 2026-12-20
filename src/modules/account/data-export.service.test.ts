@@ -1,8 +1,16 @@
 jest.mock('../../config', () => ({
-   envConfig: { JWT_SECRET: 'x'.repeat(48), BACKEND_URL: 'https://api.example.test/' },
+   envConfig: {
+      JWT_SECRET: 'x'.repeat(48),
+      BACKEND_URL: 'https://api.example.test/',
+   },
 }));
 jest.mock('../../utils/logger.utils', () => ({
-   logger: { info: jest.fn(), warn: jest.fn(), error: jest.fn(), debug: jest.fn() },
+   logger: {
+      info: jest.fn(),
+      warn: jest.fn(),
+      error: jest.fn(),
+      debug: jest.fn(),
+   },
 }));
 jest.mock('../../utils/prisma.utils', () => ({
    prisma: {
@@ -37,7 +45,10 @@ import {
    requestDataExport,
    toDataExportJobView,
 } from './data-export.service';
-import { DATA_EXPORT_LINK_TTL_MS, DATA_EXPORT_PURPOSE } from './account.constants';
+import {
+   DATA_EXPORT_LINK_TTL_MS,
+   DATA_EXPORT_PURPOSE,
+} from './account.constants';
 
 const db = prisma as unknown as Record<string, Record<string, jest.Mock>>;
 const WALLET = 'GAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA';
@@ -54,7 +65,10 @@ function accountRow(overrides: Record<string, unknown> = {}) {
       emailVerified: true,
       createdAt: new Date('2026-01-01T00:00:00Z'),
       passwordHash: 'super-secret-hash',
-      stellarWallet: { address: WALLET, createdAt: new Date('2026-01-02T00:00:00Z') },
+      stellarWallet: {
+         address: WALLET,
+         createdAt: new Date('2026-01-02T00:00:00Z'),
+      },
       creatorProfiles: [
          {
             id: 'creator-1',
@@ -91,7 +105,12 @@ describe('buildDataExportArchive', () => {
    it('scopes every query to the requesting user and never includes the password hash', async () => {
       db.user.findUnique.mockResolvedValue(accountRow());
       db.creatorPost.findMany.mockResolvedValue([
-         { id: 'post-1', creatorId: 'creator-1', content: 'hello', createdAt: NOW },
+         {
+            id: 'post-1',
+            creatorId: 'creator-1',
+            content: 'hello',
+            createdAt: NOW,
+         },
       ]);
       db.limitOrder.findMany.mockResolvedValue([
          {
@@ -109,7 +128,9 @@ describe('buildDataExportArchive', () => {
       const archive = await buildDataExportArchive('user-1', NOW);
 
       expect(db.creatorPost.findMany).toHaveBeenCalledWith(
-         expect.objectContaining({ where: { creatorId: { in: ['creator-1'] } } })
+         expect.objectContaining({
+            where: { creatorId: { in: ['creator-1'] } },
+         })
       );
       expect(db.comment.findMany).toHaveBeenCalledWith(
          expect.objectContaining({ where: { author: WALLET } })
@@ -124,7 +145,9 @@ describe('buildDataExportArchive', () => {
    });
 
    it('skips wallet-scoped queries when the account has no linked wallet', async () => {
-      db.user.findUnique.mockResolvedValue(accountRow({ stellarWallet: null, creatorProfiles: [] }));
+      db.user.findUnique.mockResolvedValue(
+         accountRow({ stellarWallet: null, creatorProfiles: [] })
+      );
 
       const archive = await buildDataExportArchive('user-1', NOW);
 
@@ -136,14 +159,18 @@ describe('buildDataExportArchive', () => {
 
    it('throws when the user does not exist', async () => {
       db.user.findUnique.mockResolvedValue(null);
-      await expect(buildDataExportArchive('missing')).rejects.toBeInstanceOf(DataExportNotFoundError);
+      await expect(buildDataExportArchive('missing')).rejects.toBeInstanceOf(
+         DataExportNotFoundError
+      );
    });
 });
 
 describe('requestDataExport', () => {
    it('refuses a second export while one is queued or processing', async () => {
       db.dataExportJob.findFirst.mockResolvedValue({ id: 'job-1' });
-      await expect(requestDataExport('user-1')).rejects.toBeInstanceOf(DataExportInProgressError);
+      await expect(requestDataExport('user-1')).rejects.toBeInstanceOf(
+         DataExportInProgressError
+      );
       expect(db.dataExportJob.create).not.toHaveBeenCalled();
    });
 
@@ -159,13 +186,19 @@ describe('requestDataExport', () => {
 
       const view = await requestDataExport('user-1', NOW);
 
-      expect(db.dataExportJob.create).toHaveBeenCalledWith({ data: { userId: 'user-1' } });
-      expect(view).toMatchObject({ id: 'job-2', status: 'queued', downloadUrl: null });
+      expect(db.dataExportJob.create).toHaveBeenCalledWith({
+         data: { userId: 'user-1' },
+      });
+      expect(view).toMatchObject({
+         id: 'job-2',
+         status: 'queued',
+         downloadUrl: null,
+      });
    });
 });
 
 describe('getDataExportJob', () => {
-   it('treats another user\'s job as not found', async () => {
+   it("treats another user's job as not found", async () => {
       db.dataExportJob.findUnique.mockResolvedValue({
          id: 'job-3',
          userId: 'someone-else',
@@ -174,7 +207,9 @@ describe('getDataExportJob', () => {
          completedAt: NOW,
          expiresAt: new Date(NOW.getTime() + 1000),
       });
-      await expect(getDataExportJob('user-1', 'job-3', NOW)).rejects.toBeInstanceOf(DataExportNotFoundError);
+      await expect(
+         getDataExportJob('user-1', 'job-3', NOW)
+      ).rejects.toBeInstanceOf(DataExportNotFoundError);
    });
 });
 
@@ -183,7 +218,10 @@ describe('toDataExportJobView', () => {
 
    it('issues a signed download link while the export is available', () => {
       const expiresAt = new Date(NOW.getTime() + DATA_EXPORT_LINK_TTL_MS);
-      const view = toDataExportJobView({ ...base, status: 'completed', expiresAt }, NOW);
+      const view = toDataExportJobView(
+         { ...base, status: 'completed', expiresAt },
+         NOW
+      );
       const sig = signLink(DATA_EXPORT_PURPOSE, 'job-4', expiresAt.getTime());
       expect(view.status).toBe('completed');
       expect(view.downloadUrl).toBe(
@@ -193,7 +231,10 @@ describe('toDataExportJobView', () => {
 
    it('reports an elapsed download window as expired with no link', () => {
       const expiresAt = new Date(NOW.getTime() - 1);
-      const view = toDataExportJobView({ ...base, status: 'completed', expiresAt }, NOW);
+      const view = toDataExportJobView(
+         { ...base, status: 'completed', expiresAt },
+         NOW
+      );
       expect(view.status).toBe('expired');
       expect(view.downloadUrl).toBeNull();
    });
@@ -234,10 +275,14 @@ describe('readDataExportDownload', () => {
 
 describe('processDataExportJobs', () => {
    it('builds the archive for a queued job and sets the 24-hour download window', async () => {
-      db.dataExportJob.findMany.mockResolvedValue([{ id: 'job-6', userId: 'user-1', status: 'queued' }]);
+      db.dataExportJob.findMany.mockResolvedValue([
+         { id: 'job-6', userId: 'user-1', status: 'queued' },
+      ]);
       db.dataExportJob.updateMany.mockResolvedValue({ count: 1 });
       db.dataExportJob.update.mockResolvedValue({});
-      db.user.findUnique.mockResolvedValue(accountRow({ stellarWallet: null, creatorProfiles: [] }));
+      db.user.findUnique.mockResolvedValue(
+         accountRow({ stellarWallet: null, creatorProfiles: [] })
+      );
 
       const result = await processDataExportJobs(NOW);
 
@@ -259,7 +304,9 @@ describe('processDataExportJobs', () => {
    });
 
    it('marks the job failed when the archive cannot be built', async () => {
-      db.dataExportJob.findMany.mockResolvedValue([{ id: 'job-7', userId: 'gone', status: 'queued' }]);
+      db.dataExportJob.findMany.mockResolvedValue([
+         { id: 'job-7', userId: 'gone', status: 'queued' },
+      ]);
       db.dataExportJob.updateMany.mockResolvedValue({ count: 1 });
       db.dataExportJob.update.mockResolvedValue({});
       db.user.findUnique.mockResolvedValue(null);
@@ -274,10 +321,15 @@ describe('processDataExportJobs', () => {
    });
 
    it('skips a job another worker already claimed', async () => {
-      db.dataExportJob.findMany.mockResolvedValue([{ id: 'job-8', userId: 'user-1', status: 'queued' }]);
+      db.dataExportJob.findMany.mockResolvedValue([
+         { id: 'job-8', userId: 'user-1', status: 'queued' },
+      ]);
       db.dataExportJob.updateMany.mockResolvedValue({ count: 0 });
 
-      await expect(processDataExportJobs(NOW)).resolves.toEqual({ completed: 0, failed: 0 });
+      await expect(processDataExportJobs(NOW)).resolves.toEqual({
+         completed: 0,
+         failed: 0,
+      });
       expect(db.user.findUnique).not.toHaveBeenCalled();
    });
 });

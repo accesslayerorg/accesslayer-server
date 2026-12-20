@@ -42,7 +42,8 @@ export async function getIndexedProtocolStatus(): Promise<IndexedProtocolStatus 
    const paused = pause?.kind === 'paused';
    const candidates: { ledger: number; at: Date }[] = [];
    if (pause) candidates.push({ ledger: pause.ledger, at: pause.occurredAt });
-   if (fee) candidates.push({ ledger: fee.effectiveLedger, at: fee.effectiveAt });
+   if (fee)
+      candidates.push({ ledger: fee.effectiveLedger, at: fee.effectiveAt });
    const newest = candidates.reduce((a, b) => (b.ledger > a.ledger ? b : a));
 
    return {

@@ -130,8 +130,7 @@ function toIngestedEventFields(
       eventIndex: event.eventIndex,
       eventType: event.eventType,
       actor: typeof event.actor === 'string' ? event.actor : null,
-      creatorId:
-         typeof event.creatorId === 'string' ? event.creatorId : null,
+      creatorId: typeof event.creatorId === 'string' ? event.creatorId : null,
       amount:
          event.amount !== undefined && event.amount !== null
             ? String(event.amount)
@@ -176,7 +175,9 @@ export async function recordLedgerIngestion(
                   data: { ...fields, status: 'CONFIRMED', reorgedAt: null },
                });
             } else {
-               await tx.ingestedEvent.create({ data: { ...fields, status: 'CONFIRMED' } });
+               await tx.ingestedEvent.create({
+                  data: { ...fields, status: 'CONFIRMED' },
+               });
             }
          }
 
@@ -252,7 +253,7 @@ export async function findForkPoint(
          seq === header.sequence - 1
             ? header.previousLedgerHash
             : fetchHeader
-              ? (await fetchHeader(seq))?.hash ?? null
+              ? ((await fetchHeader(seq))?.hash ?? null)
               : null;
 
       // Cannot walk further without a hash for this sequence on the new
@@ -327,7 +328,10 @@ export async function rollbackToLedger(forkPoint: number): Promise<{
             ...new Set(
                reorgedEvents
                   .map(e => e.creatorId)
-                  .filter((id): id is string => typeof id === 'string' && id.length > 0)
+                  .filter(
+                     (id): id is string =>
+                        typeof id === 'string' && id.length > 0
+                  )
             ),
          ];
 
@@ -379,7 +383,10 @@ export async function rollbackToLedger(forkPoint: number): Promise<{
          //    math restores balance, weighted-average cost basis, realised
          //    P&L and lastBuyAt exactly — so holder counts (derived from
          //    balances) follow automatically.
-         const affectedPairs = new Map<string, { ownerAddress: string; creatorId: string }>();
+         const affectedPairs = new Map<
+            string,
+            { ownerAddress: string; creatorId: string }
+         >();
          for (const event of reorgedEvents) {
             if (
                TRADE_ACTIVITY_TYPES.includes(event.eventType as any) &&
@@ -554,7 +561,14 @@ async function rebuildOwnershipPosition(
       });
    } else {
       await tx.keyOwnership.create({
-         data: { ownerAddress, creatorId, balance, costBasis, realisedPnl, lastBuyAt },
+         data: {
+            ownerAddress,
+            creatorId,
+            balance,
+            costBasis,
+            realisedPnl,
+            lastBuyAt,
+         },
       });
    }
 }

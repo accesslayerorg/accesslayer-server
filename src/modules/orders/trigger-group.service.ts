@@ -33,7 +33,9 @@ export function validateTrigger(input: CreateTriggerInput): void {
       throw new InvalidTriggerError('totalAmount exceeds wallet balance');
    }
    if (input.takeProfitPrice <= input.currentPrice) {
-      throw new InvalidTriggerError('takeProfitPrice must be above currentPrice');
+      throw new InvalidTriggerError(
+         'takeProfitPrice must be above currentPrice'
+      );
    }
    if (input.stopLossPrice >= input.currentPrice) {
       throw new InvalidTriggerError('stopLossPrice must be below currentPrice');
@@ -41,7 +43,11 @@ export function validateTrigger(input: CreateTriggerInput): void {
 }
 
 export async function createTriggerGroup(
-   input: CreateTriggerInput & { id: string; takeProfitLegId: string; stopLossLegId: string },
+   input: CreateTriggerInput & {
+      id: string;
+      takeProfitLegId: string;
+      stopLossLegId: string;
+   }
 ) {
    validateTrigger(input);
    return prisma.triggerGroup.create({
@@ -97,7 +103,10 @@ export interface LegEvaluation {
  *
  * take-profit fires when price >= trigger; stop-loss when price <= trigger.
  */
-export function shouldLegFire(leg: LegEvaluation, currentPrice: bigint): boolean {
+export function shouldLegFire(
+   leg: LegEvaluation,
+   currentPrice: bigint
+): boolean {
    if (leg.type === 'take_profit') return currentPrice >= leg.triggerPrice;
    return currentPrice <= leg.triggerPrice;
 }
@@ -113,7 +122,7 @@ export function shouldLegFire(leg: LegEvaluation, currentPrice: bigint): boolean
 export async function fireLegAtomic(
    groupId: string,
    legId: string,
-   firedAt: Date,
+   firedAt: Date
 ): Promise<{ fired: boolean }> {
    return prisma.$transaction(async (tx: any) => {
       const updated = await tx.triggerLeg.updateMany({

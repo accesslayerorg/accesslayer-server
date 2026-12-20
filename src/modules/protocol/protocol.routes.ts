@@ -39,7 +39,9 @@ const router = Router();
 router.get('/version', async (_req: Request, res: Response) => {
    const key = 'protocol:version';
    try {
-      const cached = await cacheGetJson<{ current: string; pending: unknown }>(key);
+      const cached = await cacheGetJson<{ current: string; pending: unknown }>(
+         key
+      );
       if (cached !== null) {
          sendSuccess(res, cached);
          return;
@@ -49,7 +51,12 @@ router.get('/version', async (_req: Request, res: Response) => {
       sendSuccess(res, state);
    } catch (error) {
       logger.error({ error }, 'Failed to fetch protocol version');
-      sendError(res, 500, ErrorCode.INTERNAL_ERROR, 'Failed to fetch protocol version');
+      sendError(
+         res,
+         500,
+         ErrorCode.INTERNAL_ERROR,
+         'Failed to fetch protocol version'
+      );
    }
 });
 
@@ -350,7 +357,9 @@ router.get('/fees/history', async (req: Request, res: Response) => {
          : undefined;
    const rawLimit = req.query.limit ? Number(req.query.limit) : undefined;
    const limit =
-      rawLimit !== undefined && Number.isFinite(rawLimit) ? rawLimit : undefined;
+      rawLimit !== undefined && Number.isFinite(rawLimit)
+         ? rawLimit
+         : undefined;
 
    try {
       const history = await getProtocolFeesHistory({ cursor, limit });

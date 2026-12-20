@@ -66,14 +66,16 @@ describe('AnnouncementPublisherWorker', () => {
          );
       });
 
-      const markPublished = jest.fn(async (ids: string[], publishedAt: Date) => {
-         for (const item of store) {
-            if (ids.includes(item.id)) {
-               item.status = AnnouncementStatus.published;
-               item.publishedAt = publishedAt;
+      const markPublished = jest.fn(
+         async (ids: string[], publishedAt: Date) => {
+            for (const item of store) {
+               if (ids.includes(item.id)) {
+                  item.status = AnnouncementStatus.published;
+                  item.publishedAt = publishedAt;
+               }
             }
          }
-      });
+      );
 
       const worker = new AnnouncementPublisherWorker({
          now: () => now,

@@ -4,7 +4,12 @@ import * as contractService from './contract.service';
 
 jest.mock('./contract.service');
 jest.mock('../../utils/logger.utils', () => ({
-   logger: { debug: jest.fn(), info: jest.fn(), warn: jest.fn(), error: jest.fn() },
+   logger: {
+      debug: jest.fn(),
+      info: jest.fn(),
+      warn: jest.fn(),
+      error: jest.fn(),
+   },
 }));
 
 const mockService = contractService as jest.Mocked<typeof contractService>;
@@ -120,9 +125,7 @@ describe('httpSubmitContractCall (#899)', () => {
    });
 
    it('forwards unexpected errors to the express error handler', async () => {
-      mockService.submitContractCall.mockRejectedValue(
-        new Error('boom')
-      );
+      mockService.submitContractCall.mockRejectedValue(new Error('boom'));
       const res = createMockResponse();
       const next = jest.fn();
 

@@ -8,10 +8,7 @@
 
 import { prisma } from '../../utils/prisma.utils';
 import { getSellUnitPrice } from '../../utils/pricing.utils';
-import {
-   finalizeCycle,
-   getLatestEndedCycle,
-} from '../revenue/revenue.service';
+import { finalizeCycle, getLatestEndedCycle } from '../revenue/revenue.service';
 
 const STROOPS_PER_XLM = 10_000_000;
 const DEFAULT_PROTOCOL_FEE_BPS = 500;
@@ -76,7 +73,9 @@ async function loadProtocolFeeBps(): Promise<number> {
 }
 
 /** Live per-key unit price (XLM) for each creator id. */
-async function loadUnitPrices(creatorIds: string[]): Promise<Map<string, number>> {
+async function loadUnitPrices(
+   creatorIds: string[]
+): Promise<Map<string, number>> {
    const prices = new Map<string, number>();
    if (creatorIds.length === 0) return prices;
 
@@ -89,7 +88,10 @@ async function loadUnitPrices(creatorIds: string[]): Promise<Map<string, number>
    ]);
 
    for (const creator of creators) {
-      const supply = Math.max(0, Math.floor(toNumber(creator.circulatingSupply)));
+      const supply = Math.max(
+         0,
+         Math.floor(toNumber(creator.circulatingSupply))
+      );
       const unit = supply <= 0 ? 0n : getSellUnitPrice(supply, feeBps);
       prices.set(creator.id, Number(unit) / STROOPS_PER_XLM);
    }
@@ -146,7 +148,10 @@ export async function getVaultPosition(
    }
 
    const creatorIds = [
-      ...new Set([...rows.map(r => r.creatorId), ...totals.map(t => t.creatorId)]),
+      ...new Set([
+         ...rows.map(r => r.creatorId),
+         ...totals.map(t => t.creatorId),
+      ]),
    ];
    const prices = await loadUnitPrices(creatorIds);
    const tvl = computeTvl(totals, prices);

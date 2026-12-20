@@ -32,7 +32,9 @@ export interface TraderDiscountResponse {
  * Results are cached in Redis with a 5-minute TTL.
  * Tiers are returned sorted descending by volumeThreshold.
  */
-export async function getVolumeDiscountTiers(): Promise<VolumeDiscountTierDto[]> {
+export async function getVolumeDiscountTiers(): Promise<
+   VolumeDiscountTierDto[]
+> {
    try {
       const cached = await cacheGetJson<VolumeDiscountTierDto[]>(
          VOLUME_DISCOUNT_TIERS_REDIS_KEY
@@ -58,8 +60,8 @@ export async function getVolumeDiscountTiers(): Promise<VolumeDiscountTierDto[]>
       }
 
       if (tiers.length === 0) {
-         tiers = [...DEFAULT_DISCOUNT_TIERS].sort(
-            (a, b) => Number(BigInt(b.volumeThreshold) - BigInt(a.volumeThreshold))
+         tiers = [...DEFAULT_DISCOUNT_TIERS].sort((a, b) =>
+            Number(BigInt(b.volumeThreshold) - BigInt(a.volumeThreshold))
          );
       }
 
@@ -71,9 +73,12 @@ export async function getVolumeDiscountTiers(): Promise<VolumeDiscountTierDto[]>
 
       return tiers;
    } catch (error) {
-      logger.warn({ error }, 'Failed to load volume discount tiers, falling back to defaults');
-      return [...DEFAULT_DISCOUNT_TIERS].sort(
-         (a, b) => Number(BigInt(b.volumeThreshold) - BigInt(a.volumeThreshold))
+      logger.warn(
+         { error },
+         'Failed to load volume discount tiers, falling back to defaults'
+      );
+      return [...DEFAULT_DISCOUNT_TIERS].sort((a, b) =>
+         Number(BigInt(b.volumeThreshold) - BigInt(a.volumeThreshold))
       );
    }
 }
@@ -82,16 +87,15 @@ export async function getVolumeDiscountTiers(): Promise<VolumeDiscountTierDto[]>
  * Invalidate cached tiers in Redis and all trader discount caches.
  */
 export async function invalidateVolumeDiscountTiersCache(): Promise<void> {
-   await cacheInvalidate(
-      VOLUME_DISCOUNT_TIERS_REDIS_KEY,
-      'traders:discount:*'
-   );
+   await cacheInvalidate(VOLUME_DISCOUNT_TIERS_REDIS_KEY, 'traders:discount:*');
 }
 
 /**
  * Invalidate the 5-minute discount cache for a specific wallet or all wallets.
  */
-export async function invalidateTraderDiscountCache(wallet?: string): Promise<void> {
+export async function invalidateTraderDiscountCache(
+   wallet?: string
+): Promise<void> {
    if (wallet) {
       await cacheInvalidate(traderDiscountRedisKey(wallet));
    } else {
@@ -104,7 +108,9 @@ export async function invalidateTraderDiscountCache(wallet?: string): Promise<vo
  * Uses rolling 30-day trading volume window.
  * Cached in Redis with a 5-minute TTL per wallet (#1030).
  */
-export async function getTraderDiscount(wallet: string): Promise<TraderDiscountResponse> {
+export async function getTraderDiscount(
+   wallet: string
+): Promise<TraderDiscountResponse> {
    const cacheKey = traderDiscountRedisKey(wallet);
    const cached = await cacheGetJson<TraderDiscountResponse>(cacheKey);
 
@@ -134,7 +140,11 @@ export async function getTraderDiscount(wallet: string): Promise<TraderDiscountR
    };
 
    // 4. Cache with 5-minute TTL (300 seconds)
-   await cacheSetJson(cacheKey, result, VOLUME_DISCOUNT_WALLET_CACHE_TTL_SECONDS);
+   await cacheSetJson(
+      cacheKey,
+      result,
+      VOLUME_DISCOUNT_WALLET_CACHE_TTL_SECONDS
+   );
 
    return result;
 }

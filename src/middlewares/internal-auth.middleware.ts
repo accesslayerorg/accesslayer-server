@@ -21,8 +21,7 @@ export function requireInternalApiKey(
       process.env.INTERNAL_API_KEY;
 
    const providedHeader =
-      req.headers['x-api-key'] ||
-      req.headers['x-internal-service-key'];
+      req.headers['x-api-key'] || req.headers['x-internal-service-key'];
 
    const providedKey =
       (Array.isArray(providedHeader) ? providedHeader[0] : providedHeader) ||

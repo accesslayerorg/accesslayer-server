@@ -113,7 +113,10 @@ export async function computeWallet30dVolume(wallet: string): Promise<bigint> {
       return totalVolume;
    } catch (error) {
       logger.error(
-         { error: error instanceof Error ? error.message : String(error), wallet },
+         {
+            error: error instanceof Error ? error.message : String(error),
+            wallet,
+         },
          'Failed to compute wallet 30d trading volume'
       );
       throw error;

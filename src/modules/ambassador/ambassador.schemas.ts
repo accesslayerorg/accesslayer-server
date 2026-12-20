@@ -20,5 +20,9 @@ export const ambassadorPayoutsQuerySchema = z.object({
 });
 
 export type RecordClickInput = z.infer<typeof recordClickSchema>;
-export type AmbassadorStatsRange = z.infer<typeof ambassadorStatsQuerySchema>['range'];
-export type AmbassadorPayoutsQuery = z.infer<typeof ambassadorPayoutsQuerySchema>;
+export type AmbassadorStatsRange = z.infer<
+   typeof ambassadorStatsQuerySchema
+>['range'];
+export type AmbassadorPayoutsQuery = z.infer<
+   typeof ambassadorPayoutsQuerySchema
+>;

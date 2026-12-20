@@ -47,7 +47,11 @@ function cacheGet(key: string): unknown | undefined {
    return entry.body;
 }
 
-function cacheSet(key: string, body: unknown, ttlMs: number = DISCOVERY_TTL_MS): void {
+function cacheSet(
+   key: string,
+   body: unknown,
+   ttlMs: number = DISCOVERY_TTL_MS
+): void {
    if (responseCache.size >= MAX_CACHE_ENTRIES) {
       const oldest = [...responseCache.entries()].sort(
          (a, b) => a[1].expiresAt - b[1].expiresAt
@@ -179,7 +183,7 @@ export async function getDiscovery(): Promise<DiscoveryResponse> {
       .slice(0, TRENDING_LIMIT)
       .map(([id]) => id);
 
-   const allIds = [...new Set([...trendingIds, ...newCreators.map((c) => c.id)])];
+   const allIds = [...new Set([...trendingIds, ...newCreators.map(c => c.id)])];
    const entries = await buildMarketEntries(allIds);
 
    for (const [creatorId, volume] of volumeByCreator) {
@@ -188,12 +192,12 @@ export async function getDiscovery(): Promise<DiscoveryResponse> {
    }
 
    const trending = trendingIds
-      .map((id) => entries.get(id))
+      .map(id => entries.get(id))
       .filter((e): e is KeyMarketEntry => Boolean(e));
 
    // New listings ordered by creation date descending — the findMany order.
    const newListings = newCreators
-      .map((c) => entries.get(c.id))
+      .map(c => entries.get(c.id))
       .filter((e): e is KeyMarketEntry => Boolean(e));
 
    const body: DiscoveryResponse = {
@@ -345,21 +349,25 @@ export async function searchAll(
            })
          : Promise.resolve([]),
       want('proposals')
-         ? prisma.$queryRawUnsafe<
-              Array<{ id: string; title: string; description?: string | null }>
-           >(
-              `SELECT id, title, description FROM governance_proposals
+         ? prisma
+              .$queryRawUnsafe<
+                 Array<{
+                    id: string;
+                    title: string;
+                    description?: string | null;
+                 }>
+              >(
+                 `SELECT id, title, description FROM governance_proposals
                WHERE title ILIKE ${`'%${query.replace(/'/g, "''")}%'`}
                ORDER BY created_at DESC LIMIT ${SEARCH_PER_TYPE_LIMIT}`
-           )
+              )
               .catch((err: unknown) => {
                  // The governance table is provisioned by the governance
                  // service; when absent, search still returns the other
                  // sections rather than failing the whole query.
                  logger.warn(
                     {
-                       error:
-                          err instanceof Error ? err.message : String(err),
+                       error: err instanceof Error ? err.message : String(err),
                     },
                     'governance_proposals table unavailable for search'
                  );
@@ -368,23 +376,25 @@ export async function searchAll(
          : Promise.resolve([]),
    ]);
 
-   const keyHits: SearchHit[] = keys.map((k) => ({
+   const keyHits: SearchHit[] = keys.map(k => ({
       type: 'keys' as const,
       id: k.id,
       name: k.displayName || k.handle,
       description: k.bio ?? null,
    }));
-   const creatorHits: SearchHit[] = creators.map((c) => ({
+   const creatorHits: SearchHit[] = creators.map(c => ({
       type: 'creators' as const,
       id: c.id,
       name: c.displayName || c.handle,
       description: c.bio ?? null,
    }));
-   const proposalHits: SearchHit[] = (proposals as Array<{
-      id: string;
-      title: string;
-      description?: string | null;
-   }>).map((p) => ({
+   const proposalHits: SearchHit[] = (
+      proposals as Array<{
+         id: string;
+         title: string;
+         description?: string | null;
+      }>
+   ).map(p => ({
       type: 'proposals' as const,
       id: p.id,
       name: p.title,

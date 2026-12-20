@@ -34,7 +34,10 @@ function serverSources() {
          const full = path.join(dir, entry.name);
          if (entry.isDirectory()) {
             if (entry.name !== '__fixtures__') walk(full);
-         } else if (entry.name.endsWith('.ts') && !/\.(test|spec)\.ts$/.test(entry.name)) {
+         } else if (
+            entry.name.endsWith('.ts') &&
+            !/\.(test|spec)\.ts$/.test(entry.name)
+         ) {
             out.push(fs.readFileSync(full, 'utf8'));
          }
       }
@@ -51,35 +54,50 @@ function main() {
    }
    const revision = fs.readFileSync(REVISION, 'utf8').trim();
    const events = scanContractEvents(path.resolve(contractsDir));
-   const fixture = JSON.stringify({ revision, events }, null, JSON_INDENT) + '\n';
+   const fixture =
+      JSON.stringify({ revision, events }, null, JSON_INDENT) + '\n';
 
    if (process.argv.includes('--write')) {
       fs.writeFileSync(FIXTURE, fixture);
-      console.log(`Wrote ${path.relative(ROOT, FIXTURE)} (${events.length} events)`);
+      console.log(
+         `Wrote ${path.relative(ROOT, FIXTURE)} (${events.length} events)`
+      );
       return;
    }
 
    const problems = [];
-   const committed = fs.existsSync(FIXTURE) ? fs.readFileSync(FIXTURE, 'utf8') : '';
+   const committed = fs.existsSync(FIXTURE)
+      ? fs.readFileSync(FIXTURE, 'utf8')
+      : '';
    if (committed !== fixture) {
       const before = new Map(
-         (committed ? JSON.parse(committed).events : []).map(e => [`${e.contract}/${e.name}`, JSON.stringify(e)])
+         (committed ? JSON.parse(committed).events : []).map(e => [
+            `${e.contract}/${e.name}`,
+            JSON.stringify(e),
+         ])
       );
       for (const event of events) {
          const key = `${event.contract}/${event.name}`;
          if (!before.has(key)) problems.push(`new event ${key}`);
-         else if (before.get(key) !== JSON.stringify(event)) problems.push(`changed event ${key}`);
+         else if (before.get(key) !== JSON.stringify(event))
+            problems.push(`changed event ${key}`);
          before.delete(key);
       }
       for (const key of before.keys()) problems.push(`removed event ${key}`);
-      problems.push('Fixture is stale. Run: node scripts/check-event-fixtures.cjs --contracts-dir <contracts> --write');
+      problems.push(
+         'Fixture is stale. Run: node scripts/check-event-fixtures.cjs --contracts-dir <contracts> --write'
+      );
    }
 
-   const ignored = new Set(JSON.parse(fs.readFileSync(IGNORED, 'utf8')).map(e => e.name));
+   const ignored = new Set(
+      JSON.parse(fs.readFileSync(IGNORED, 'utf8')).map(e => e.name)
+   );
    const sources = serverSources();
    for (const name of new Set(events.map(e => e.name))) {
       if (!ignored.has(name) && !sources.includes(name)) {
-         problems.push(`event "${name}" is not handled by the server and not in scripts/ignored-contract-events.json`);
+         problems.push(
+            `event "${name}" is not handled by the server and not in scripts/ignored-contract-events.json`
+         );
       }
    }
 
@@ -87,7 +105,9 @@ function main() {
       console.error(problems.join('\n'));
       process.exit(1);
    }
-   console.log(`Contract events match the fixture (${events.length} events, revision ${revision})`);
+   console.log(
+      `Contract events match the fixture (${events.length} events, revision ${revision})`
+   );
 }
 
 if (require.main === module) main();

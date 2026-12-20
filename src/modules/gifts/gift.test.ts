@@ -9,7 +9,9 @@ jest.mock('../../utils/prisma.utils', () => ({
       stellarWallet: { findUnique: jest.fn() },
    },
 }));
-jest.mock('../../clients/soroban.client', () => ({ getTransaction: jest.fn() }));
+jest.mock('../../clients/soroban.client', () => ({
+   getTransaction: jest.fn(),
+}));
 
 import express from 'express';
 import request from 'supertest';
@@ -112,9 +114,7 @@ describe('gift routes', () => {
       gift.findUnique.mockResolvedValue(null);
       jest
          .spyOn(giftVerificationService, 'verify')
-         .mockRejectedValue(
-            new GiftVerificationError('mismatch', 'MISMATCH')
-         );
+         .mockRejectedValue(new GiftVerificationError('mismatch', 'MISMATCH'));
       const res = await request(app).post('/gifts').send(body);
       expect(res.status).toBe(400);
       expect(gift.create).not.toHaveBeenCalled();
@@ -147,12 +147,20 @@ describe('gift routes', () => {
 
    it('POST seen: 401 without token, 403 for non-recipient, 200 for recipient', async () => {
       expect((await request(app).post('/gifts/g1/seen')).status).toBe(401);
-      gift.findUnique.mockResolvedValue({ id: 'g1', recipient: B, seenAt: null });
+      gift.findUnique.mockResolvedValue({
+         id: 'g1',
+         recipient: B,
+         seenAt: null,
+      });
       const other = await request(app)
          .post('/gifts/g1/seen')
          .set('Authorization', `Bearer ${signWalletAccessToken(A)}`);
       expect(other.status).toBe(403);
-      gift.update.mockResolvedValue({ id: 'g1', recipient: B, seenAt: new Date() });
+      gift.update.mockResolvedValue({
+         id: 'g1',
+         recipient: B,
+         seenAt: new Date(),
+      });
       const ok = await request(app)
          .post('/gifts/g1/seen')
          .set('Authorization', `Bearer ${signWalletAccessToken(B)}`);

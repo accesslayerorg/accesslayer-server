@@ -38,9 +38,7 @@ export function eventOccurredAt(event: IndexerChainEvent): Date {
       typeof raw === 'number' ||
       typeof raw === 'bigint' ||
       (typeof raw === 'string' && /^\d+$/.test(raw));
-   const date = numeric
-      ? new Date(Number(raw) * 1000)
-      : new Date(String(raw));
+   const date = numeric ? new Date(Number(raw) * 1000) : new Date(String(raw));
    if (Number.isNaN(date.getTime())) {
       throw new Error('Invalid chain timestamp');
    }

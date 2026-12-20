@@ -30,8 +30,8 @@ export const CreateOrderSchema = z.preprocess(
          .number({ invalid_type_error: 'quantity must be a number' })
          .positive('quantity must be positive')
          .finite('quantity must be finite'),
-      expiresAt: z
-         .coerce.date()
+      expiresAt: z.coerce
+         .date()
          .refine(date => date.getTime() > Date.now(), {
             message: 'expiresAt must be in the future',
          })

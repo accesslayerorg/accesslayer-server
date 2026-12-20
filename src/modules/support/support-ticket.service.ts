@@ -123,7 +123,8 @@ export interface CreateTicketInput {
 }
 
 const iso = (value: Date): string => value.toISOString();
-const isoOrNull = (value: Date | null): string | null => (value ? value.toISOString() : null);
+const isoOrNull = (value: Date | null): string | null =>
+   value ? value.toISOString() : null;
 
 const ATTACHMENT_SELECT = {
    id: true,
@@ -194,7 +195,11 @@ function toMessageView(row: {
    };
 }
 
-function buildMeta(page: number, limit: number, totalCount: number): PaginationMetadata {
+function buildMeta(
+   page: number,
+   limit: number,
+   totalCount: number
+): PaginationMetadata {
    const totalPages = Math.max(1, Math.ceil(totalCount / limit));
    return {
       page,
@@ -210,8 +215,15 @@ function baseUrl(): string {
    return envConfig.BACKEND_URL.replace(/\/+$/, '');
 }
 
-function uploadSlotFor(attachment: { id: string; fileName: string }, expiresAtMs: number): UploadSlot {
-   const signature = signLink(ATTACHMENT_UPLOAD_PURPOSE, attachment.id, expiresAtMs);
+function uploadSlotFor(
+   attachment: { id: string; fileName: string },
+   expiresAtMs: number
+): UploadSlot {
+   const signature = signLink(
+      ATTACHMENT_UPLOAD_PURPOSE,
+      attachment.id,
+      expiresAtMs
+   );
    return {
       attachmentId: attachment.id,
       fileName: attachment.fileName,
@@ -236,7 +248,11 @@ export async function createSupportTicket(
    userId: string,
    input: CreateTicketInput,
    now: Date = new Date()
-): Promise<{ ticket: TicketView; attachments: TicketAttachmentView[]; uploads: UploadSlot[] }> {
+): Promise<{
+   ticket: TicketView;
+   attachments: TicketAttachmentView[];
+   uploads: UploadSlot[];
+}> {
    assertAttachmentDeclarations(input.attachments);
 
    const row = await prisma.ticket.create({
@@ -255,17 +271,29 @@ export async function createSupportTicket(
             })),
          },
          statusChanges: {
-            create: { fromStatus: null, toStatus: 'open', actorType: 'user', actorId: userId },
+            create: {
+               fromStatus: null,
+               toStatus: 'open',
+               actorType: 'user',
+               actorId: userId,
+            },
          },
       },
-      include: { attachments: { select: ATTACHMENT_SELECT, orderBy: { createdAt: 'asc' } } },
+      include: {
+         attachments: {
+            select: ATTACHMENT_SELECT,
+            orderBy: { createdAt: 'asc' },
+         },
+      },
    });
 
    const expiresAtMs = now.getTime() + ATTACHMENT_UPLOAD_TTL_MS;
    return {
       ticket: toTicketView(row),
       attachments: row.attachments.map(toAttachmentView),
-      uploads: row.attachments.map(attachment => uploadSlotFor(attachment, expiresAtMs)),
+      uploads: row.attachments.map(attachment =>
+         uploadSlotFor(attachment, expiresAtMs)
+      ),
    };
 }
 
@@ -273,7 +301,10 @@ export async function listUserTickets(
    userId: string,
    params: { page: number; limit: number; status?: TicketStatus }
 ): Promise<{ data: TicketView[]; meta: PaginationMetadata }> {
-   const where = { userId, ...(params.status ? { status: params.status } : {}) };
+   const where = {
+      userId,
+      ...(params.status ? { status: params.status } : {}),
+   };
    const [rows, totalCount] = await prisma.$transaction([
       prisma.ticket.findMany({
          where,
@@ -289,12 +320,18 @@ export async function listUserTickets(
    };
 }
 
-async function loadDetail(where: { id: string; userId?: string }): Promise<TicketDetailView> {
+async function loadDetail(where: {
+   id: string;
+   userId?: string;
+}): Promise<TicketDetailView> {
    const row = await prisma.ticket.findFirst({
       where,
       include: {
          messages: { orderBy: { createdAt: 'asc' } },
-         attachments: { select: ATTACHMENT_SELECT, orderBy: { createdAt: 'asc' } },
+         attachments: {
+            select: ATTACHMENT_SELECT,
+            orderBy: { createdAt: 'asc' },
+         },
          statusChanges: { orderBy: { createdAt: 'asc' } },
       },
    });
@@ -315,7 +352,10 @@ async function loadDetail(where: { id: string; userId?: string }): Promise<Ticke
 }
 
 /** One of the caller's own tickets. Other users' tickets look missing. */
-export function getUserTicket(userId: string, ticketId: string): Promise<TicketDetailView> {
+export function getUserTicket(
+   userId: string,
+   ticketId: string
+): Promise<TicketDetailView> {
    return loadDetail({ id: ticketId, userId });
 }
 
@@ -365,7 +405,10 @@ export async function getUserAttachment(
    ticketId: string,
    attachmentId: string
 ): Promise<{ fileName: string; contentType: string; content: Buffer }> {
-   return loadAttachment({ id: attachmentId, ticket: { id: ticketId, userId } });
+   return loadAttachment({
+      id: attachmentId,
+      ticket: { id: ticketId, userId },
+   });
 }
 
 async function loadAttachment(where: {
@@ -374,10 +417,20 @@ async function loadAttachment(where: {
 }): Promise<{ fileName: string; contentType: string; content: Buffer }> {
    const row = await prisma.ticketAttachment.findFirst({
       where,
-      select: { fileName: true, contentType: true, content: true, status: true },
+      select: {
+         fileName: true,
+         contentType: true,
+         content: true,
+         status: true,
+      },
    });
-   if (!row || row.status !== 'uploaded' || !row.content) throw new AttachmentNotFoundError();
-   return { fileName: row.fileName, contentType: row.contentType, content: Buffer.from(row.content) };
+   if (!row || row.status !== 'uploaded' || !row.content)
+      throw new AttachmentNotFoundError();
+   return {
+      fileName: row.fileName,
+      contentType: row.contentType,
+      content: Buffer.from(row.content),
+   };
 }
 
 /**
@@ -392,17 +445,32 @@ export async function storeAttachmentUpload(
    bytes: Buffer,
    now: Date = new Date()
 ): Promise<TicketAttachmentView> {
-   if (!verifyLink(ATTACHMENT_UPLOAD_PURPOSE, attachmentId, expiresMs, signature, now.getTime())) {
-      throw new AttachmentUploadError('Upload link is invalid or has expired', 403);
+   if (
+      !verifyLink(
+         ATTACHMENT_UPLOAD_PURPOSE,
+         attachmentId,
+         expiresMs,
+         signature,
+         now.getTime()
+      )
+   ) {
+      throw new AttachmentUploadError(
+         'Upload link is invalid or has expired',
+         403
+      );
    }
 
    const attachment = await prisma.ticketAttachment.findUnique({
       where: { id: attachmentId },
       select: { id: true, status: true, contentType: true, sizeBytes: true },
    });
-   if (!attachment) throw new AttachmentUploadError('Attachment not found', 404);
+   if (!attachment)
+      throw new AttachmentUploadError('Attachment not found', 404);
    if (attachment.status !== 'pending') {
-      throw new AttachmentUploadError('This attachment has already been uploaded', 409);
+      throw new AttachmentUploadError(
+         'This attachment has already been uploaded',
+         409
+      );
    }
 
    verifyUploadedBytes(bytes, attachment.contentType, attachment.sizeBytes);
@@ -410,10 +478,18 @@ export async function storeAttachmentUpload(
    const sha256 = createHash('sha256').update(bytes).digest('hex');
    const claimed = await prisma.ticketAttachment.updateMany({
       where: { id: attachmentId, status: 'pending' },
-      data: { status: 'uploaded', content: new Uint8Array(bytes), sha256, uploadedAt: now },
+      data: {
+         status: 'uploaded',
+         content: new Uint8Array(bytes),
+         sha256,
+         uploadedAt: now,
+      },
    });
    if (claimed.count === 0) {
-      throw new AttachmentUploadError('This attachment has already been uploaded', 409);
+      throw new AttachmentUploadError(
+         'This attachment has already been uploaded',
+         409
+      );
    }
 
    const stored = await prisma.ticketAttachment.findUnique({
@@ -462,10 +538,19 @@ export function getAttachmentForAgent(
    return loadAttachment({ id: attachmentId, ticket: { id: ticketId } });
 }
 
-export async function assignTicket(ticketId: string, assigneeId: string): Promise<TicketView> {
-   const existing = await prisma.ticket.findUnique({ where: { id: ticketId }, select: { id: true } });
+export async function assignTicket(
+   ticketId: string,
+   assigneeId: string
+): Promise<TicketView> {
+   const existing = await prisma.ticket.findUnique({
+      where: { id: ticketId },
+      select: { id: true },
+   });
    if (!existing) throw new TicketNotFoundError();
-   const row = await prisma.ticket.update({ where: { id: ticketId }, data: { assigneeId } });
+   const row = await prisma.ticket.update({
+      where: { id: ticketId },
+      data: { assigneeId },
+   });
    return toTicketView(row);
 }
 
@@ -484,7 +569,8 @@ export async function setTicketStatus(
 
    const from = ticket.status as TicketStatus;
    if (from !== toStatus) {
-      if (!canTransition(from, toStatus)) throw new InvalidStatusTransitionError(from, toStatus);
+      if (!canTransition(from, toStatus))
+         throw new InvalidStatusTransitionError(from, toStatus);
       await prisma.$transaction(async tx => {
          await tx.ticket.update({
             where: { id: ticket.id },
@@ -506,7 +592,9 @@ export async function setTicketStatus(
          });
       });
    }
-   return toTicketView(await prisma.ticket.findUniqueOrThrow({ where: { id: ticketId } }));
+   return toTicketView(
+      await prisma.ticket.findUniqueOrThrow({ where: { id: ticketId } })
+   );
 }
 
 /**
@@ -527,14 +615,24 @@ export async function replyAsAgent(
    if (ticket.status === 'closed') throw new TicketClosedError();
 
    const from = ticket.status as TicketStatus;
-   const next: TicketStatus = input.status ?? (from === 'open' ? 'waiting' : from);
-   if (!canTransition(from, next)) throw new InvalidStatusTransitionError(from, next);
+   const next: TicketStatus =
+      input.status ?? (from === 'open' ? 'waiting' : from);
+   if (!canTransition(from, next))
+      throw new InvalidStatusTransitionError(from, next);
 
    const message = await prisma.$transaction(async tx => {
       const created = await tx.ticketMessage.create({
-         data: { ticketId, authorType: 'agent', authorId: agentId, body: input.body },
+         data: {
+            ticketId,
+            authorType: 'agent',
+            authorId: agentId,
+            body: input.body,
+         },
       });
-      await tx.ticket.update({ where: { id: ticketId }, data: { lastMessageAt: now } });
+      await tx.ticket.update({
+         where: { id: ticketId },
+         data: { lastMessageAt: now },
+      });
       if (next !== from) {
          await tx.ticket.update({
             where: { id: ticketId },

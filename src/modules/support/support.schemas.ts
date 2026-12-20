@@ -25,7 +25,10 @@ export const createTicketSchema = z.object({
    category: z.enum(SUPPORT_CATEGORIES),
    subject: z.string().trim().min(5).max(140),
    description: z.string().trim().min(10).max(5000),
-   attachments: z.array(attachmentDeclarationSchema).max(MAX_ATTACHMENTS_PER_TICKET).default([]),
+   attachments: z
+      .array(attachmentDeclarationSchema)
+      .max(MAX_ATTACHMENTS_PER_TICKET)
+      .default([]),
 });
 
 export const ticketIdParamSchema = z.string().trim().min(1).max(64);

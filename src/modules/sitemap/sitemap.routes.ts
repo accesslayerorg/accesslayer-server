@@ -36,8 +36,7 @@ sitemapRouter.get('/sitemaps/:file', async (req, res, next) => {
 
 /** GET /robots.txt - points crawlers at the sitemap index, hides API paths. */
 sitemapRouter.get('/robots.txt', (_req, res) => {
-   res
-      .type('text/plain')
+   res.type('text/plain')
       .set('Cache-Control', CACHE_CONTROL)
       .send(SitemapService.robots());
 });

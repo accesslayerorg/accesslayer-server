@@ -62,7 +62,9 @@ export function getReferralTierForVolume(volume: number): number {
 
 /** Whether `tier` is a configured referral tier. */
 export function isValidReferralTier(tier: number): boolean {
-   return REFERRAL_TIER_DEFINITIONS.some(definition => definition.tier === tier);
+   return REFERRAL_TIER_DEFINITIONS.some(
+      definition => definition.tier === tier
+   );
 }
 
 const REFERRAL_TIER_CACHE_PREFIX = 'referrals:tier';

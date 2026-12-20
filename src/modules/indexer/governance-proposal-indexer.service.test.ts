@@ -31,9 +31,7 @@ jest.mock('../../utils/prisma.utils', () => {
 });
 
 describe('governance proposal indexer', () => {
-   const { _mockPrisma: mock } = jest.requireMock(
-      '../../utils/prisma.utils'
-   );
+   const { _mockPrisma: mock } = jest.requireMock('../../utils/prisma.utils');
 
    beforeEach(() => {
       jest.clearAllMocks();
@@ -208,16 +206,16 @@ describe('governance proposal indexer', () => {
       function executedEvent(
          overrides: Partial<ProposalExecutedChainEvent> = {}
       ): ProposalExecutedChainEvent {
-      return {
-         eventType: 'PROPOSAL_EXECUTED',
-         txHash: 'tx-exec',
-         eventIndex: 2,
-         ledger: 102,
-         keyId: 'key-1',
-         proposalId: 'prop-1',
-         executedAt: '2026-11-01T00:00:00.000Z',
-         ...overrides,
-      };
+         return {
+            eventType: 'PROPOSAL_EXECUTED',
+            txHash: 'tx-exec',
+            eventIndex: 2,
+            ledger: 102,
+            keyId: 'key-1',
+            proposalId: 'prop-1',
+            executedAt: '2026-11-01T00:00:00.000Z',
+            ...overrides,
+         };
       }
 
       it('marks the proposal executed', async () => {

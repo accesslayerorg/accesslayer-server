@@ -85,7 +85,10 @@ export class PassEventsService {
             },
             capacity: event.capacity,
             redeemedCount: event.redeemedCount,
-            remainingCapacity: Math.max(0, event.capacity - event.redeemedCount),
+            remainingCapacity: Math.max(
+               0,
+               event.capacity - event.redeemedCount
+            ),
             minBalance: String(event.minBalance),
             status: computePassEventStatus(event, currentLedger),
          })),

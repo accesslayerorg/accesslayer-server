@@ -7,6 +7,11 @@ const tradingRouter = Router();
 
 // Platform-wide and per-key pause validation (#988) and risk disclosure
 // enforcement (#1318) run before the handler.
-tradingRouter.post('/multi-buy', platformPauseGuard(), requireDisclosure(), httpMultiBuy);
+tradingRouter.post(
+   '/multi-buy',
+   platformPauseGuard(),
+   requireDisclosure(),
+   httpMultiBuy
+);
 
 export default tradingRouter;

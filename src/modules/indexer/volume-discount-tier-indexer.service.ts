@@ -43,7 +43,11 @@ export const VOLUME_DISCOUNT_EVENT_TYPES = new Set([
  */
 function isValidTierItem(item: any): item is VolumeDiscountTierItem {
    if (typeof item !== 'object' || item === null) return false;
-   if (typeof item.tier !== 'number' || !Number.isInteger(item.tier) || item.tier < 0) {
+   if (
+      typeof item.tier !== 'number' ||
+      !Number.isInteger(item.tier) ||
+      item.tier < 0
+   ) {
       return false;
    }
    if (item.volumeThreshold === undefined || item.volumeThreshold === null) {
@@ -56,7 +60,9 @@ function isValidTierItem(item: any): item is VolumeDiscountTierItem {
       return false;
    }
 
-   const discountBps = item.discountBps ?? (item.feeBps !== undefined ? Math.max(0, 500 - item.feeBps) : undefined);
+   const discountBps =
+      item.discountBps ??
+      (item.feeBps !== undefined ? Math.max(0, 500 - item.feeBps) : undefined);
    if (
       typeof discountBps !== 'number' ||
       !Number.isInteger(discountBps) ||
@@ -97,7 +103,9 @@ export async function processVolumeDiscountTierEvents(
                   volumeThreshold: item.volumeThreshold,
                   discountBps:
                      item.discountBps ??
-                     (item.feeBps !== undefined ? Math.max(0, 500 - item.feeBps) : 0),
+                     (item.feeBps !== undefined
+                        ? Math.max(0, 500 - item.feeBps)
+                        : 0),
                });
             } else {
                logger.warn(
@@ -117,7 +125,9 @@ export async function processVolumeDiscountTierEvents(
             volumeThreshold: typedEvent.volumeThreshold!,
             discountBps:
                typedEvent.discountBps ??
-               (typedEvent.feeBps !== undefined ? Math.max(0, 500 - typedEvent.feeBps) : 0),
+               (typedEvent.feeBps !== undefined
+                  ? Math.max(0, 500 - typedEvent.feeBps)
+                  : 0),
          });
       } else {
          logger.warn(

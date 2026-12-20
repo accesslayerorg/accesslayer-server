@@ -157,15 +157,17 @@ export interface PageResult<T> {
 export async function listAclWhitelist(
    page: number,
    limit: number
-): Promise<PageResult<{
-   id: string;
-   contractAddress: string;
-   permittedFunctions: string[];
-   addedBy: string;
-   status: string;
-   createdAt: Date;
-   updatedAt: Date;
-}>> {
+): Promise<
+   PageResult<{
+      id: string;
+      contractAddress: string;
+      permittedFunctions: string[];
+      addedBy: string;
+      status: string;
+      createdAt: Date;
+      updatedAt: Date;
+   }>
+> {
    const [items, totalCount] = await Promise.all([
       prisma.aclWhitelist.findMany({
          orderBy: { createdAt: 'desc' },
@@ -332,7 +334,10 @@ export async function removeAclEntry(input: RemoveAclEntryInput) {
 }
 
 /** Paginated add/remove event log, newest first. */
-export async function getAclHistory(page: number, limit: number): Promise<
+export async function getAclHistory(
+   page: number,
+   limit: number
+): Promise<
    PageResult<{
       id: string;
       eventType: string;

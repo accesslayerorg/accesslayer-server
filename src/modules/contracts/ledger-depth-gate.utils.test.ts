@@ -50,9 +50,11 @@ describe('waitForLedgerDepth (#724)', () => {
    });
 
    it('resolves immediately when the ledger is already 2 deep', async () => {
-      const getTransaction = jest
-         .fn()
-         .mockResolvedValue({ status: 'SUCCESS', ledger: 100, latestLedger: 102 });
+      const getTransaction = jest.fn().mockResolvedValue({
+         status: 'SUCCESS',
+         ledger: 100,
+         latestLedger: 102,
+      });
       const { deps } = makeGateDeps(getTransaction);
 
       const result = await waitForLedgerDepth(100, deps);
@@ -82,9 +84,11 @@ describe('waitForLedgerDepth (#724)', () => {
 
    it('reports depthConfirmed=false when the budget is exhausted', async () => {
       const warnSpy = jest.spyOn(logger, 'warn');
-      const getTransaction = jest
-         .fn()
-         .mockResolvedValue({ status: 'SUCCESS', ledger: 100, latestLedger: 100 });
+      const getTransaction = jest.fn().mockResolvedValue({
+         status: 'SUCCESS',
+         ledger: 100,
+         latestLedger: 100,
+      });
       const { deps } = makeGateDeps(getTransaction, { timeoutMs: 30 });
 
       const result = await waitForLedgerDepth(100, deps);

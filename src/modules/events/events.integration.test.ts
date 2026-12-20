@@ -36,132 +36,163 @@ function clearStores() {
 // Bind mock implementations to prisma models
 beforeAll(() => {
    // Event mock
-   (prisma.event.create as jest.Mock).mockImplementation(async ({ data }: any) => {
-      const id = data.id || `event-${eventsStore.size + 1}-${randomUUID()}`;
-      const record = {
-         ...data,
-         id,
-         createdAt: new Date(),
-      };
-      eventsStore.set(id, record);
-      return record;
-   });
-
-   (prisma.event.findUnique as jest.Mock).mockImplementation(async ({ where }: any) => {
-      if (where.id) {
-         return eventsStore.get(where.id) || null;
+   (prisma.event.create as jest.Mock).mockImplementation(
+      async ({ data }: any) => {
+         const id = data.id || `event-${eventsStore.size + 1}-${randomUUID()}`;
+         const record = {
+            ...data,
+            id,
+            createdAt: new Date(),
+         };
+         eventsStore.set(id, record);
+         return record;
       }
-      return null;
-   });
+   );
 
-   (prisma.event.count as jest.Mock).mockImplementation(async ({ where }: any) => {
-      let count = 0;
-      for (const ev of eventsStore.values()) {
-         if (!where?.partitionId || ev.partitionId === where.partitionId) {
-            count++;
+   (prisma.event.findUnique as jest.Mock).mockImplementation(
+      async ({ where }: any) => {
+         if (where.id) {
+            return eventsStore.get(where.id) || null;
          }
+         return null;
       }
-      return count;
-   });
+   );
 
-   (prisma.event.findMany as jest.Mock).mockImplementation(async ({ where }: any) => {
-      const results: any[] = [];
-      for (const ev of eventsStore.values()) {
-         if (!where?.partitionId || ev.partitionId === where.partitionId) {
-            results.push(ev);
+   (prisma.event.count as jest.Mock).mockImplementation(
+      async ({ where }: any) => {
+         let count = 0;
+         for (const ev of eventsStore.values()) {
+            if (!where?.partitionId || ev.partitionId === where.partitionId) {
+               count++;
+            }
          }
+         return count;
       }
-      return results;
-   });
+   );
+
+   (prisma.event.findMany as jest.Mock).mockImplementation(
+      async ({ where }: any) => {
+         const results: any[] = [];
+         for (const ev of eventsStore.values()) {
+            if (!where?.partitionId || ev.partitionId === where.partitionId) {
+               results.push(ev);
+            }
+         }
+         return results;
+      }
+   );
 
    // MerkleTreeState mock
-   (prisma.merkleTreeState.upsert as jest.Mock).mockImplementation(async ({ where, create, update }: any) => {
-      const { partitionId, level, position } = where.partitionId_level_position;
-      const key = `${partitionId}:${level}:${position}`;
-      const existing = merkleStateStore.get(key);
-      const hash = update?.hash || create.hash;
-      const record = {
-         id: existing?.id || `state-${merkleStateStore.size + 1}`,
-         partitionId,
-         level,
-         position,
-         hash,
-         createdAt: existing?.createdAt || new Date(),
-         updatedAt: new Date(),
-      };
-      merkleStateStore.set(key, record);
-      return record;
-   });
-
-   (prisma.merkleTreeState.findUnique as jest.Mock).mockImplementation(async ({ where }: any) => {
-      if (where.partitionId_level_position) {
-         const { partitionId, level, position } = where.partitionId_level_position;
+   (prisma.merkleTreeState.upsert as jest.Mock).mockImplementation(
+      async ({ where, create, update }: any) => {
+         const { partitionId, level, position } =
+            where.partitionId_level_position;
          const key = `${partitionId}:${level}:${position}`;
-         return merkleStateStore.get(key) || null;
+         const existing = merkleStateStore.get(key);
+         const hash = update?.hash || create.hash;
+         const record = {
+            id: existing?.id || `state-${merkleStateStore.size + 1}`,
+            partitionId,
+            level,
+            position,
+            hash,
+            createdAt: existing?.createdAt || new Date(),
+            updatedAt: new Date(),
+         };
+         merkleStateStore.set(key, record);
+         return record;
       }
-      return null;
-   });
+   );
 
-   (prisma.merkleTreeState.findMany as jest.Mock).mockImplementation(async ({ where }: any) => {
-      const results: any[] = [];
-      for (const node of merkleStateStore.values()) {
-         if (where?.partitionId && node.partitionId !== where.partitionId) continue;
-         if (where?.level !== undefined && node.level !== where.level) continue;
-         results.push(node);
+   (prisma.merkleTreeState.findUnique as jest.Mock).mockImplementation(
+      async ({ where }: any) => {
+         if (where.partitionId_level_position) {
+            const { partitionId, level, position } =
+               where.partitionId_level_position;
+            const key = `${partitionId}:${level}:${position}`;
+            return merkleStateStore.get(key) || null;
+         }
+         return null;
       }
-      return results.sort((a, b) => a.position - b.position);
-   });
+   );
+
+   (prisma.merkleTreeState.findMany as jest.Mock).mockImplementation(
+      async ({ where }: any) => {
+         const results: any[] = [];
+         for (const node of merkleStateStore.values()) {
+            if (where?.partitionId && node.partitionId !== where.partitionId)
+               continue;
+            if (where?.level !== undefined && node.level !== where.level)
+               continue;
+            results.push(node);
+         }
+         return results.sort((a, b) => a.position - b.position);
+      }
+   );
 
    // MerklePartitionRoot mock
-   (prisma.merklePartitionRoot.create as jest.Mock).mockImplementation(async ({ data }: any) => {
-      const record = {
-         id: `part-${partitionRootStore.size + 1}`,
-         status: 'OPEN',
-         retryCount: 0,
-         lastError: null,
-         sorobanTxHash: null,
-         closedAt: null,
-         publishedAt: null,
-         createdAt: new Date(),
-         updatedAt: new Date(),
-         ...data,
-      };
-      partitionRootStore.set(data.partitionId, record);
-      return record;
-   });
-
-   (prisma.merklePartitionRoot.findUnique as jest.Mock).mockImplementation(async ({ where }: any) => {
-      if (where.partitionId) {
-         return partitionRootStore.get(where.partitionId) || null;
+   (prisma.merklePartitionRoot.create as jest.Mock).mockImplementation(
+      async ({ data }: any) => {
+         const record = {
+            id: `part-${partitionRootStore.size + 1}`,
+            status: 'OPEN',
+            retryCount: 0,
+            lastError: null,
+            sorobanTxHash: null,
+            closedAt: null,
+            publishedAt: null,
+            createdAt: new Date(),
+            updatedAt: new Date(),
+            ...data,
+         };
+         partitionRootStore.set(data.partitionId, record);
+         return record;
       }
-      return null;
-   });
+   );
 
-   (prisma.merklePartitionRoot.findMany as jest.Mock).mockImplementation(async ({ where }: any) => {
-      const results: any[] = [];
-      for (const partition of partitionRootStore.values()) {
-         if (where?.network && partition.network !== where.network) continue;
-         if (where?.contractId && partition.contractId !== where.contractId) continue;
-         if (where?.status && partition.status !== where.status) continue;
-         if (where?.ledgerEnd?.lt !== undefined && !(partition.ledgerEnd < where.ledgerEnd.lt)) continue;
-         results.push(partition);
+   (prisma.merklePartitionRoot.findUnique as jest.Mock).mockImplementation(
+      async ({ where }: any) => {
+         if (where.partitionId) {
+            return partitionRootStore.get(where.partitionId) || null;
+         }
+         return null;
       }
-      return results.sort((a, b) => a.ledgerStart - b.ledgerStart);
-   });
+   );
 
-   (prisma.merklePartitionRoot.update as jest.Mock).mockImplementation(async ({ where, data }: any) => {
-      const record = partitionRootStore.get(where.partitionId);
-      if (!record) {
-         throw new Error(`Partition ${where.partitionId} not found`);
+   (prisma.merklePartitionRoot.findMany as jest.Mock).mockImplementation(
+      async ({ where }: any) => {
+         const results: any[] = [];
+         for (const partition of partitionRootStore.values()) {
+            if (where?.network && partition.network !== where.network) continue;
+            if (where?.contractId && partition.contractId !== where.contractId)
+               continue;
+            if (where?.status && partition.status !== where.status) continue;
+            if (
+               where?.ledgerEnd?.lt !== undefined &&
+               !(partition.ledgerEnd < where.ledgerEnd.lt)
+            )
+               continue;
+            results.push(partition);
+         }
+         return results.sort((a, b) => a.ledgerStart - b.ledgerStart);
       }
-      const updated = {
-         ...record,
-         ...data,
-         updatedAt: new Date(),
-      };
-      partitionRootStore.set(where.partitionId, updated);
-      return updated;
-   });
+   );
+
+   (prisma.merklePartitionRoot.update as jest.Mock).mockImplementation(
+      async ({ where, data }: any) => {
+         const record = partitionRootStore.get(where.partitionId);
+         if (!record) {
+            throw new Error(`Partition ${where.partitionId} not found`);
+         }
+         const updated = {
+            ...record,
+            ...data,
+            updatedAt: new Date(),
+         };
+         partitionRootStore.set(where.partitionId, updated);
+         return updated;
+      }
+   );
 });
 
 beforeEach(() => {
@@ -175,11 +206,17 @@ afterAll(() => {
 
 describe('Merkle-proof event integrity integration tests (#727)', () => {
    const network = 'stellar-testnet';
-   const contractId = 'CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC';
+   const contractId =
+      'CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC';
 
    it('1. Ingests 8 events, closes the partition, publishes root — verifies root matches reference implementation', async () => {
       const { ledgerStart, ledgerEnd } = getPartitionBounds(100);
-      const partitionId = buildPartitionId(network, contractId, ledgerStart, ledgerEnd);
+      const partitionId = buildPartitionId(
+         network,
+         contractId,
+         ledgerStart,
+         ledgerEnd
+      );
 
       const leafHashes: string[] = [];
       const ingestedEvents: any[] = [];
@@ -193,7 +230,11 @@ describe('Merkle-proof event integrity integration tests (#727)', () => {
             txHash: `0x${i.toString(16).padStart(64, '0')}`,
             eventIndex: 0,
             topic: 'KEY_BOUGHT',
-            dataJson: { buyer: `GUSER${i}`, price: (100 + i * 10).toString(), amount: '1' },
+            dataJson: {
+               buyer: `GUSER${i}`,
+               price: (100 + i * 10).toString(),
+               amount: '1',
+            },
          });
 
          leafHashes.push(result.event.leafHash);
@@ -217,7 +258,12 @@ describe('Merkle-proof event integrity integration tests (#727)', () => {
 
    it('2. Requests a proof for event at index 3 — verifies proof is valid using verifyInclusionProof', async () => {
       const { ledgerStart, ledgerEnd } = getPartitionBounds(100);
-      const partitionId = buildPartitionId(network, contractId, ledgerStart, ledgerEnd);
+      const partitionId = buildPartitionId(
+         network,
+         contractId,
+         ledgerStart,
+         ledgerEnd
+      );
 
       const ingestedEvents: any[] = [];
 
@@ -229,7 +275,11 @@ describe('Merkle-proof event integrity integration tests (#727)', () => {
             txHash: `0x${i.toString(16).padStart(64, '0')}`,
             eventIndex: 0,
             topic: 'KEY_BOUGHT',
-            dataJson: { buyer: `GUSER${i}`, price: (100 + i * 10).toString(), amount: '1' },
+            dataJson: {
+               buyer: `GUSER${i}`,
+               price: (100 + i * 10).toString(),
+               amount: '1',
+            },
          });
          ingestedEvents.push(res.event);
       }
@@ -259,7 +309,12 @@ describe('Merkle-proof event integrity integration tests (#727)', () => {
 
    it("3. Tampering with an event's dataJson after ingestion causes proof verification to fail", async () => {
       const { ledgerStart, ledgerEnd } = getPartitionBounds(100);
-      const partitionId = buildPartitionId(network, contractId, ledgerStart, ledgerEnd);
+      const partitionId = buildPartitionId(
+         network,
+         contractId,
+         ledgerStart,
+         ledgerEnd
+      );
 
       const ingestedEvents: any[] = [];
 
@@ -326,7 +381,12 @@ describe('Merkle-proof event integrity integration tests (#727)', () => {
 
    it('5. Simulates a publication failure — verifies partition is marked PUBLICATION_FAILED and retries are attempted', async () => {
       const { ledgerStart, ledgerEnd } = getPartitionBounds(2000);
-      const partitionId = buildPartitionId(network, contractId, ledgerStart, ledgerEnd);
+      const partitionId = buildPartitionId(
+         network,
+         contractId,
+         ledgerStart,
+         ledgerEnd
+      );
 
       await ingestEvent({
          network,
@@ -358,7 +418,12 @@ describe('Merkle-proof event integrity integration tests (#727)', () => {
 
    it('6. Rejects ingestion into a closed partition and leaves the published root unchanged', async () => {
       const { ledgerStart, ledgerEnd } = getPartitionBounds(100);
-      const partitionId = buildPartitionId(network, contractId, ledgerStart, ledgerEnd);
+      const partitionId = buildPartitionId(
+         network,
+         contractId,
+         ledgerStart,
+         ledgerEnd
+      );
 
       for (let i = 0; i < 2; i++) {
          await ingestEvent({
@@ -396,7 +461,12 @@ describe('Merkle-proof event integrity integration tests (#727)', () => {
       for (let size = 1; size <= 9; size++) {
          const partitionLedger = size * 1000;
          const { ledgerStart, ledgerEnd } = getPartitionBounds(partitionLedger);
-         const partitionId = buildPartitionId(network, contractId, ledgerStart, ledgerEnd);
+         const partitionId = buildPartitionId(
+            network,
+            contractId,
+            ledgerStart,
+            ledgerEnd
+         );
 
          const leafHashes: string[] = [];
          const eventIds: string[] = [];
@@ -416,7 +486,9 @@ describe('Merkle-proof event integrity integration tests (#727)', () => {
 
          const closed = await closePartition(partitionId);
 
-         expect(closed.root).toBe(buildFullReferenceMerkleTree(leafHashes).root);
+         expect(closed.root).toBe(
+            buildFullReferenceMerkleTree(leafHashes).root
+         );
          expect(await recomputeRootFromState(partitionId)).toBe(closed.root);
 
          // Every leaf in the partition must have a client-verifiable proof,
@@ -469,15 +541,23 @@ describe('Merkle-proof event integrity integration tests (#727)', () => {
       setSorobanPublisher(publisher);
 
       // latestLedger has advanced past the first partition's ledger range only
-      const closedIds = await closeCompletedPartitions(network, contractId, 1500);
+      const closedIds = await closeCompletedPartitions(
+         network,
+         contractId,
+         1500
+      );
 
       expect(closedIds).toEqual([completedPartitionId]);
       expect(publisher).toHaveBeenCalledTimes(1);
-      expect(partitionRootStore.get(completedPartitionId).status).toBe('PUBLISHED');
+      expect(partitionRootStore.get(completedPartitionId).status).toBe(
+         'PUBLISHED'
+      );
       expect(partitionRootStore.get(openPartitionId).status).toBe('OPEN');
 
       // A second sweep must not republish anything
-      expect(await closeCompletedPartitions(network, contractId, 1500)).toEqual([]);
+      expect(await closeCompletedPartitions(network, contractId, 1500)).toEqual(
+         []
+      );
 
       // Closing an already-published partition directly is a no-op
       const republished = await closePartition(completedPartitionId);

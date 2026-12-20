@@ -31,20 +31,31 @@ function toPlainString(value: DecimalLike, scale: number): string {
  * negative values, exponents and more fractional digits than `scale`, so no
  * amount is ever silently rounded.
  */
-export function parseScaled(value: DecimalLike, scale: number = LP_TOKEN_SCALE): bigint {
+export function parseScaled(
+   value: DecimalLike,
+   scale: number = LP_TOKEN_SCALE
+): bigint {
    const text = toPlainString(value, scale);
    const match = /^(\d+)(?:\.(\d*))?$/.exec(text);
    if (!match) throw new InvalidLpAmountError(value);
    const fraction = (match[2] ?? '').replace(/0+$/, '');
    if (fraction.length > scale) throw new InvalidLpAmountError(value);
-   return BigInt(match[1]) * 10n ** BigInt(scale) + BigInt(fraction.padEnd(scale, '0') || '0');
+   return (
+      BigInt(match[1]) * 10n ** BigInt(scale) +
+      BigInt(fraction.padEnd(scale, '0') || '0')
+   );
 }
 
 /** Formats an integer scaled by 10^scale as a fixed-point decimal string. */
-export function formatScaled(value: bigint, scale: number = LP_TOKEN_SCALE): string {
+export function formatScaled(
+   value: bigint,
+   scale: number = LP_TOKEN_SCALE
+): string {
    if (scale === 0) return value.toString();
    const negative = value < 0n;
-   const digits = (negative ? -value : value).toString().padStart(scale + 1, '0');
+   const digits = (negative ? -value : value)
+      .toString()
+      .padStart(scale + 1, '0');
    const whole = digits.slice(0, -scale);
    const fraction = digits.slice(-scale);
    return `${negative ? '-' : ''}${whole}.${fraction}`;
@@ -82,9 +93,14 @@ export function sumTradeVolume(
 }
 
 /** LP share of trading fees: floor(volume * bps / 10_000). */
-export function computeLpFeeAllocation(volume: bigint, lpFeeBps: number): bigint {
+export function computeLpFeeAllocation(
+   volume: bigint,
+   lpFeeBps: number
+): bigint {
    if (!Number.isInteger(lpFeeBps) || lpFeeBps < 0 || lpFeeBps > 10_000) {
-      throw new RangeError(`lpFeeBps must be an integer in [0, 10000], got ${lpFeeBps}`);
+      throw new RangeError(
+         `lpFeeBps must be an integer in [0, 10000], got ${lpFeeBps}`
+      );
    }
    if (volume <= 0n) return 0n;
    return (volume * BigInt(lpFeeBps)) / BPS_DENOMINATOR;
@@ -99,17 +115,25 @@ export function computeLpFeeAllocation(volume: bigint, lpFeeBps: number): bigint
  */
 export function allocateProRata(pool: bigint, weights: bigint[]): bigint[] {
    if (pool < 0n) throw new RangeError('pool must be non-negative');
-   if (weights.some(w => w < 0n)) throw new RangeError('weights must be non-negative');
+   if (weights.some(w => w < 0n))
+      throw new RangeError('weights must be non-negative');
 
    const total = weights.reduce((sum, w) => sum + w, 0n);
    if (pool === 0n || total === 0n) return weights.map(() => 0n);
 
    const shares = weights.map(w => (pool * w) / total);
-   const remainders = weights.map((w, index) => ({ index, remainder: (pool * w) % total }));
+   const remainders = weights.map((w, index) => ({
+      index,
+      remainder: (pool * w) % total,
+   }));
 
    let leftover = pool - shares.reduce((sum, s) => sum + s, 0n);
    remainders.sort((a, b) =>
-      a.remainder === b.remainder ? a.index - b.index : a.remainder > b.remainder ? -1 : 1
+      a.remainder === b.remainder
+         ? a.index - b.index
+         : a.remainder > b.remainder
+           ? -1
+           : 1
    );
    for (const { index } of remainders) {
       if (leftover === 0n) break;
@@ -138,7 +162,9 @@ export function weightedEntryPrice(
 ): bigint {
    const nextTokens = currentTokens + addedTokens;
    if (nextTokens === 0n) return price;
-   return (currentTokens * currentEntryPrice + addedTokens * price) / nextTokens;
+   return (
+      (currentTokens * currentEntryPrice + addedTokens * price) / nextTokens
+   );
 }
 
 export function minBigInt(a: bigint, b: bigint): bigint {

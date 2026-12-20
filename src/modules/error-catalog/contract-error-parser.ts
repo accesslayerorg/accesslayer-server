@@ -65,7 +65,9 @@ export function parseContractErrorEnums(source: string): ParsedContractError[] {
 
          const variant = VARIANT_LINE.exec(line);
          if (variant) {
-            errors.push(toParsedError(enumName, variant[1], Number(variant[2]), docs));
+            errors.push(
+               toParsedError(enumName, variant[1], Number(variant[2]), docs)
+            );
          }
          // Anything else (or a variant) ends the doc block it followed.
          docs = [];

@@ -102,9 +102,9 @@ describe('createLimitOrder (#1220)', () => {
    it('rejects orders for keys without an indexed price', async () => {
       mockPrisma.creatorPriceSnapshot.findUnique.mockResolvedValue(null);
 
-      await expect(
-         createLimitOrder(WALLET, BASE_INPUT)
-      ).rejects.toMatchObject({ statusCode: 400 });
+      await expect(createLimitOrder(WALLET, BASE_INPUT)).rejects.toMatchObject({
+         statusCode: 400,
+      });
    });
 });
 

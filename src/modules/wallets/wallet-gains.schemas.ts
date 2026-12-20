@@ -6,11 +6,9 @@ import { isValidStellarAddress } from '../wallet/wallet.utils';
  * mistyped address is rejected rather than returning an empty report.
  */
 export const WalletGainsParamsSchema = z.object({
-   address: z
-      .string()
-      .refine(isValidStellarAddress, {
-         message: 'Invalid Stellar wallet address',
-      }),
+   address: z.string().refine(isValidStellarAddress, {
+      message: 'Invalid Stellar wallet address',
+   }),
 });
 
 /** `year` is required and must be exactly four digits, e.g. `2026`. */

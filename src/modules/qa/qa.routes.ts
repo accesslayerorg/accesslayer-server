@@ -49,7 +49,12 @@ const answerBodySchema = z.object({
 
 function handleQaError(res: Response, error: unknown, context: string): void {
    if (error instanceof QaServiceError) {
-      sendError(res, error.statusCode, error.code as ErrorCodeType, error.message);
+      sendError(
+         res,
+         error.statusCode,
+         error.code as ErrorCodeType,
+         error.message
+      );
       return;
    }
    logger.error({ error }, context);

@@ -57,7 +57,9 @@ function isSafeFileName(fileName: string): boolean {
  * @throws {AttachmentPolicyError} for too many files, a blocked or unsupported
  *         type, an unsafe name, or a file over the size limit.
  */
-export function assertAttachmentDeclarations(attachments: AttachmentDeclaration[]): void {
+export function assertAttachmentDeclarations(
+   attachments: AttachmentDeclaration[]
+): void {
    if (attachments.length > MAX_ATTACHMENTS_PER_TICKET) {
       throw new AttachmentPolicyError(
          `A ticket can have at most ${MAX_ATTACHMENTS_PER_TICKET} attachments`,
@@ -68,7 +70,10 @@ export function assertAttachmentDeclarations(attachments: AttachmentDeclaration[
    attachments.forEach((attachment, index) => {
       const field = `attachments.${index}`;
       if (!isSafeFileName(attachment.fileName)) {
-         throw new AttachmentPolicyError('File name is not valid', `${field}.fileName`);
+         throw new AttachmentPolicyError(
+            'File name is not valid',
+            `${field}.fileName`
+         );
       }
 
       const extension = fileExtension(attachment.fileName);
@@ -79,7 +84,8 @@ export function assertAttachmentDeclarations(attachments: AttachmentDeclaration[
          );
       }
 
-      const allowedExtensions = ALLOWED_ATTACHMENT_TYPES[attachment.contentType];
+      const allowedExtensions =
+         ALLOWED_ATTACHMENT_TYPES[attachment.contentType];
       if (!allowedExtensions || !allowedExtensions.includes(extension)) {
          throw new AttachmentPolicyError(
             'File type is not supported. Use PNG, JPEG, GIF, WebP, PDF or plain text.',
@@ -96,8 +102,11 @@ export function assertAttachmentDeclarations(attachments: AttachmentDeclaration[
    });
 }
 
-const startsWithBytes = (bytes: Buffer, prefix: readonly number[], offset = 0): boolean =>
-   prefix.every((value, index) => bytes[offset + index] === value);
+const startsWithBytes = (
+   bytes: Buffer,
+   prefix: readonly number[],
+   offset = 0
+): boolean => prefix.every((value, index) => bytes[offset + index] === value);
 
 const asciiAt = (bytes: Buffer, start: number, length: number): string =>
    bytes.subarray(start, start + length).toString('latin1');
@@ -119,7 +128,8 @@ function looksLikeText(bytes: Buffer): boolean {
    for (let index = 0; index < end; index++) {
       const value = bytes[index];
       if (value === 0) return false;
-      if (value < 0x20 && value !== 0x09 && value !== 0x0a && value !== 0x0d) return false;
+      if (value < 0x20 && value !== 0x09 && value !== 0x0a && value !== 0x0d)
+         return false;
    }
    return true;
 }
@@ -147,7 +157,9 @@ export function sniffAttachmentContent(bytes: Buffer): SniffResult {
       return { kind: 'blocked', reason: 'Scripts are not allowed' };
    }
 
-   if (startsWithBytes(bytes, [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])) {
+   if (
+      startsWithBytes(bytes, [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])
+   ) {
       return { kind: 'allowed', contentType: 'image/png' };
    }
    if (startsWithBytes(bytes, [0xff, 0xd8, 0xff])) {
@@ -192,7 +204,10 @@ export function verifyUploadedBytes(
    if (sniffed.kind === 'blocked') {
       throw new AttachmentPolicyError(sniffed.reason, undefined, 422);
    }
-   if (sniffed.kind === 'unknown' || sniffed.contentType !== declaredContentType) {
+   if (
+      sniffed.kind === 'unknown' ||
+      sniffed.contentType !== declaredContentType
+   ) {
       throw new AttachmentPolicyError(
          'File content does not match its declared type',
          undefined,

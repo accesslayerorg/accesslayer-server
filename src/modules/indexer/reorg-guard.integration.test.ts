@@ -219,7 +219,8 @@ async function captureState(
       })),
       profile: {
          circulatingSupply:
-            profile?.circulatingSupply !== null && profile?.circulatingSupply !== undefined
+            profile?.circulatingSupply !== null &&
+            profile?.circulatingSupply !== undefined
                ? Number(profile.circulatingSupply)
                : null,
          currentMilestone: profile?.currentMilestone ?? null,
@@ -245,7 +246,7 @@ async function captureState(
       ingestedEvents: ingestedEvents.map(row => ({
          ledgerSequence: row.ledgerSequence,
          ledgerHash: row.ledgerHash,
-         role: row.actor ? roleByWallet.get(row.actor) ?? row.actor : null,
+         role: row.actor ? (roleByWallet.get(row.actor) ?? row.actor) : null,
          eventType: row.eventType,
          amount: row.amount,
          priceStroops: row.priceStroops,
@@ -426,7 +427,9 @@ describe('#724 reorg-aware ingestion — integration', () => {
 
          // Warn-level structured log with fork point and affected counts.
          const reorgWarn = warnSpy.mock.calls.find(
-            call => call[1] === 'Ledger reorg detected — rolled back database state from the fork point'
+            call =>
+               call[1] ===
+               'Ledger reorg detected — rolled back database state from the fork point'
          );
          expect(reorgWarn).toBeDefined();
          const fields = reorgWarn![0] as Record<string, unknown>;
@@ -550,9 +553,7 @@ describe('#724 reorg-aware ingestion — integration', () => {
             where: { creatorId, type: { in: ['KEY_BOUGHT', 'KEY_SOLD'] } },
          });
          expect(activities).toHaveLength(1);
-         expect(
-            (activities[0].payload as any)?.ledger_sequence
-         ).toBe(100);
+         expect((activities[0].payload as any)?.ledger_sequence).toBe(100);
 
          // Circulating supply recomputed to the surviving history.
          const profile = await prisma.creatorProfile.findUnique({
@@ -660,22 +661,49 @@ describe('#724 reorg-aware ingestion — integration', () => {
          const cBuyer2 = `${PREFIX}-c2-${RUN_ID}`;
 
          await ingestLedger(HEADER_L100, [
-            buyEvent('ctrl', 100, cBuyer1, controlCreator, 5, 10_000_000n, T100),
+            buyEvent(
+               'ctrl',
+               100,
+               cBuyer1,
+               controlCreator,
+               5,
+               10_000_000n,
+               T100
+            ),
          ]);
          await ingestLedger(HEADER_L101C, [
-            buyEvent('ctrlC', 101, cBuyer2, controlCreator, 3, 11_000_000n, T101),
+            buyEvent(
+               'ctrlC',
+               101,
+               cBuyer2,
+               controlCreator,
+               3,
+               11_000_000n,
+               T101
+            ),
          ]);
          await ingestLedger(HEADER_L102C, [
-            sellEvent('ctrlC', 102, cBuyer1, controlCreator, 2, 13_000_000n, T102),
+            sellEvent(
+               'ctrlC',
+               102,
+               cBuyer1,
+               controlCreator,
+               2,
+               13_000_000n,
+               T102
+            ),
          ]);
 
          // Capture the control state now: the reorg rollback below is
          // global (one canonical chain), so it also touches the control
          // creator's rows in the shared tables.
-         const controlState = await captureState(controlCreator, new Map([
-            [cBuyer1, 'buyer1'],
-            [cBuyer2, 'buyer2'],
-         ]));
+         const controlState = await captureState(
+            controlCreator,
+            new Map([
+               [cBuyer1, 'buyer1'],
+               [cBuyer2, 'buyer2'],
+            ])
+         );
 
          // ── Reorg run: forked branch first, then canonical chain. ─────
          const reorgCreator = await seedCreator('finalstate');
@@ -692,25 +720,52 @@ describe('#724 reorg-aware ingestion — integration', () => {
             buyEvent('fsF', 102, rBuyer1, reorgCreator, 1, 12_500_000n, T102),
          ]);
 
-         const result = await ingestLedger(HEADER_L102C, [
-            sellEvent('fsC', 102, rBuyer1, reorgCreator, 2, 13_000_000n, T102),
-         ], {
-            fetchHeader: async seq =>
-               seq === 101 ? HEADER_L101C : seq === 102 ? HEADER_L102C : null,
-            fetchEvents: async seq =>
-               seq === 101
-                  ? [
-                       buyEvent('fsC', 101, rBuyer2, reorgCreator, 3, 11_000_000n, T101),
-                    ]
-                  : [],
-         });
+         const result = await ingestLedger(
+            HEADER_L102C,
+            [
+               sellEvent(
+                  'fsC',
+                  102,
+                  rBuyer1,
+                  reorgCreator,
+                  2,
+                  13_000_000n,
+                  T102
+               ),
+            ],
+            {
+               fetchHeader: async seq =>
+                  seq === 101
+                     ? HEADER_L101C
+                     : seq === 102
+                       ? HEADER_L102C
+                       : null,
+               fetchEvents: async seq =>
+                  seq === 101
+                     ? [
+                          buyEvent(
+                             'fsC',
+                             101,
+                             rBuyer2,
+                             reorgCreator,
+                             3,
+                             11_000_000n,
+                             T101
+                          ),
+                       ]
+                     : [],
+            }
+         );
          expect(result.reorgDetected).toBe(true);
          expect(result.forkPoint).toBe(100);
 
-         const reorgState = await captureState(reorgCreator, new Map([
-            [rBuyer1, 'buyer1'],
-            [rBuyer2, 'buyer2'],
-         ]));
+         const reorgState = await captureState(
+            reorgCreator,
+            new Map([
+               [rBuyer1, 'buyer1'],
+               [rBuyer2, 'buyer2'],
+            ])
+         );
 
          expect(reorgState).toEqual(controlState);
       });

@@ -98,7 +98,10 @@ export async function listEscrowOrders(params: {
    });
    const hasMore = items.length > limit;
    const page = items.slice(0, limit);
-   return { items: page, nextCursor: hasMore ? page[page.length - 1].id : null };
+   return {
+      items: page,
+      nextCursor: hasMore ? page[page.length - 1].id : null,
+   };
 }
 
 export async function listFills(orderId: string) {
@@ -137,7 +140,7 @@ export async function getKeeperStats(): Promise<KeeperStats[]> {
          totalReward: v.totalReward.toString(),
       }))
       .sort((a, b) =>
-         BigInt(b.totalReward) - BigInt(a.totalReward) > 0n ? 1 : -1,
+         BigInt(b.totalReward) - BigInt(a.totalReward) > 0n ? 1 : -1
       );
 }
 
@@ -147,20 +150,32 @@ export async function getKeeperStats(): Promise<KeeperStats[]> {
  * contradictory status; the UI uses this to flag out-of-sync entries.
  */
 export async function reconcileOrders(
-   offchain: Array<{ id: string; status: string }>,
-): Promise<Array<{ id: string; offchainStatus: string; onchainStatus: string | null }>> {
+   offchain: Array<{ id: string; status: string }>
+): Promise<
+   Array<{ id: string; offchainStatus: string; onchainStatus: string | null }>
+> {
    if (offchain.length === 0) return [];
-   const ids = offchain.map((o) => o.id);
+   const ids = offchain.map(o => o.id);
    const rows = await prisma.escrowOrder.findMany({
       where: { id: { in: ids } },
       select: { id: true, status: true },
    });
-   const byId = new Map(rows.map((r: { id: string; status: string }) => [r.id, r.status]));
-   const diverged: Array<{ id: string; offchainStatus: string; onchainStatus: string | null }> = [];
+   const byId = new Map(
+      rows.map((r: { id: string; status: string }) => [r.id, r.status])
+   );
+   const diverged: Array<{
+      id: string;
+      offchainStatus: string;
+      onchainStatus: string | null;
+   }> = [];
    for (const o of offchain) {
       const onchain = byId.get(o.id) ?? null;
       if (onchain !== o.status) {
-         diverged.push({ id: o.id, offchainStatus: o.status, onchainStatus: onchain });
+         diverged.push({
+            id: o.id,
+            offchainStatus: o.status,
+            onchainStatus: onchain,
+         });
       }
    }
    return diverged;

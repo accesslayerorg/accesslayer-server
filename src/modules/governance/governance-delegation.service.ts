@@ -234,10 +234,7 @@ export async function getDelegationHistory(
    if (cached) return cached;
 
    const where = {
-      OR: [
-         { delegatorWallet: wallet },
-         { delegateeWallet: wallet },
-      ],
+      OR: [{ delegatorWallet: wallet }, { delegateeWallet: wallet }],
       ...(keyId ? { keyId } : {}),
    };
 

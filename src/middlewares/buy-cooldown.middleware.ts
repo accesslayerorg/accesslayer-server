@@ -11,17 +11,23 @@ export function enforceBuyCooldown() {
       next: NextFunction
    ): Promise<void> => {
       const walletAddress = req.walletAddress;
-      const keyId = req.params?.id ?? req.params?.keyId ?? req.params?.creatorId;
+      const keyId =
+         req.params?.id ?? req.params?.keyId ?? req.params?.creatorId;
 
       if (!walletAddress || !keyId) {
          next();
          return;
       }
 
-      const resolvedKeyId = Array.isArray(keyId) ? String(keyId[0]) : String(keyId);
+      const resolvedKeyId = Array.isArray(keyId)
+         ? String(keyId[0])
+         : String(keyId);
 
       try {
-         const status = await getBuyCooldownStatus(resolvedKeyId, walletAddress);
+         const status = await getBuyCooldownStatus(
+            resolvedKeyId,
+            walletAddress
+         );
          if (!status.cooldownActive || !status.cooldownExpiresAt) {
             next();
             return;

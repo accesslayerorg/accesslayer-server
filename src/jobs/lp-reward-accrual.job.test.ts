@@ -29,14 +29,22 @@ describe('lp-reward-accrual job', () => {
    afterEach(() => stopLpRewardAccrualJob());
 
    it('schedules the next run one settle delay after the next hour boundary', () => {
-      expect(msUntilNextLpRewardRun(new Date('2026-11-22T10:30:00.000Z'))).toBe(31 * 60_000);
-      expect(msUntilNextLpRewardRun(new Date('2026-11-22T10:00:30.000Z'))).toBe(30_000);
-      expect(msUntilNextLpRewardRun(new Date('2026-11-22T10:01:00.000Z'))).toBe(60 * 60_000);
+      expect(msUntilNextLpRewardRun(new Date('2026-11-22T10:30:00.000Z'))).toBe(
+         31 * 60_000
+      );
+      expect(msUntilNextLpRewardRun(new Date('2026-11-22T10:00:30.000Z'))).toBe(
+         30_000
+      );
+      expect(msUntilNextLpRewardRun(new Date('2026-11-22T10:01:00.000Z'))).toBe(
+         60 * 60_000
+      );
    });
 
    it('skips a tick while a previous run is still in progress', async () => {
       let release!: () => void;
-      run.mockReturnValueOnce(new Promise<void>(resolve => (release = resolve)));
+      run.mockReturnValueOnce(
+         new Promise<void>(resolve => (release = resolve))
+      );
       const first = runLpRewardAccrualTick();
       await expect(runLpRewardAccrualTick()).resolves.toBe(false);
       release();

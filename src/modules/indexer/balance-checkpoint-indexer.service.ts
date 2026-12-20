@@ -121,7 +121,9 @@ function extractEntriesFromEvent(
    }
    const rawTimestamp =
       event.timestamp ?? event.tradeAt ?? event.occurredAt ?? event.createdAt;
-   const timestamp = rawTimestamp ? new Date(rawTimestamp as string | Date) : new Date();
+   const timestamp = rawTimestamp
+      ? new Date(rawTimestamp as string | Date)
+      : new Date();
    const keyId = String(event.keyId ?? event.creatorId ?? '');
    if (!keyId) {
       return [];
@@ -158,7 +160,8 @@ function extractEntriesFromEvent(
    }
 
    // Single-holder balance change event
-   const holder = event.holder ?? event.actor ?? event.ownerAddress ?? event.burnerAddress;
+   const holder =
+      event.holder ?? event.actor ?? event.ownerAddress ?? event.burnerAddress;
    const rawBalance = event.balance ?? event.newBalance ?? event.postBalance;
    if (holder && rawBalance !== undefined && rawBalance !== null) {
       entries.push({

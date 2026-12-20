@@ -92,7 +92,12 @@ export async function httpGetReferralTierHistory(
          cursor: parsed.data.cursor,
       });
       attachTimestampHeader(res);
-      sendSuccess(res, page, 200, 'Referral tier history retrieved successfully');
+      sendSuccess(
+         res,
+         page,
+         200,
+         'Referral tier history retrieved successfully'
+      );
    } catch (error) {
       if (error instanceof CursorChecksumError) {
          sendValidationError(res, 'Invalid cursor', [

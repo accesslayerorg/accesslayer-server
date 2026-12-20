@@ -94,7 +94,9 @@ async function getIndexableWhere(now: Date) {
    };
 }
 
-export async function countSitemapPages(now: Date = new Date()): Promise<number> {
+export async function countSitemapPages(
+   now: Date = new Date()
+): Promise<number> {
    const total = await prisma.creatorProfile.count({
       where: await getIndexableWhere(now),
    });
@@ -120,11 +122,18 @@ export async function getSitemapPageUrls(
    }));
 }
 
-async function cached(key: string, build: () => Promise<string>): Promise<string> {
+async function cached(
+   key: string,
+   build: () => Promise<string>
+): Promise<string> {
    const hit = await cacheGetJson<string>(`${SITEMAP_CACHE_PREFIX}${key}`);
    if (typeof hit === 'string') return hit;
    const xml = await build();
-   await cacheSetJson(`${SITEMAP_CACHE_PREFIX}${key}`, xml, SITEMAP_CACHE_TTL_SECONDS);
+   await cacheSetJson(
+      `${SITEMAP_CACHE_PREFIX}${key}`,
+      xml,
+      SITEMAP_CACHE_TTL_SECONDS
+   );
    return xml;
 }
 

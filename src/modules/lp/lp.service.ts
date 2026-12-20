@@ -123,7 +123,7 @@ export async function getLpPositionsWithLiveRewards(
    for (let i = 0; i < summaries.length; i += CHUNK_SIZE) {
       const chunk = summaries.slice(i, i + CHUNK_SIZE);
       const enrichedChunk = await Promise.all(
-         chunk.map((summary) => attachLiveRewards(summary))
+         chunk.map(summary => attachLiveRewards(summary))
       );
       results.push(...enrichedChunk);
    }
@@ -233,7 +233,9 @@ export async function getLpPoolSummary(
    }
 
    const requestedStart = now.getTime() - windowSeconds * 1000;
-   const poolStart = Math.min(...positions.map(p => new Date(p.createdAt).getTime()));
+   const poolStart = Math.min(
+      ...positions.map(p => new Date(p.createdAt).getTime())
+   );
    const start = Math.max(requestedStart, poolStart);
    const observedSeconds = (now.getTime() - start) / 1000;
    if (observedSeconds < MIN_APR_OBSERVATION_SECONDS) {

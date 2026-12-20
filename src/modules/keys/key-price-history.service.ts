@@ -42,12 +42,19 @@ export async function getKeyPriceSnapshots(
       select: { recordedAt: true, price: true, supply: true, direction: true },
    });
 
-   return snapshots.map((snapshot: { recordedAt: Date; price: bigint; supply: bigint; direction: string }) => ({
-      timestamp: snapshot.recordedAt,
-      price: snapshot.price,
-      supply: snapshot.supply,
-      direction: snapshot.direction as 'BUY' | 'SELL',
-   }));
+   return snapshots.map(
+      (snapshot: {
+         recordedAt: Date;
+         price: bigint;
+         supply: bigint;
+         direction: string;
+      }) => ({
+         timestamp: snapshot.recordedAt,
+         price: snapshot.price,
+         supply: snapshot.supply,
+         direction: snapshot.direction as 'BUY' | 'SELL',
+      })
+   );
 }
 
 /**
@@ -68,10 +75,15 @@ export async function getKeyPriceHistory(
    });
    const buckets = new Map<number, (typeof snapshots)[number]>();
    for (const snapshot of snapshots) {
-      const bucket = Math.floor(snapshot.recordedAt.getTime() / intervalMs[interval]) * intervalMs[interval];
+      const bucket =
+         Math.floor(snapshot.recordedAt.getTime() / intervalMs[interval]) *
+         intervalMs[interval];
       buckets.set(bucket, snapshot);
    }
    return Array.from(buckets.entries())
       .slice(0, 500)
-      .map(([timestamp, snapshot]) => ({ timestamp: new Date(timestamp), price: snapshot.price }));
+      .map(([timestamp, snapshot]) => ({
+         timestamp: new Date(timestamp),
+         price: snapshot.price,
+      }));
 }

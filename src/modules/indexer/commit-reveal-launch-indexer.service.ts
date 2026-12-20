@@ -39,7 +39,10 @@ function requiredString(event: IndexerChainEvent, ...fields: string[]): string {
    throw new Error(`Invalid ${event.eventType}: ${fields[0]} is required`);
 }
 
-function optionalInt(event: IndexerChainEvent, ...fields: string[]): number | undefined {
+function optionalInt(
+   event: IndexerChainEvent,
+   ...fields: string[]
+): number | undefined {
    for (const field of fields) {
       const value = event[field];
       if (value != null && Number.isInteger(Number(value))) {
@@ -55,7 +58,11 @@ function optionalDecimalString(
 ): string | undefined {
    for (const field of fields) {
       const value = event[field];
-      if (value != null && String(value).trim() !== '' && !Number.isNaN(Number(value))) {
+      if (
+         value != null &&
+         String(value).trim() !== '' &&
+         !Number.isNaN(Number(value))
+      ) {
          return String(value).trim();
       }
    }
@@ -66,8 +73,10 @@ async function handleBuyCommitted(event: IndexerChainEvent): Promise<void> {
    const keyId = requiredString(event, 'keyId', 'creatorId');
    const wallet = requiredString(event, 'wallet', 'buyer', 'actor');
    const commitment = requiredString(event, 'commitment', 'commitHash');
-   const commitEndLedger = optionalInt(event, 'commitEndLedger') ?? (event.ledger ?? 0) + 100;
-   const revealEndLedger = optionalInt(event, 'revealEndLedger') ?? commitEndLedger + 100;
+   const commitEndLedger =
+      optionalInt(event, 'commitEndLedger') ?? (event.ledger ?? 0) + 100;
+   const revealEndLedger =
+      optionalInt(event, 'revealEndLedger') ?? commitEndLedger + 100;
 
    await prisma.$transaction(async tx => {
       const window = await tx.launchWindow.upsert({

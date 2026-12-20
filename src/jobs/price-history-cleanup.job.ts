@@ -36,7 +36,8 @@ export async function cleanupExpiredPriceHistory(
    deps?: Partial<PriceHistoryCleanupDeps>
 ): Promise<PriceHistoryCleanupResult> {
    const deleteMany =
-      deps?.deleteMany ?? prisma.creatorPriceHistory.deleteMany.bind(prisma.creatorPriceHistory);
+      deps?.deleteMany ??
+      prisma.creatorPriceHistory.deleteMany.bind(prisma.creatorPriceHistory);
    const now = deps?.now ?? (() => new Date());
 
    const retentionDays = envConfig.PRICE_HISTORY_RETENTION_DAYS;
@@ -59,7 +60,9 @@ export async function cleanupExpiredPriceHistory(
       }
 
       const { count } = await deleteMany({
-         where: { id: { in: rowsToDelete.map((row: { id: string }) => row.id) } },
+         where: {
+            id: { in: rowsToDelete.map((row: { id: string }) => row.id) },
+         },
       });
       deletedCount += count;
 
@@ -88,7 +91,8 @@ export function startPriceHistoryCleanupJob() {
       return;
    }
 
-   const intervalMs = envConfig.PRICE_HISTORY_CLEANUP_INTERVAL_MINUTES * 60 * 1000;
+   const intervalMs =
+      envConfig.PRICE_HISTORY_CLEANUP_INTERVAL_MINUTES * 60 * 1000;
 
    const run = async () => {
       try {

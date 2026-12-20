@@ -22,23 +22,37 @@ describe('planShards', () => {
       for (let i = 1; i < ranges.length; i += 1) {
          expect(ranges[i].fromLedger).toBe(ranges[i - 1].toLedger + 1);
       }
-      const covered = ranges.reduce((sum, r) => sum + (r.toLedger - r.fromLedger + 1), 0);
+      const covered = ranges.reduce(
+         (sum, r) => sum + (r.toLedger - r.fromLedger + 1),
+         0
+      );
       expect(covered).toBe(1_000 - 100 + 1);
    });
 
    it('keeps shard sizes within one ledger of each other', () => {
-      const sizes = planShards(1, 10, 3).map(r => r.toLedger - r.fromLedger + 1);
+      const sizes = planShards(1, 10, 3).map(
+         r => r.toLedger - r.fromLedger + 1
+      );
       expect(sizes).toEqual([4, 3, 3]);
    });
 
    it('returns one shard covering the whole range when shards is 1', () => {
-      expect(planShards(5, 9, 1)).toEqual([{ shardIndex: 0, fromLedger: 5, toLedger: 9 }]);
+      expect(planShards(5, 9, 1)).toEqual([
+         { shardIndex: 0, fromLedger: 5, toLedger: 9 },
+      ]);
    });
 });
 
 describe('validateBackfillRequest', () => {
    it('accepts a well-formed request', () => {
-      expect(validateBackfillRequest({ contractId: CONTRACT, fromLedger: 1, toLedger: 10, shards: 2 })).toEqual([]);
+      expect(
+         validateBackfillRequest({
+            contractId: CONTRACT,
+            fromLedger: 1,
+            toLedger: 10,
+            shards: 2,
+         })
+      ).toEqual([]);
    });
 
    it('reports every problem at once', () => {
@@ -60,20 +74,35 @@ describe('validateBackfillRequest', () => {
    });
 
    it('rejects an inverted range', () => {
-      expect(validateBackfillRequest({ contractId: CONTRACT, fromLedger: 10, toLedger: 5, shards: 1 })).toEqual([
-         'fromLedger must be less than or equal to toLedger',
-      ]);
+      expect(
+         validateBackfillRequest({
+            contractId: CONTRACT,
+            fromLedger: 10,
+            toLedger: 5,
+            shards: 1,
+         })
+      ).toEqual(['fromLedger must be less than or equal to toLedger']);
    });
 
    it('rejects more shards than ledgers', () => {
-      expect(validateBackfillRequest({ contractId: CONTRACT, fromLedger: 1, toLedger: 3, shards: 4 })).toEqual([
-         'shards cannot exceed the number of ledgers in the range',
-      ]);
+      expect(
+         validateBackfillRequest({
+            contractId: CONTRACT,
+            fromLedger: 1,
+            toLedger: 3,
+            shards: 4,
+         })
+      ).toEqual(['shards cannot exceed the number of ledgers in the range']);
    });
 });
 
 describe('runKeyFor and buildBackfillPlan', () => {
-   const request = { contractId: CONTRACT, fromLedger: 1, toLedger: 100, shards: 4 };
+   const request = {
+      contractId: CONTRACT,
+      fromLedger: 1,
+      toLedger: 100,
+      shards: 4,
+   };
 
    it('derives the same key for the same request, so interrupted runs resume', () => {
       expect(runKeyFor(request)).toBe(runKeyFor({ ...request }));
@@ -81,7 +110,9 @@ describe('runKeyFor and buildBackfillPlan', () => {
 
    it('derives different keys when the range or shard count differs', () => {
       expect(runKeyFor(request)).not.toBe(runKeyFor({ ...request, shards: 5 }));
-      expect(runKeyFor(request)).not.toBe(runKeyFor({ ...request, toLedger: 101 }));
+      expect(runKeyFor(request)).not.toBe(
+         runKeyFor({ ...request, toLedger: 101 })
+      );
    });
 
    it('builds a plan carrying the run key and shard ranges', () => {
@@ -92,6 +123,8 @@ describe('runKeyFor and buildBackfillPlan', () => {
    });
 
    it('throws with the list of problems for an invalid request', () => {
-      expect(() => buildBackfillPlan({ ...request, shards: 0 })).toThrow(/invalid backfill request/);
+      expect(() => buildBackfillPlan({ ...request, shards: 0 })).toThrow(
+         /invalid backfill request/
+      );
    });
 });

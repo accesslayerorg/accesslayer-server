@@ -33,7 +33,9 @@ function getAdminWallets(): Set<string> {
    const sources = [
       process.env.ADMIN_WALLETS,
       envConfig.QUERY_COST_ADMIN_WALLETS,
-      (envConfig as Record<string, unknown>).ADMIN_MULTISIG_WALLETS as string | undefined,
+      (envConfig as Record<string, unknown>).ADMIN_MULTISIG_WALLETS as
+         | string
+         | undefined,
    ];
 
    for (const source of sources) {
@@ -83,8 +85,7 @@ export async function requireStatusAdminWallet(
    }
 
    const role = payload.role?.toLowerCase();
-   const isRoleAdmin =
-      role === 'admin' || role === 'system_admin';
+   const isRoleAdmin = role === 'admin' || role === 'system_admin';
 
    const wallet =
       (typeof payload.wallet === 'string' && payload.wallet.trim()) ||
@@ -94,8 +95,9 @@ export async function requireStatusAdminWallet(
       undefined;
 
    const adminWallets = getAdminWallets();
-   const isConfiguredAdminWallet =
-      Boolean(wallet && adminWallets.has(wallet.toLowerCase()));
+   const isConfiguredAdminWallet = Boolean(
+      wallet && adminWallets.has(wallet.toLowerCase())
+   );
 
    let isDbAdminUser = false;
    if (wallet || payload.sub) {

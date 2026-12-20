@@ -72,7 +72,11 @@ describe('roadmap.service', () => {
             title: 'Alpha',
             position: 0,
             status: 'COMPLETED',
-            reactions: [{ reaction: 'rocket' }, { reaction: 'rocket' }, { reaction: 'fire' }],
+            reactions: [
+               { reaction: 'rocket' },
+               { reaction: 'rocket' },
+               { reaction: 'fire' },
+            ],
          },
       ]);
 
@@ -171,7 +175,10 @@ describe('roadmap.service', () => {
       expect(OutboxService.enqueue).toHaveBeenCalledWith(
          mockTx,
          'roadmap.updated',
-         expect.objectContaining({ action: 'reordered', orderedIds: ['m2', 'm1'] })
+         expect.objectContaining({
+            action: 'reordered',
+            orderedIds: ['m2', 'm1'],
+         })
       );
    });
 
@@ -191,7 +198,9 @@ describe('roadmap.service', () => {
       ).rejects.toMatchObject({ statusCode: 403, code: 'HOLDER_REQUIRED' });
 
       mockPrisma.keyOwnership.findFirst.mockResolvedValue({ id: 'own-1' });
-      mockPrisma.milestoneReaction.findUnique.mockResolvedValue({ id: 'react-1' });
+      mockPrisma.milestoneReaction.findUnique.mockResolvedValue({
+         id: 'react-1',
+      });
 
       await expect(
          addMilestoneReaction({

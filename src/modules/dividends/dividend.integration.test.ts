@@ -27,9 +27,7 @@ describe('Dividend Service Integration Tests', () => {
    ): T[] {
       let paged = rows;
       if (args.cursor) {
-         const cursorIndex = paged.findIndex(
-            row => row.id === args.cursor?.id
-         );
+         const cursorIndex = paged.findIndex(row => row.id === args.cursor?.id);
          if (cursorIndex >= 0) {
             paged = paged.slice(cursorIndex + (args.skip ?? 0));
          }
@@ -48,58 +46,68 @@ describe('Dividend Service Integration Tests', () => {
       jest.spyOn(prisma.creatorProfile, 'create').mockResolvedValue({
          id: testCreatorId,
       } as any);
-      jest.spyOn(prisma.keyOwnership as any, 'create').mockImplementation(
-         async ({ data }: any) => {
+      jest
+         .spyOn(prisma.keyOwnership as any, 'create')
+         .mockImplementation(async ({ data }: any) => {
             const holding = { id: `holding-${holdings.length + 1}`, ...data };
             holdings.push(holding);
             return holding as any;
-         }
-      );
-      jest.spyOn(prisma.keyOwnership as any, 'findMany').mockImplementation(
-         async ({ where }: any = {}) =>
-            holdings.filter(
-               holding =>
-                  (!where?.creatorId || holding.creatorId === where.creatorId) &&
-                  (where?.balance?.gt === undefined ||
-                     Number(holding.balance) > where.balance.gt)
-            ) as any
-      );
-      jest.spyOn(prisma.keyOwnership as any, 'findFirst').mockImplementation(
-         async ({ where }: any = {}) =>
-            (holdings.find(
-               holding =>
-                  holding.ownerAddress === where?.ownerAddress &&
-                  holding.creatorId === where?.creatorId
-            ) as any) ?? null
-      );
+         });
+      jest
+         .spyOn(prisma.keyOwnership as any, 'findMany')
+         .mockImplementation(
+            async ({ where }: any = {}) =>
+               holdings.filter(
+                  holding =>
+                     (!where?.creatorId ||
+                        holding.creatorId === where.creatorId) &&
+                     (where?.balance?.gt === undefined ||
+                        Number(holding.balance) > where.balance.gt)
+               ) as any
+         );
+      jest
+         .spyOn(prisma.keyOwnership as any, 'findFirst')
+         .mockImplementation(
+            async ({ where }: any = {}) =>
+               (holdings.find(
+                  holding =>
+                     holding.ownerAddress === where?.ownerAddress &&
+                     holding.creatorId === where?.creatorId
+               ) as any) ?? null
+         );
 
-      jest.spyOn(prisma.dividendDistribution as any, 'create').mockImplementation(
-         async ({ data }: any) => {
+      jest
+         .spyOn(prisma.dividendDistribution as any, 'create')
+         .mockImplementation(async ({ data }: any) => {
             const distribution = {
                id: `dividend-test-snapshot-${++nextDistributionId}`,
                ...data,
             };
             distributions.push(distribution);
             return distribution as any;
-         }
-      );
-      jest.spyOn(prisma.dividendDistribution as any, 'findFirst').mockImplementation(
-         async ({ where }: any = {}) =>
-            (distributions.find(
-               distribution =>
-                  (!where?.id || distribution.id === where.id) &&
-                  (!where?.creatorId ||
-                     distribution.creatorId === where.creatorId)
-            ) as any) ?? null
-      );
-      jest.spyOn(prisma.dividendDistribution as any, 'findUnique').mockImplementation(
-         async ({ where }: any) =>
-            (distributions.find(
-               distribution => distribution.id === where?.id
-            ) as any) ?? null
-      );
-      jest.spyOn(prisma.dividendDistribution as any, 'findMany').mockImplementation(
-         async ({ where, ...pagination }: any = {}) => {
+         });
+      jest
+         .spyOn(prisma.dividendDistribution as any, 'findFirst')
+         .mockImplementation(
+            async ({ where }: any = {}) =>
+               (distributions.find(
+                  distribution =>
+                     (!where?.id || distribution.id === where.id) &&
+                     (!where?.creatorId ||
+                        distribution.creatorId === where.creatorId)
+               ) as any) ?? null
+         );
+      jest
+         .spyOn(prisma.dividendDistribution as any, 'findUnique')
+         .mockImplementation(
+            async ({ where }: any) =>
+               (distributions.find(
+                  distribution => distribution.id === where?.id
+               ) as any) ?? null
+         );
+      jest
+         .spyOn(prisma.dividendDistribution as any, 'findMany')
+         .mockImplementation(async ({ where, ...pagination }: any = {}) => {
             const rows = distributions
                .filter(
                   distribution =>
@@ -113,10 +121,10 @@ describe('Dividend Service Integration Tests', () => {
                   return dateOrder || b.id.localeCompare(a.id);
                });
             return applyPagination(rows, pagination) as any;
-         }
-      );
-      jest.spyOn(prisma.dividendClaim as any, 'createMany').mockImplementation(
-         async ({ data }: any) => {
+         });
+      jest
+         .spyOn(prisma.dividendClaim as any, 'createMany')
+         .mockImplementation(async ({ data }: any) => {
             let createdCount = 0;
             for (const row of data) {
                if (
@@ -135,10 +143,10 @@ describe('Dividend Service Integration Tests', () => {
                }
             }
             return { count: createdCount } as any;
-         }
-      );
-      jest.spyOn(prisma.dividendClaim as any, 'findMany').mockImplementation(
-         async ({ where, ...pagination }: any = {}) => {
+         });
+      jest
+         .spyOn(prisma.dividendClaim as any, 'findMany')
+         .mockImplementation(async ({ where, ...pagination }: any = {}) => {
             const rows = claims
                .filter(
                   claim =>
@@ -154,10 +162,10 @@ describe('Dividend Service Integration Tests', () => {
                   return addressOrder || a.id.localeCompare(b.id);
                });
             return applyPagination(rows, pagination) as any;
-         }
-      );
-      jest.spyOn(prisma.dividendClaim as any, 'updateMany').mockImplementation(
-         async ({ where, data }: any) => {
+         });
+      jest
+         .spyOn(prisma.dividendClaim as any, 'updateMany')
+         .mockImplementation(async ({ where, data }: any) => {
             let count = 0;
             for (const claim of claims) {
                if (
@@ -173,8 +181,7 @@ describe('Dividend Service Integration Tests', () => {
                }
             }
             return { count } as any;
-         }
-      );
+         });
    });
 
    beforeAll(async () => {
@@ -243,7 +250,7 @@ describe('Dividend Service Integration Tests', () => {
          });
 
          expect(claims).toHaveLength(3);
-         claims.forEach((claim) => {
+         claims.forEach(claim => {
             expect(claim.amountXlm.toString()).toBe('10000'); // 100 * 100 keys
          });
       });
@@ -275,7 +282,9 @@ describe('Dividend Service Integration Tests', () => {
 
          // Verify descending order
          for (let i = 0; i < result.distributions.length - 1; i++) {
-            expect(new Date(result.distributions[i].distributedAt).getTime()).toBeGreaterThanOrEqual(
+            expect(
+               new Date(result.distributions[i].distributedAt).getTime()
+            ).toBeGreaterThanOrEqual(
                new Date(result.distributions[i + 1].distributedAt).getTime()
             );
          }
@@ -328,7 +337,7 @@ describe('Dividend Service Integration Tests', () => {
          });
 
          expect(result.claims.length).toBeGreaterThan(0);
-         result.claims.forEach((claim) => {
+         result.claims.forEach(claim => {
             expect(claim.recipientAddress).toBeDefined();
             expect(claim.amountXlm).toBeDefined();
          });
@@ -380,7 +389,9 @@ describe('Dividend Service Integration Tests', () => {
       });
 
       it('AC6: should return 404 for unknown distribution ID', async () => {
-         const distribution = await getDividendDistributionById('nonexistent-dist-id');
+         const distribution = await getDividendDistributionById(
+            'nonexistent-dist-id'
+         );
          expect(distribution).toBeNull();
       });
 
@@ -421,8 +432,12 @@ describe('Dividend Service Integration Tests', () => {
          });
 
          for (let i = 0; i < result.distributions.length - 1; i++) {
-            const current = new Date(result.distributions[i].distributedAt).getTime();
-            const next = new Date(result.distributions[i + 1].distributedAt).getTime();
+            const current = new Date(
+               result.distributions[i].distributedAt
+            ).getTime();
+            const next = new Date(
+               result.distributions[i + 1].distributedAt
+            ).getTime();
             expect(current).toBeGreaterThanOrEqual(next);
          }
       });
@@ -455,7 +470,10 @@ describe('Dividend Service Integration Tests', () => {
          for (const claim of claims.claims) {
             // Verify payout calculation
             const holder = await prisma.keyOwnership.findFirst({
-               where: { ownerAddress: claim.recipientAddress, creatorId: testCreatorId },
+               where: {
+                  ownerAddress: claim.recipientAddress,
+                  creatorId: testCreatorId,
+               },
             });
 
             if (holder) {

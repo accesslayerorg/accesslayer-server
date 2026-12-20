@@ -51,7 +51,11 @@ app.use('/api/v1/keys', keysRouter);
 const db = prisma as any;
 const MIN = envConfig.TWAP_MIN_OBSERVATIONS;
 
-const KEYS: Record<string, string> = { 'key-1': 'key-1', 'key-2': 'key-2', alice: 'key-1' };
+const KEYS: Record<string, string> = {
+   'key-1': 'key-1',
+   'key-2': 'key-2',
+   alice: 'key-1',
+};
 
 function row(overrides: Record<string, unknown> = {}) {
    return {
@@ -70,7 +74,9 @@ describe('GET /api/v1/keys/:keyId/twap (#1082)', () => {
       redisStore.clear();
       jest.clearAllMocks();
       db.creatorProfile.findFirst.mockImplementation(async ({ where }: any) => {
-         const wanted: string[] = where.OR.flatMap((c: any) => Object.values(c));
+         const wanted: string[] = where.OR.flatMap((c: any) =>
+            Object.values(c)
+         );
          const hit = wanted.find(w => KEYS[w]);
          return hit ? { id: KEYS[hit] } : null;
       });
@@ -106,14 +112,21 @@ describe('GET /api/v1/keys/:keyId/twap (#1082)', () => {
 
       it('returns different values for different windows of the same key', async () => {
          db.twapSnapshot.findFirst.mockImplementation(async ({ where }: any) =>
-            row({ twapPrice: where.window === '1h' ? 1n : where.window === '4h' ? 4n : 24n })
+            row({
+               twapPrice:
+                  where.window === '1h' ? 1n : where.window === '4h' ? 4n : 24n,
+            })
          );
          const [a, b, c] = await Promise.all([
             get('key-1', '?window=1h'),
             get('key-1', '?window=4h'),
             get('key-1', '?window=24h'),
          ]);
-         expect([a, b, c].map(r => r.body.data.twap_price)).toEqual(['1', '4', '24']);
+         expect([a, b, c].map(r => r.body.data.twap_price)).toEqual([
+            '1',
+            '4',
+            '24',
+         ]);
       });
 
       it('selects the latest observation by computedAt, then ledger, then eventIndex', async () => {
@@ -139,15 +152,17 @@ describe('GET /api/v1/keys/:keyId/twap (#1082)', () => {
    });
 
    describe('validation', () => {
-      it.each([['', 'missing'], ['?window=7d', 'unsupported 7d'], ['?window=2h', 'unknown'], ['?window=', 'empty']])(
-         'returns 422 for %s window (%s)',
-         async query => {
-            const res = await get('key-1', query);
-            expect(res.status).toBe(422);
-            expect(res.body.success).toBe(false);
-            expect(db.twapSnapshot.findFirst).not.toHaveBeenCalled();
-         }
-      );
+      it.each([
+         ['', 'missing'],
+         ['?window=7d', 'unsupported 7d'],
+         ['?window=2h', 'unknown'],
+         ['?window=', 'empty'],
+      ])('returns 422 for %s window (%s)', async query => {
+         const res = await get('key-1', query);
+         expect(res.status).toBe(422);
+         expect(res.body.success).toBe(false);
+         expect(db.twapSnapshot.findFirst).not.toHaveBeenCalled();
+      });
 
       it('returns 404 for an unknown key', async () => {
          const res = await get('nope', '?window=1h');
@@ -159,14 +174,18 @@ describe('GET /api/v1/keys/:keyId/twap (#1082)', () => {
          const res = await get('alice', '?window=1h');
          expect(res.status).toBe(200);
          expect(db.twapSnapshot.findFirst).toHaveBeenCalledWith(
-            expect.objectContaining({ where: { creatorId: 'key-1', window: '1h' } })
+            expect.objectContaining({
+               where: { creatorId: 'key-1', window: '1h' },
+            })
          );
       });
    });
 
    describe('TWAPInvalid', () => {
       it('returns TWAPInvalid when observations are below the minimum', async () => {
-         db.twapSnapshot.findFirst.mockResolvedValue(row({ observationCount: MIN - 1 }));
+         db.twapSnapshot.findFirst.mockResolvedValue(
+            row({ observationCount: MIN - 1 })
+         );
 
          const res = await get('key-1', '?window=1h');
 
@@ -178,7 +197,9 @@ describe('GET /api/v1/keys/:keyId/twap (#1082)', () => {
       });
 
       it('returns a price when observations equal the minimum exactly', async () => {
-         db.twapSnapshot.findFirst.mockResolvedValue(row({ observationCount: MIN }));
+         db.twapSnapshot.findFirst.mockResolvedValue(
+            row({ observationCount: MIN })
+         );
          const res = await get('key-1', '?window=1h');
          expect(res.status).toBe(200);
       });
@@ -272,7 +293,10 @@ describe('GET /api/v1/keys/:keyId/twap (#1082)', () => {
 
          // The new event lands in the table, then the indexer invalidates.
          db.twapSnapshot.findFirst.mockResolvedValue(
-            row({ twapPrice: 99000000n, computedAt: new Date('2026-10-18T11:00:00.000Z') })
+            row({
+               twapPrice: 99000000n,
+               computedAt: new Date('2026-10-18T11:00:00.000Z'),
+            })
          );
          await processTwapUpdatedEvent(event());
 
@@ -298,12 +322,14 @@ describe('GET /api/v1/keys/:keyId/twap (#1082)', () => {
       });
 
       it('invalidates every window of the affected key', async () => {
-         for (const w of ['1h', '4h', '24h']) await get('key-1', `?window=${w}`);
+         for (const w of ['1h', '4h', '24h'])
+            await get('key-1', `?window=${w}`);
          expect(db.twapSnapshot.findFirst).toHaveBeenCalledTimes(3);
 
          await processTwapUpdatedEvent(event({ window: '4h' }));
 
-         for (const w of ['1h', '4h', '24h']) await get('key-1', `?window=${w}`);
+         for (const w of ['1h', '4h', '24h'])
+            await get('key-1', `?window=${w}`);
          expect(db.twapSnapshot.findFirst).toHaveBeenCalledTimes(6);
       });
 
@@ -315,10 +341,14 @@ describe('GET /api/v1/keys/:keyId/twap (#1082)', () => {
       });
 
       it('replaces a cached TWAPInvalid once enough observations arrive', async () => {
-         db.twapSnapshot.findFirst.mockResolvedValue(row({ observationCount: 1 }));
+         db.twapSnapshot.findFirst.mockResolvedValue(
+            row({ observationCount: 1 })
+         );
          expect((await get('key-1', '?window=1h')).status).toBe(422);
 
-         db.twapSnapshot.findFirst.mockResolvedValue(row({ observationCount: MIN }));
+         db.twapSnapshot.findFirst.mockResolvedValue(
+            row({ observationCount: MIN })
+         );
          await processTwapUpdatedEvent(event({ observationCount: MIN }));
 
          expect((await get('key-1', '?window=1h')).status).toBe(200);

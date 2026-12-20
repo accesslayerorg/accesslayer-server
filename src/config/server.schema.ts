@@ -7,9 +7,7 @@ import { booleanCoerce, optionalNonEmptyString } from './helpers';
  */
 export const serverSchema = z.object({
    PORT: z.coerce.number().default(3000),
-   MODE: z
-      .enum(['development', 'production', 'test'])
-      .default('development'),
+   MODE: z.enum(['development', 'production', 'test']).default('development'),
 
    // Public URLs
    BACKEND_URL: z.string().url(),
@@ -44,9 +42,5 @@ export const serverSchema = z.object({
 
    // Slow request threshold (#754): warn-level log for requests exceeding
    // this duration.
-   SLOW_REQUEST_THRESHOLD_MS: z.coerce
-      .number()
-      .int()
-      .positive()
-      .default(2000),
+   SLOW_REQUEST_THRESHOLD_MS: z.coerce.number().int().positive().default(2000),
 });

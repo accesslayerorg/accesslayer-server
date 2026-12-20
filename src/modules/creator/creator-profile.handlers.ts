@@ -100,10 +100,7 @@ export async function upsertCreatorProfileHandler(req: Request, res: Response) {
          ? rawIdentifier[0]
          : String(rawIdentifier);
 
-      const profile = await upsertCreatorProfile(
-         identifier,
-         body
-      );
+      const profile = await upsertCreatorProfile(identifier, body);
       return sendSuccess(
          res,
          profile,

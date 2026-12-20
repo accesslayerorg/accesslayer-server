@@ -15,7 +15,10 @@ jest.mock('@prisma/client', () => {
          this.code = opts.code;
       }
    }
-   return { Prisma: { PrismaClientKnownRequestError }, PrismaClient: jest.fn() };
+   return {
+      Prisma: { PrismaClientKnownRequestError },
+      PrismaClient: jest.fn(),
+   };
 });
 
 jest.mock('../../utils/prisma.utils', () => ({
@@ -40,10 +43,7 @@ jest.mock('../revenue/revenue.service', () => ({
    finalizeCycle: jest.fn(),
 }));
 
-import {
-   finalizeCycle,
-   getLatestEndedCycle,
-} from '../revenue/revenue.service';
+import { finalizeCycle, getLatestEndedCycle } from '../revenue/revenue.service';
 
 const app = express();
 app.use(express.json());
@@ -64,7 +64,9 @@ const auth = (wallet: string) => ({
 describe('Staking vault endpoints', () => {
    beforeEach(() => {
       jest.resetAllMocks();
-      db.protocolConfig.findUnique.mockResolvedValue({ protocolFeeBps: FEE_BPS });
+      db.protocolConfig.findUnique.mockResolvedValue({
+         protocolFeeBps: FEE_BPS,
+      });
       db.creatorProfile.findMany.mockResolvedValue([
          { id: 'c1', circulatingSupply: 10 },
          { id: 'c2', circulatingSupply: 20 },
@@ -72,10 +74,16 @@ describe('Staking vault endpoints', () => {
    });
 
    it('requires auth for position and rewards, not for summary', async () => {
-      expect((await request(app).get('/staking/vault/position')).status).toBe(401);
-      expect((await request(app).get('/staking/vault/rewards')).status).toBe(401);
+      expect((await request(app).get('/staking/vault/position')).status).toBe(
+         401
+      );
+      expect((await request(app).get('/staking/vault/rewards')).status).toBe(
+         401
+      );
       db.vaultPosition.groupBy.mockResolvedValue([]);
-      expect((await request(app).get('/staking/vault/summary')).status).toBe(200);
+      expect((await request(app).get('/staking/vault/summary')).status).toBe(
+         200
+      );
    });
 
    it('position returns the wallet share and per-key breakdown', async () => {
@@ -102,7 +110,9 @@ describe('Staking vault endpoints', () => {
       expect(res.body.data.totalValueXlm).toBeCloseTo(aliceValue, 5);
       expect(res.body.data.shareOfVault).toBeCloseTo(aliceValue / tvl, 5);
       // The wallet filter comes from the JWT, not the client.
-      expect(db.vaultPosition.findMany.mock.calls[0][0].where.wallet).toBe(ALICE);
+      expect(db.vaultPosition.findMany.mock.calls[0][0].where.wallet).toBe(
+         ALICE
+      );
    });
 
    it('position is empty for a wallet with no deposits', async () => {
@@ -149,7 +159,10 @@ describe('Staking vault endpoints', () => {
          const res = await request(app)
             .get('/staking/vault/rewards')
             .set(auth(ALICE));
-         expect(res.body.data).toMatchObject({ claimableXlm: '0', cycle: null });
+         expect(res.body.data).toMatchObject({
+            claimableXlm: '0',
+            cycle: null,
+         });
       });
 
       it('returns the vault-weighted share of the cycle pool', async () => {
@@ -170,11 +183,16 @@ describe('Staking vault endpoints', () => {
       it('returns zero once the cycle is already claimed', async () => {
          (getLatestEndedCycle as jest.Mock).mockReturnValue({ cycleIndex: 3 });
          (finalizeCycle as jest.Mock).mockResolvedValue(cycle);
-         db.revenueClaim.findUnique.mockResolvedValue({ claimedAt: new Date() });
+         db.revenueClaim.findUnique.mockResolvedValue({
+            claimedAt: new Date(),
+         });
          const res = await request(app)
             .get('/staking/vault/rewards')
             .set(auth(ALICE));
-         expect(res.body.data).toMatchObject({ claimableXlm: '0', claimed: true });
+         expect(res.body.data).toMatchObject({
+            claimableXlm: '0',
+            claimed: true,
+         });
       });
    });
 
@@ -191,7 +209,9 @@ describe('Staking vault endpoints', () => {
             if (logged.has(key)) {
                const { Prisma } = jest.requireMock('@prisma/client');
                return Promise.reject(
-                  new Prisma.PrismaClientKnownRequestError('dup', { code: 'P2002' })
+                  new Prisma.PrismaClientKnownRequestError('dup', {
+                     code: 'P2002',
+                  })
                );
             }
             logged.add(key);
@@ -203,11 +223,13 @@ describe('Staking vault endpoints', () => {
                positions.has(k) ? { quantity: positions.get(k) } : null
             );
          });
-         db.vaultPosition.upsert.mockImplementation(({ where, create }: any) => {
-            const k = `${where.wallet_creatorId.wallet}:${where.wallet_creatorId.creatorId}`;
-            positions.set(k, Number(create.quantity));
-            return Promise.resolve({});
-         });
+         db.vaultPosition.upsert.mockImplementation(
+            ({ where, create }: any) => {
+               const k = `${where.wallet_creatorId.wallet}:${where.wallet_creatorId.creatorId}`;
+               positions.set(k, Number(create.quantity));
+               return Promise.resolve({});
+            }
+         );
       });
 
       const ev = (

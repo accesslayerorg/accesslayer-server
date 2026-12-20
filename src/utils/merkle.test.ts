@@ -88,7 +88,9 @@ describe('merkle.ts utilities', () => {
             dataJson: '{"a":2,"z":1}',
          };
 
-         expect(computeEventLeafHash(eventA)).toBe(computeEventLeafHash(eventB));
+         expect(computeEventLeafHash(eventA)).toBe(
+            computeEventLeafHash(eventB)
+         );
       });
 
       it('should produce different hashes if any field is modified', () => {
@@ -146,8 +148,10 @@ describe('merkle.ts utilities', () => {
 
    describe('verifyInclusionProof', () => {
       it('should verify a valid proof', () => {
-         const l0 = '1111111111111111111111111111111111111111111111111111111111111111';
-         const l1 = '2222222222222222222222222222222222222222222222222222222222222222';
+         const l0 =
+            '1111111111111111111111111111111111111111111111111111111111111111';
+         const l1 =
+            '2222222222222222222222222222222222222222222222222222222222222222';
          const root = hashPair(l0, l1);
 
          const proof = {
@@ -160,12 +164,15 @@ describe('merkle.ts utilities', () => {
       });
 
       it('should reject a tampered leafHash', () => {
-         const l0 = '1111111111111111111111111111111111111111111111111111111111111111';
-         const l1 = '2222222222222222222222222222222222222222222222222222222222222222';
+         const l0 =
+            '1111111111111111111111111111111111111111111111111111111111111111';
+         const l1 =
+            '2222222222222222222222222222222222222222222222222222222222222222';
          const root = hashPair(l0, l1);
 
          const proof = {
-            leafHash: 'ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff',
+            leafHash:
+               'ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff',
             siblings: [{ hash: l1, side: 'right' as const }],
             root,
          };

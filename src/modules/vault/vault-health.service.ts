@@ -62,10 +62,7 @@ function round7(value: number): number {
 }
 
 /** Debt at `now`: principal plus simple interest accrued since `openedAt`. */
-export function accruedDebt(
-   position: LendingPositionInput,
-   now: Date
-): number {
+export function accruedDebt(position: LendingPositionInput, now: Date): number {
    const elapsedMs = Math.max(0, now.getTime() - position.openedAt.getTime());
    const rate = position.interestRateBps / 10_000;
    return position.principalXlm * (1 + rate * (elapsedMs / MS_PER_YEAR));

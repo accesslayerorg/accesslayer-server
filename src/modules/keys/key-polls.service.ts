@@ -191,7 +191,10 @@ export async function getKeyPolls(
    await requireKey(keyId);
 
    let cursorArgs:
-      | { cursor: { keyId_pollId: { keyId: string; pollId: string } }; skip: number }
+      | {
+           cursor: { keyId_pollId: { keyId: string; pollId: string } };
+           skip: number;
+        }
       | undefined;
    if (cursor !== null) {
       const cursorPoll = await prisma.keyPoll.findUnique({

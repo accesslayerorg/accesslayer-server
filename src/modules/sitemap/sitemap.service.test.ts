@@ -15,7 +15,9 @@ jest.mock('../../utils/prisma.utils', () => ({
          count: (...args: unknown[]) => mockCount(...args),
          findMany: (...args: unknown[]) => mockFindMany(...args),
       },
-      keyFreeze: { findMany: (...args: unknown[]) => mockFreezeFindMany(...args) },
+      keyFreeze: {
+         findMany: (...args: unknown[]) => mockFreezeFindMany(...args),
+      },
    },
 }));
 
@@ -58,7 +60,9 @@ describe('SitemapService.index', () => {
 
    it('uses exactly one page at the page-size boundary', async () => {
       mockCount.mockResolvedValue(SITEMAP_PAGE_SIZE);
-      expect((await SitemapService.index()).match(/<sitemap>/g)).toHaveLength(1);
+      expect((await SitemapService.index()).match(/<sitemap>/g)).toHaveLength(
+         1
+      );
    });
 });
 
@@ -81,7 +85,10 @@ describe('SitemapService.page', () => {
 
       expect(SITEMAP_PAGE_SIZE).toBe(10_000);
       expect(mockFindMany).toHaveBeenCalledWith(
-         expect.objectContaining({ skip: SITEMAP_PAGE_SIZE, take: SITEMAP_PAGE_SIZE })
+         expect.objectContaining({
+            skip: SITEMAP_PAGE_SIZE,
+            take: SITEMAP_PAGE_SIZE,
+         })
       );
    });
 
@@ -102,7 +109,10 @@ describe('SitemapService.page', () => {
       const now = Date.now();
       mockFreezeFindMany.mockResolvedValue([
          { keyId: 'frozen-forever', expiryTimestamp: null },
-         { keyId: 'frozen-until-later', expiryTimestamp: new Date(now + 60_000) },
+         {
+            keyId: 'frozen-until-later',
+            expiryTimestamp: new Date(now + 60_000),
+         },
          { keyId: 'freeze-expired', expiryTimestamp: new Date(now - 60_000) },
       ]);
       mockCount.mockResolvedValue(1);

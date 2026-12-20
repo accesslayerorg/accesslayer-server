@@ -7,7 +7,10 @@
 
 import { z } from 'zod';
 import { safeIntParam } from '../../utils/query.utils';
-import { MIN_PAGE_SIZE, MAX_PAGE_SIZE } from '../../constants/pagination.constants';
+import {
+   MIN_PAGE_SIZE,
+   MAX_PAGE_SIZE,
+} from '../../constants/pagination.constants';
 import { DEFAULT_REFERRED_PAGE_SIZE } from './referrals.constants';
 
 /** POST /referrals/register body. */
@@ -22,7 +25,7 @@ export const RegisterReferralSchema = z
          .trim()
          .min(1, 'referralCode is required')
          .max(64, 'referralCode must be at most 64 characters')
-         .transform((code) => code.toUpperCase()),
+         .transform(code => code.toUpperCase()),
    })
    .strict();
 

@@ -1,12 +1,23 @@
 import { prisma } from '../../utils/prisma.utils';
-import { cacheGetJson, cacheSetJson, cacheInvalidate } from '../../utils/redis.utils';
+import {
+   cacheGetJson,
+   cacheSetJson,
+   cacheInvalidate,
+} from '../../utils/redis.utils';
 import {
    computeTwapFromSnapshots,
    type TwapSnapshotPoint,
 } from './key-twap.service';
 
-import { TWAP_WINDOW_MS, type TwapWindow } from '../../constants/twap-window.constants';
-export { TWAP_WINDOW_KEYS, TWAP_WINDOW_MS, type TwapWindow } from '../../constants/twap-window.constants';
+import {
+   TWAP_WINDOW_MS,
+   type TwapWindow,
+} from '../../constants/twap-window.constants';
+export {
+   TWAP_WINDOW_KEYS,
+   TWAP_WINDOW_MS,
+   type TwapWindow,
+} from '../../constants/twap-window.constants';
 
 // Ledgers close every ~5 seconds on Stellar/Soroban
 export const TWAP_WINDOW_LEDGERS: Record<TwapWindow, number> = {
@@ -77,17 +88,22 @@ export async function getKeyTwap(
    const spotPrice = priceSnapshot
       ? priceSnapshot.currentPrice.toString()
       : snapshots.length > 0
-      ? snapshots[snapshots.length - 1].price.toString()
-      : prior
-      ? prior.price.toString()
-      : '0';
+        ? snapshots[snapshots.length - 1].price.toString()
+        : prior
+          ? prior.price.toString()
+          : '0';
 
    const twap = computeTwapFromSnapshots(
       prior?.price ?? null,
-      snapshots.map((snapshot: { price: bigint; recordedAt: Date }): TwapSnapshotPoint => ({
-         timestamp: snapshot.recordedAt,
-         price: snapshot.price,
-      })),
+      snapshots.map(
+         (snapshot: {
+            price: bigint;
+            recordedAt: Date;
+         }): TwapSnapshotPoint => ({
+            timestamp: snapshot.recordedAt,
+            price: snapshot.price,
+         })
+      ),
       windowStart.getTime(),
       now.getTime()
    );

@@ -97,8 +97,7 @@ export function parseTransferEventsFromMeta(
    resultMetaXdr: string
 ): SorobanTransferEvent[] {
    const meta = xdr.TransactionMeta.fromXDR(resultMetaXdr, 'base64');
-   const sorobanMeta =
-      meta.switch() === 3 ? meta.v3().sorobanMeta() : null;
+   const sorobanMeta = meta.switch() === 3 ? meta.v3().sorobanMeta() : null;
    if (!sorobanMeta) return [];
 
    const out: SorobanTransferEvent[] = [];

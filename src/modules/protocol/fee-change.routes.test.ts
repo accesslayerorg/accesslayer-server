@@ -67,7 +67,9 @@ describe('protocol fee routes', () => {
          nextCursor: 'h-2',
       });
 
-      const res = await request(app).get('/v1/protocol/fees/history?cursor=h-3');
+      const res = await request(app).get(
+         '/v1/protocol/fees/history?cursor=h-3'
+      );
       expect(res.status).toBe(200);
       expect(getProtocolFeesHistory).toHaveBeenCalledWith({
          cursor: 'h-3',

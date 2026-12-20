@@ -78,7 +78,11 @@ function installFakeDb() {
    v.findMany.mockImplementation(
       counted(async (args: any) =>
          violations
-            .filter(x => x.clearedAt === null && x.occurredAt < args.where.occurredAt.lt)
+            .filter(
+               x =>
+                  x.clearedAt === null &&
+                  x.occurredAt < args.where.occurredAt.lt
+            )
             .slice(0, args.take)
             .map(x => ({ id: x.id, walletAddress: x.walletAddress }))
       )
@@ -86,29 +90,39 @@ function installFakeDb() {
    v.updateMany.mockImplementation(
       counted(async (args: any) => {
          for (const x of violations) {
-            if (args.where.id.in.includes(x.id)) x.clearedAt = args.data.clearedAt;
+            if (args.where.id.in.includes(x.id))
+               x.clearedAt = args.data.clearedAt;
          }
       })
    );
    v.count.mockImplementation(
-      counted(async (args: any) => active(args.where.walletAddress, args).length)
+      counted(
+         async (args: any) => active(args.where.walletAddress, args).length
+      )
    );
    v.groupBy.mockImplementation(
       counted(async (args: any) => {
          const wallets: string[] = args.where.walletAddress.in;
          return wallets
-            .map(w => ({ walletAddress: w, _count: { _all: active(w, args).length } }))
+            .map(w => ({
+               walletAddress: w,
+               _count: { _all: active(w, args).length },
+            }))
             .filter(row => row._count._all > 0);
       })
    );
    s.findUnique.mockImplementation(
-      counted(async (args: any) =>
-         statuses.find(x => x.walletAddress === args.where.walletAddress) ?? null
+      counted(
+         async (args: any) =>
+            statuses.find(x => x.walletAddress === args.where.walletAddress) ??
+            null
       )
    );
    s.findMany.mockImplementation(
       counted(async (args: any) =>
-         statuses.filter(x => args.where.walletAddress.in.includes(x.walletAddress))
+         statuses.filter(x =>
+            args.where.walletAddress.in.includes(x.walletAddress)
+         )
       )
    );
    s.update.mockImplementation(
@@ -137,29 +151,40 @@ async function previousCleanup() {
       select: { id: true, walletAddress: true },
       take: 5000,
    });
-   if (expired.length === 0) return { clearedCount: 0, liftedSuspensions: [] as string[] };
+   if (expired.length === 0)
+      return { clearedCount: 0, liftedSuspensions: [] as string[] };
    await prisma.flashLoanViolation.updateMany({
       where: { id: { in: expired.map((row: any) => row.id) } },
       data: { clearedAt: now },
    });
    const lifted: string[] = [];
-   for (const walletAddress of [...new Set(expired.map((r: any) => r.walletAddress))] as string[]) {
+   for (const walletAddress of [
+      ...new Set(expired.map((r: any) => r.walletAddress)),
+   ] as string[]) {
       const violationCount = await prisma.flashLoanViolation.count({
          where: { walletAddress, clearedAt: null, occurredAt: { gte: cutoff } },
       });
       const status = await prisma.flashLoanGuardStatus.findUnique({
          where: { walletAddress },
-         select: { violationCount: true, suspendedAt: true, suspensionExpiresAt: true },
+         select: {
+            violationCount: true,
+            suspendedAt: true,
+            suspensionExpiresAt: true,
+         },
       });
       if (!status) continue;
       const below = violationCount < 3;
-      const expiredSuspension = !status.suspensionExpiresAt || status.suspensionExpiresAt <= now;
+      const expiredSuspension =
+         !status.suspensionExpiresAt || status.suspensionExpiresAt <= now;
       if (status.suspendedAt && below && expiredSuspension) {
          await liftWalletSuspension(walletAddress, 'system:cooldown', now);
          lifted.push(walletAddress);
          continue;
       }
-      await prisma.flashLoanGuardStatus.update({ where: { walletAddress }, data: { violationCount } });
+      await prisma.flashLoanGuardStatus.update({
+         where: { walletAddress },
+         data: { violationCount },
+      });
    }
    return { clearedCount: expired.length, liftedSuspensions: lifted };
 }
@@ -191,8 +216,10 @@ function seed(wallets: number) {
          statuses.push({
             walletAddress: wallet,
             violationCount: 9,
-            suspendedAt: i % 2 === 0 ? new Date(now.getTime() - 30 * HOUR) : null,
-            suspensionExpiresAt: i % 4 === 0 ? new Date(now.getTime() - HOUR) : null,
+            suspendedAt:
+               i % 2 === 0 ? new Date(now.getTime() - 30 * HOUR) : null,
+            suspensionExpiresAt:
+               i % 4 === 0 ? new Date(now.getTime() - HOUR) : null,
          });
       }
    }
@@ -200,7 +227,10 @@ function seed(wallets: number) {
 
 const snapshot = () => ({
    statuses: statuses.map(x => ({ ...x })),
-   cleared: violations.filter(x => x.clearedAt).map(x => x.id).sort(),
+   cleared: violations
+      .filter(x => x.clearedAt)
+      .map(x => x.id)
+      .sort(),
 });
 
 beforeEach(() => {
@@ -220,7 +250,9 @@ describe('clearExpiredFlashLoanViolations', () => {
       const afterNew = snapshot();
 
       expect(result.clearedCount).toBe(expected.clearedCount);
-      expect([...result.liftedSuspensions].sort()).toEqual([...expected.liftedSuspensions].sort());
+      expect([...result.liftedSuspensions].sort()).toEqual(
+         [...expected.liftedSuspensions].sort()
+      );
       expect(afterNew.cleared).toEqual(afterOld.cleared);
       expect(afterNew.statuses).toEqual(afterOld.statuses);
       expect(result.liftedSuspensions.length).toBeGreaterThan(0);
@@ -228,7 +260,12 @@ describe('clearExpiredFlashLoanViolations', () => {
 
    it('keeps wallets that still have violations suspended and updates their count', async () => {
       violations = [
-         { id: 'a-old', walletAddress: 'a', occurredAt: new Date(cutoff.getTime() - HOUR), clearedAt: null },
+         {
+            id: 'a-old',
+            walletAddress: 'a',
+            occurredAt: new Date(cutoff.getTime() - HOUR),
+            clearedAt: null,
+         },
          ...[1, 2, 3].map(n => ({
             id: `a-new-${n}`,
             walletAddress: 'a',
@@ -237,7 +274,12 @@ describe('clearExpiredFlashLoanViolations', () => {
          })),
       ];
       statuses = [
-         { walletAddress: 'a', violationCount: 4, suspendedAt: new Date(now.getTime() - 30 * HOUR), suspensionExpiresAt: null },
+         {
+            walletAddress: 'a',
+            violationCount: 4,
+            suspendedAt: new Date(now.getTime() - 30 * HOUR),
+            suspensionExpiresAt: null,
+         },
       ];
       const result = await clearExpiredFlashLoanViolations(now);
       expect(result.liftedSuspensions).toEqual([]);
@@ -266,7 +308,9 @@ describe('clearExpiredFlashLoanViolations', () => {
       const groupCalls = v.groupBy.mock.calls.length;
       expect(groupCalls).toBe(3); // 2500 wallets in chunks of 1000
       for (const call of v.groupBy.mock.calls) {
-         expect(call[0].where.walletAddress.in.length).toBeLessThanOrEqual(1000);
+         expect(call[0].where.walletAddress.in.length).toBeLessThanOrEqual(
+            1000
+         );
       }
       expect(v.findMany.mock.calls[0][0].take).toBe(5000);
    });
@@ -276,13 +320,22 @@ describe('clearExpiredFlashLoanViolations', () => {
       await clearExpiredFlashLoanViolations(now);
       const afterFirst = snapshot();
       const second = await clearExpiredFlashLoanViolations(now);
-      expect(second).toEqual({ cutoff, clearedCount: 0, liftedSuspensions: [] });
+      expect(second).toEqual({
+         cutoff,
+         clearedCount: 0,
+         liftedSuspensions: [],
+      });
       expect(snapshot()).toEqual(afterFirst);
    });
 
    it('ignores wallets without a status row', async () => {
       violations = [
-         { id: 'x-old', walletAddress: 'x', occurredAt: new Date(cutoff.getTime() - HOUR), clearedAt: null },
+         {
+            id: 'x-old',
+            walletAddress: 'x',
+            occurredAt: new Date(cutoff.getTime() - HOUR),
+            clearedAt: null,
+         },
       ];
       statuses = [];
       const result = await clearExpiredFlashLoanViolations(now);

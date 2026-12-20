@@ -21,7 +21,10 @@ jest.mock('../../utils/logger.utils', () => ({
 
 import { prisma } from '../../utils/prisma.utils';
 import { createAuditEntry } from './audit-log.service';
-import { clearDlqReplayHandlers, registerDlqReplayHandler } from './dlq-replay.registry';
+import {
+   clearDlqReplayHandlers,
+   registerDlqReplayHandler,
+} from './dlq-replay.registry';
 import {
    buildLiveDlqWhere,
    deleteDlqEntry,
@@ -60,7 +63,9 @@ describe('dlq-admin.service', () => {
 
    describe('buildLiveDlqWhere', () => {
       it('always excludes replayed entries and applies queue and error filters', () => {
-         expect(buildLiveDlqWhere({ queue: 'KEY_DEPTH', error: 'timeout' })).toEqual({
+         expect(
+            buildLiveDlqWhere({ queue: 'KEY_DEPTH', error: 'timeout' })
+         ).toEqual({
             replayedAt: null,
             jobType: 'KEY_DEPTH',
             failureReason: { contains: 'timeout', mode: 'insensitive' },
@@ -79,7 +84,9 @@ describe('dlq-admin.service', () => {
    describe('replayDlqEntry', () => {
       it('returns null when the entry does not exist', async () => {
          db.findUnique.mockResolvedValue(null);
-         await expect(replayDlqEntry('missing', 'admin-1', NOW)).resolves.toBeNull();
+         await expect(
+            replayDlqEntry('missing', 'admin-1', NOW)
+         ).resolves.toBeNull();
       });
 
       it('marks the entry replayed when the handler succeeds', async () => {
@@ -96,22 +103,34 @@ describe('dlq-admin.service', () => {
             data: { replayedAt: NOW, lastReplayOutcome: 'REPLAYED' },
          });
          expect(createAuditEntry).toHaveBeenCalledWith(
-            expect.objectContaining({ actorWallet: 'admin-1', actionType: 'dlq_entry_replayed' })
+            expect.objectContaining({
+               actorWallet: 'admin-1',
+               actionType: 'dlq_entry_replayed',
+            })
          );
       });
 
       it('records FAILED and keeps the entry live when the handler throws', async () => {
-         registerDlqReplayHandler('KEY_DEPTH', jest.fn().mockRejectedValue(new Error('rpc down')));
+         registerDlqReplayHandler(
+            'KEY_DEPTH',
+            jest.fn().mockRejectedValue(new Error('rpc down'))
+         );
          db.findUnique.mockResolvedValue(row());
 
          const result = await replayDlqEntry('dlq-1', 'admin-1', NOW);
 
-         expect(result).toEqual({ id: 'dlq-1', outcome: 'FAILED', error: 'rpc down' });
+         expect(result).toEqual({
+            id: 'dlq-1',
+            outcome: 'FAILED',
+            error: 'rpc down',
+         });
          expect(db.update).toHaveBeenCalledWith({
             where: { id: 'dlq-1' },
             data: { lastReplayOutcome: 'FAILED: rpc down' },
          });
-         expect(db.update.mock.calls[0][0].data).not.toHaveProperty('replayedAt');
+         expect(db.update.mock.calls[0][0].data).not.toHaveProperty(
+            'replayedAt'
+         );
       });
 
       it('records NO_HANDLER when no handler is registered for the job type', async () => {
@@ -162,10 +181,16 @@ describe('dlq-admin.service', () => {
             async (fn: (client: typeof tx) => Promise<unknown>) => fn(tx)
          );
 
-         const deleted = await deleteDlqEntry('dlq-1', 'duplicate of INC-42 cleanup', 'admin-1');
+         const deleted = await deleteDlqEntry(
+            'dlq-1',
+            'duplicate of INC-42 cleanup',
+            'admin-1'
+         );
 
          expect(deleted).toBe(true);
-         expect(tx.indexerDLQ.delete).toHaveBeenCalledWith({ where: { id: 'dlq-1' } });
+         expect(tx.indexerDLQ.delete).toHaveBeenCalledWith({
+            where: { id: 'dlq-1' },
+         });
          expect(tx.auditLog.create).toHaveBeenCalledWith({
             data: expect.objectContaining({
                actorWallet: 'admin-1',
@@ -181,14 +206,19 @@ describe('dlq-admin.service', () => {
 
       it('returns false and deletes nothing when the entry is missing', async () => {
          const tx = {
-            indexerDLQ: { findUnique: jest.fn().mockResolvedValue(null), delete: jest.fn() },
+            indexerDLQ: {
+               findUnique: jest.fn().mockResolvedValue(null),
+               delete: jest.fn(),
+            },
             auditLog: { create: jest.fn() },
          };
          (prisma.$transaction as unknown as jest.Mock).mockImplementation(
             async (fn: (client: typeof tx) => Promise<unknown>) => fn(tx)
          );
 
-         await expect(deleteDlqEntry('nope', 'reason text here', 'admin-1')).resolves.toBe(false);
+         await expect(
+            deleteDlqEntry('nope', 'reason text here', 'admin-1')
+         ).resolves.toBe(false);
          expect(tx.indexerDLQ.delete).not.toHaveBeenCalled();
          expect(tx.auditLog.create).not.toHaveBeenCalled();
       });

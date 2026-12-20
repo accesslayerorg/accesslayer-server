@@ -82,7 +82,9 @@ export function toDlqEntryView(row: IndexerDLQ): DlqEntryView {
 }
 
 /** Where clause for live entries, optionally narrowed by queue and error text. */
-export function buildLiveDlqWhere(filter: DlqEntryFilter): Prisma.IndexerDLQWhereInput {
+export function buildLiveDlqWhere(
+   filter: DlqEntryFilter
+): Prisma.IndexerDLQWhereInput {
    return {
       replayedAt: null,
       ...(filter.queue ? { jobType: filter.queue } : {}),
@@ -210,7 +212,10 @@ export async function replayDlqBatch(
    adminId: string,
    now: Date = new Date()
 ): Promise<{ requested: number; results: DlqReplayResult[] }> {
-   const limit = Math.min(input.limit ?? DLQ_MAX_REPLAY_BATCH, DLQ_MAX_REPLAY_BATCH);
+   const limit = Math.min(
+      input.limit ?? DLQ_MAX_REPLAY_BATCH,
+      DLQ_MAX_REPLAY_BATCH
+   );
 
    const where: Prisma.IndexerDLQWhereInput = input.ids?.length
       ? { id: { in: input.ids }, replayedAt: null }

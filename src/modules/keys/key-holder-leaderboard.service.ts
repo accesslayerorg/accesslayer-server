@@ -14,10 +14,7 @@ import {
    cacheInvalidate,
    cacheSetJson,
 } from '../../utils/redis.utils';
-import {
-   encodeCursor,
-   decodeCursor,
-} from '../../utils/cursor.utils';
+import { encodeCursor, decodeCursor } from '../../utils/cursor.utils';
 import { MAX_PAGE_SIZE } from '../../constants/pagination.constants';
 
 /** Number of holders returned on the first (cached) page. */
@@ -248,21 +245,31 @@ export async function onHolderBalanceChanged(
          }
       }
       try {
-         const { invalidateKeyVotingWeightCache } = await import('../governance/governance-voting-weight.service');
+         const { invalidateKeyVotingWeightCache } =
+            await import('../governance/governance-voting-weight.service');
          await invalidateKeyVotingWeightCache(creatorId);
       } catch (error) {
-         logger.warn({ error, creatorId }, 'Voting weight cache invalidation failed');
+         logger.warn(
+            { error, creatorId },
+            'Voting weight cache invalidation failed'
+         );
       }
       try {
-         const { onConcentrationBalanceChanged } = await import('../concentration/concentration.service');
+         const { onConcentrationBalanceChanged } =
+            await import('../concentration/concentration.service');
          await onConcentrationBalanceChanged(creatorId);
       } catch (error) {
-         logger.warn({ error, creatorId }, 'Balance statistic cache invalidation failed');
+         logger.warn(
+            { error, creatorId },
+            'Balance statistic cache invalidation failed'
+         );
       }
    }
 }
 
-async function getSnapshot(key: ResolvedKey): Promise<HolderLeaderboardSnapshot> {
+async function getSnapshot(
+   key: ResolvedKey
+): Promise<HolderLeaderboardSnapshot> {
    const cached = await cacheGetJson<HolderLeaderboardSnapshot>(
       holderLeaderboardCacheKey(key.id)
    );
@@ -388,7 +395,11 @@ export async function getHolderLeaderboard(
          where: {
             ...baseWhere,
             OR: [
-               ...aheadOf(cursor.balance, cursor.createdAt, cursor.ownerAddress),
+               ...aheadOf(
+                  cursor.balance,
+                  cursor.createdAt,
+                  cursor.ownerAddress
+               ),
                {
                   balance: cursor.balance as unknown as Prisma.Decimal,
                   createdAt: cursor.createdAt,

@@ -36,14 +36,20 @@ function createRedisClient(): Redis | null {
 
       client.on('ready', () => {
          // Skip circuit breaker in test mode to avoid false positives
-         if (envConfig.MODE !== 'test' || process.env.ENABLE_REDIS_CIRCUIT_BREAKER === '1') {
+         if (
+            envConfig.MODE !== 'test' ||
+            process.env.ENABLE_REDIS_CIRCUIT_BREAKER === '1'
+         ) {
             redisCircuitBreaker.recordSuccess();
          }
       });
 
       client.on('error', (error: Error) => {
          // Skip circuit breaker in test mode to avoid false positives
-         if (envConfig.MODE !== 'test' || process.env.ENABLE_REDIS_CIRCUIT_BREAKER === '1') {
+         if (
+            envConfig.MODE !== 'test' ||
+            process.env.ENABLE_REDIS_CIRCUIT_BREAKER === '1'
+         ) {
             redisCircuitBreaker.recordFailure(error);
          }
          logger.error(
@@ -79,17 +85,28 @@ export function getRedisClient(): Redis | null {
  */
 export async function cacheGet(key: string): Promise<string | null> {
    // Skip circuit breaker in test mode unless explicitly enabled
-   if ((envConfig.MODE !== 'test' || process.env.ENABLE_REDIS_CIRCUIT_BREAKER === '1') && redisCircuitBreaker.isOpen()) return null;
+   if (
+      (envConfig.MODE !== 'test' ||
+         process.env.ENABLE_REDIS_CIRCUIT_BREAKER === '1') &&
+      redisCircuitBreaker.isOpen()
+   )
+      return null;
    const client = getRedisClient();
    if (!client) return null;
    try {
       const val = await client.get(key);
-      if (envConfig.MODE !== 'test' || process.env.ENABLE_REDIS_CIRCUIT_BREAKER === '1') {
+      if (
+         envConfig.MODE !== 'test' ||
+         process.env.ENABLE_REDIS_CIRCUIT_BREAKER === '1'
+      ) {
          redisCircuitBreaker.recordSuccess();
       }
       return val;
    } catch (error) {
-      if (envConfig.MODE !== 'test' || process.env.ENABLE_REDIS_CIRCUIT_BREAKER === '1') {
+      if (
+         envConfig.MODE !== 'test' ||
+         process.env.ENABLE_REDIS_CIRCUIT_BREAKER === '1'
+      ) {
          redisCircuitBreaker.recordFailure(error);
       }
       logger.warn(
@@ -184,16 +201,27 @@ export async function cacheSetJson(
    ttlSeconds: number
 ): Promise<void> {
    // Skip circuit breaker in test mode unless explicitly enabled
-   if ((envConfig.MODE !== 'test' || process.env.ENABLE_REDIS_CIRCUIT_BREAKER === '1') && redisCircuitBreaker.isOpen()) return;
+   if (
+      (envConfig.MODE !== 'test' ||
+         process.env.ENABLE_REDIS_CIRCUIT_BREAKER === '1') &&
+      redisCircuitBreaker.isOpen()
+   )
+      return;
    const client = getRedisClient();
    if (!client) return;
    try {
       await client.set(key, JSON.stringify(value), 'EX', ttlSeconds);
-      if (envConfig.MODE !== 'test' || process.env.ENABLE_REDIS_CIRCUIT_BREAKER === '1') {
+      if (
+         envConfig.MODE !== 'test' ||
+         process.env.ENABLE_REDIS_CIRCUIT_BREAKER === '1'
+      ) {
          redisCircuitBreaker.recordSuccess();
       }
    } catch (error) {
-      if (envConfig.MODE !== 'test' || process.env.ENABLE_REDIS_CIRCUIT_BREAKER === '1') {
+      if (
+         envConfig.MODE !== 'test' ||
+         process.env.ENABLE_REDIS_CIRCUIT_BREAKER === '1'
+      ) {
          redisCircuitBreaker.recordFailure(error);
       }
       logger.warn(

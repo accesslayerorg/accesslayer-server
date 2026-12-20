@@ -148,7 +148,10 @@ export const httpAddToWhitelist: AsyncController = async (req, res, next) => {
          return sendNotFound(res, 'Key');
       }
 
-      const result = await addWalletsToWhitelist(creatorId, parsed.data.wallets);
+      const result = await addWalletsToWhitelist(
+         creatorId,
+         parsed.data.wallets
+      );
       return sendSuccess(res, result, result.added.length > 0 ? 201 : 200);
    } catch (error) {
       next(error);

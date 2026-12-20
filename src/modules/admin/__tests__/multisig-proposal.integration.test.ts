@@ -388,7 +388,9 @@ describe('Multisig Proposal Queue API (#961)', () => {
             .send({ signer: ADMIN_3 });
 
          expect(res.status).toBe(400);
-         expect(res.body.error.message).toMatch(/invalid state pending_execution/i);
+         expect(res.body.error.message).toMatch(
+            /invalid state pending_execution/i
+         );
       });
 
       it('should reject signing rejected proposal with 400', async () => {
@@ -482,7 +484,9 @@ describe('Multisig Proposal Queue API (#961)', () => {
             .send({ rejector: ADMIN_3 });
 
          expect(res.status).toBe(400);
-         expect(res.body.error.message).toMatch(/invalid state pending_execution/i);
+         expect(res.body.error.message).toMatch(
+            /invalid state pending_execution/i
+         );
       });
 
       it('should reject rejecting already rejected proposal with 400', async () => {

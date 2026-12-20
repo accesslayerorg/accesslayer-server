@@ -1,6 +1,9 @@
 // src/modules/wallets/social-recovery.routes.ts
 import { Router } from 'express';
-import { sendSuccess, sendValidationError } from '../../utils/api-response.utils';
+import {
+   sendSuccess,
+   sendValidationError,
+} from '../../utils/api-response.utils';
 import {
    getGuardianRequests,
    getRecoveryStatus,
@@ -22,7 +25,8 @@ socialRecoveryRouter.get('/:address/recovery', async (req, res, next) => {
       if (!address) {
          return sendValidationError(res, 'Invalid address');
       }
-      const viewer = typeof req.query.viewer === 'string' ? req.query.viewer : undefined;
+      const viewer =
+         typeof req.query.viewer === 'string' ? req.query.viewer : undefined;
       const status = await getRecoveryStatus(address, viewer);
       return sendSuccess(res, status);
    } catch (error) {

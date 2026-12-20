@@ -35,16 +35,22 @@ export function evaluateAudit(auditReport, exceptions, today = new Date()) {
 
    for (const entry of exceptions) {
       if (!entry.id || !entry.reason || !entry.approvedBy || !entry.expires) {
-         errors.push(`exception ${entry.id ?? '(no id)'} must include id, reason, approvedBy and expires`);
+         errors.push(
+            `exception ${entry.id ?? '(no id)'} must include id, reason, approvedBy and expires`
+         );
          continue;
       }
       const expires = new Date(`${entry.expires}T23:59:59Z`);
       if (Number.isNaN(expires.getTime())) {
-         errors.push(`exception ${entry.id} has an invalid expires date "${entry.expires}"`);
+         errors.push(
+            `exception ${entry.id} has an invalid expires date "${entry.expires}"`
+         );
          continue;
       }
       if (expires < today) {
-         errors.push(`exception ${entry.id} expired on ${entry.expires}; fix the advisory or renew with review`);
+         errors.push(
+            `exception ${entry.id} expired on ${entry.expires}; fix the advisory or renew with review`
+         );
          continue;
       }
       active.add(entry.id);
@@ -53,7 +59,9 @@ export function evaluateAudit(auditReport, exceptions, today = new Date()) {
    const blocking = [];
    for (const advisory of Object.values(auditReport.advisories ?? {})) {
       if (!BLOCKING_SEVERITIES.has(advisory.severity)) continue;
-      const covered = [...advisoryIdentifiers(advisory)].some(id => active.has(id));
+      const covered = [...advisoryIdentifiers(advisory)].some(id =>
+         active.has(id)
+      );
       if (!covered) {
          blocking.push({
             id: advisory.github_advisory_id ?? String(advisory.id),
@@ -75,16 +83,25 @@ function parseTodayFlag(argv) {
 
 function main() {
    const argv = process.argv.slice(2);
-   const positional = argv.filter(arg => !arg.startsWith('--') && !/^\d{4}-/.test(arg));
-   const [auditPath, exceptionsPath = 'security/audit-exceptions.json'] = positional;
+   const positional = argv.filter(
+      arg => !arg.startsWith('--') && !/^\d{4}-/.test(arg)
+   );
+   const [auditPath, exceptionsPath = 'security/audit-exceptions.json'] =
+      positional;
    if (!auditPath) {
-      console.error('Usage: node scripts/check-audit-exceptions.mjs <audit.json> [exceptions.json] [--today YYYY-MM-DD]');
+      console.error(
+         'Usage: node scripts/check-audit-exceptions.mjs <audit.json> [exceptions.json] [--today YYYY-MM-DD]'
+      );
       process.exit(2);
    }
 
    const auditReport = JSON.parse(readFileSync(auditPath, 'utf8'));
    const exceptions = JSON.parse(readFileSync(exceptionsPath, 'utf8'));
-   const { blocking, errors } = evaluateAudit(auditReport, exceptions, parseTodayFlag(argv));
+   const { blocking, errors } = evaluateAudit(
+      auditReport,
+      exceptions,
+      parseTodayFlag(argv)
+   );
 
    for (const error of errors) {
       console.error(`::error file=${exceptionsPath}::${error}`);

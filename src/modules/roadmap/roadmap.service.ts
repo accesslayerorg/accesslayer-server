@@ -129,13 +129,17 @@ export async function createRoadmapMilestone(input: {
          },
       });
 
-      await OutboxService.enqueue(tx as unknown as typeof prisma, 'roadmap.updated', {
-         keyId,
-         milestoneId: milestone.id,
-         action: 'created',
-         status: milestone.status,
-         updatedAt: milestone.updatedAt.toISOString(),
-      });
+      await OutboxService.enqueue(
+         tx as unknown as typeof prisma,
+         'roadmap.updated',
+         {
+            keyId,
+            milestoneId: milestone.id,
+            action: 'created',
+            status: milestone.status,
+            updatedAt: milestone.updatedAt.toISOString(),
+         }
+      );
 
       return milestone;
    });
@@ -168,7 +172,9 @@ export async function updateRoadmapMilestone(input: {
    }
 
    const nextStatus = (input.status ?? existing.status) as MilestoneStatus;
-   if (!isValidStatusTransition(existing.status as MilestoneStatus, nextStatus)) {
+   if (
+      !isValidStatusTransition(existing.status as MilestoneStatus, nextStatus)
+   ) {
       throw new RoadmapServiceError(
          400,
          'INVALID_STATUS_TRANSITION',
@@ -176,7 +182,8 @@ export async function updateRoadmapMilestone(input: {
       );
    }
 
-   const becomingDelayed = nextStatus === 'DELAYED' && existing.status !== 'DELAYED';
+   const becomingDelayed =
+      nextStatus === 'DELAYED' && existing.status !== 'DELAYED';
    const effectiveReason = input.delayReason ?? existing.delayReason;
    const effectiveRevisedDate =
       input.revisedDate !== undefined
@@ -201,10 +208,18 @@ export async function updateRoadmapMilestone(input: {
                : {}),
             ...(input.status !== undefined ? { status: input.status } : {}),
             ...(input.targetDate !== undefined
-               ? { targetDate: input.targetDate ? new Date(input.targetDate) : null }
+               ? {
+                    targetDate: input.targetDate
+                       ? new Date(input.targetDate)
+                       : null,
+                 }
                : {}),
             ...(input.revisedDate !== undefined
-               ? { revisedDate: input.revisedDate ? new Date(input.revisedDate) : null }
+               ? {
+                    revisedDate: input.revisedDate
+                       ? new Date(input.revisedDate)
+                       : null,
+                 }
                : {}),
             ...(input.delayReason !== undefined
                ? { delayReason: input.delayReason }
@@ -215,15 +230,19 @@ export async function updateRoadmapMilestone(input: {
          },
       });
 
-      await OutboxService.enqueue(tx as unknown as typeof prisma, 'roadmap.updated', {
-         keyId,
-         milestoneId: updated.id,
-         action: 'updated',
-         status: updated.status,
-         delayReason: updated.delayReason,
-         revisedDate: updated.revisedDate?.toISOString() ?? null,
-         updatedAt: updated.updatedAt.toISOString(),
-      });
+      await OutboxService.enqueue(
+         tx as unknown as typeof prisma,
+         'roadmap.updated',
+         {
+            keyId,
+            milestoneId: updated.id,
+            action: 'updated',
+            status: updated.status,
+            delayReason: updated.delayReason,
+            revisedDate: updated.revisedDate?.toISOString() ?? null,
+            updatedAt: updated.updatedAt.toISOString(),
+         }
+      );
 
       return updated;
    });
@@ -261,12 +280,16 @@ export async function reorderRoadmapMilestones(input: {
          });
       }
 
-      await OutboxService.enqueue(tx as unknown as typeof prisma, 'roadmap.updated', {
-         keyId,
-         action: 'reordered',
-         orderedIds: input.orderedIds,
-         updatedAt: new Date().toISOString(),
-      });
+      await OutboxService.enqueue(
+         tx as unknown as typeof prisma,
+         'roadmap.updated',
+         {
+            keyId,
+            action: 'reordered',
+            orderedIds: input.orderedIds,
+            updatedAt: new Date().toISOString(),
+         }
+      );
 
       return tx.roadmapMilestone.findMany({
          where: { keyId },

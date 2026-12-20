@@ -7,7 +7,7 @@ export const BalanceHistoryQuerySchema = z
       to: z.coerce.number().int().min(0).optional(),
    })
    .refine(
-      (data) =>
+      data =>
          data.from === undefined ||
          data.to === undefined ||
          data.from <= data.to,
@@ -18,7 +18,7 @@ export const PortfolioAsOfQuerySchema = z.object({
    asOf: z
       .string()
       .min(1, 'asOf ISO date is required')
-      .refine((val) => !Number.isNaN(Date.parse(val)), {
+      .refine(val => !Number.isNaN(Date.parse(val)), {
          message: 'asOf must be a valid ISO date',
       }),
 });

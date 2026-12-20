@@ -83,10 +83,12 @@ describe('Risk Disclosure Acknowledgements & Enforcement (#1318)', () => {
    });
 
    it('returns 428 with requiredVersion on protected endpoints for unaccepted wallets', async () => {
-      (prisma.disclosureVersion.findFirst as jest.Mock).mockResolvedValueOnce(v1);
-      (prisma.disclosureAcceptance.findUnique as jest.Mock).mockResolvedValueOnce(
-         null
+      (prisma.disclosureVersion.findFirst as jest.Mock).mockResolvedValueOnce(
+         v1
       );
+      (
+         prisma.disclosureAcceptance.findUnique as jest.Mock
+      ).mockResolvedValueOnce(null);
 
       const res = await request(app)
          .post('/v1/trading/prepare')
@@ -123,9 +125,9 @@ describe('Risk Disclosure Acknowledgements & Enforcement (#1318)', () => {
       expect(acceptRes.body.data.userAgentHash).not.toContain(rawUa);
 
       // Now protected endpoint succeeds
-      (prisma.disclosureAcceptance.findUnique as jest.Mock).mockResolvedValueOnce(
-         { id: 'acc-1', acceptedAt: new Date() }
-      );
+      (
+         prisma.disclosureAcceptance.findUnique as jest.Mock
+      ).mockResolvedValueOnce({ id: 'acc-1', acceptedAt: new Date() });
       const tradeRes = await request(app)
          .post('/v1/trading/prepare')
          .set('x-test-wallet', 'GWALLET_TRADER')
@@ -134,7 +136,9 @@ describe('Risk Disclosure Acknowledgements & Enforcement (#1318)', () => {
    });
 
    it('returns 409 when accepting an outdated disclosure version', async () => {
-      (prisma.disclosureVersion.findFirst as jest.Mock).mockResolvedValueOnce(v2);
+      (prisma.disclosureVersion.findFirst as jest.Mock).mockResolvedValueOnce(
+         v2
+      );
 
       const res = await request(app)
          .post('/v1/disclosures/accept')
@@ -169,10 +173,12 @@ describe('Risk Disclosure Acknowledgements & Enforcement (#1318)', () => {
       });
 
       // Wallet that only accepted v1 now receives 428 for v2
-      (prisma.disclosureVersion.findFirst as jest.Mock).mockResolvedValueOnce(v2);
-      (prisma.disclosureAcceptance.findUnique as jest.Mock).mockResolvedValueOnce(
-         null
+      (prisma.disclosureVersion.findFirst as jest.Mock).mockResolvedValueOnce(
+         v2
       );
+      (
+         prisma.disclosureAcceptance.findUnique as jest.Mock
+      ).mockResolvedValueOnce(null);
 
       const tradeRes = await request(app)
          .post('/v1/trading/prepare')

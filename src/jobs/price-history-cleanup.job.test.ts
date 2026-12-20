@@ -86,8 +86,12 @@ describe('price-history-cleanup.job', () => {
 
    it('batches deletes across multiple pages when the backlog is large', async () => {
       const now = new Date('2026-02-01T00:00:00.000Z');
-      const firstBatch = Array.from({ length: 2 }, (_, i) => ({ id: `p1-${i}` }));
-      const secondBatch = Array.from({ length: 1 }, (_, i) => ({ id: `p2-${i}` }));
+      const firstBatch = Array.from({ length: 2 }, (_, i) => ({
+         id: `p1-${i}`,
+      }));
+      const secondBatch = Array.from({ length: 1 }, (_, i) => ({
+         id: `p2-${i}`,
+      }));
       mockPrisma.creatorPriceHistory.findMany
          .mockResolvedValueOnce(firstBatch)
          .mockResolvedValueOnce(secondBatch);
@@ -104,7 +108,9 @@ describe('price-history-cleanup.job', () => {
       });
 
       expect(result.deletedCount).toBe(3);
-      expect(mockPrisma.creatorPriceHistory.deleteMany).toHaveBeenCalledTimes(2);
+      expect(mockPrisma.creatorPriceHistory.deleteMany).toHaveBeenCalledTimes(
+         2
+      );
    });
 
    it('leaves rows within the retention window untouched', async () => {

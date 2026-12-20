@@ -77,7 +77,10 @@ export async function getKeyPrice(
          return cached;
       }
    } catch (err) {
-      logger.warn({ err, keyId, quantity }, 'Failed to read key price from cache');
+      logger.warn(
+         { err, keyId, quantity },
+         'Failed to read key price from cache'
+      );
    }
 
    // ── DB lookup ─────────────────────────────────────────
@@ -98,7 +101,9 @@ export async function getKeyPrice(
    );
    const rawBaseExponent = creatorRecord.baseExponent;
    const baseExponent: number =
-      typeof rawBaseExponent === 'number' && Number.isInteger(rawBaseExponent) && rawBaseExponent >= 0
+      typeof rawBaseExponent === 'number' &&
+      Number.isInteger(rawBaseExponent) &&
+      rawBaseExponent >= 0
          ? rawBaseExponent
          : 1;
 
@@ -111,14 +116,25 @@ export async function getKeyPrice(
    const currentSpot = spotPrice(currentSupply, milestones, baseExponent);
 
    // ── Buy side ──────────────────────────────────────────
-   const totalBuyCost = buyCost(currentSupply, quantity, milestones, baseExponent);
+   const totalBuyCost = buyCost(
+      currentSupply,
+      quantity,
+      milestones,
+      baseExponent
+   );
    const buyUnitPrice = quantity > 0 ? totalBuyCost / BigInt(quantity) : 0n;
 
    // ── Sell side (null when impossible) ─────────────────
    let sell: KeyPriceSellSide | null = null;
    if (quantity <= currentSupply) {
-      const totalSellProceeds = sellProceeds(currentSupply, quantity, milestones, baseExponent);
-      const sellUnitPrice = quantity > 0 ? totalSellProceeds / BigInt(quantity) : 0n;
+      const totalSellProceeds = sellProceeds(
+         currentSupply,
+         quantity,
+         milestones,
+         baseExponent
+      );
+      const sellUnitPrice =
+         quantity > 0 ? totalSellProceeds / BigInt(quantity) : 0n;
       sell = {
          unitPrice: sellUnitPrice.toString(),
          totalProceeds: totalSellProceeds.toString(),

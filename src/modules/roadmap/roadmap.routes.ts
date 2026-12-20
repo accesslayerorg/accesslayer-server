@@ -67,7 +67,12 @@ function handleRoadmapError(
    context: string
 ): void {
    if (error instanceof RoadmapServiceError) {
-      sendError(res, error.statusCode, error.code as ErrorCodeType, error.message);
+      sendError(
+         res,
+         error.statusCode,
+         error.code as ErrorCodeType,
+         error.message
+      );
       return;
    }
    logger.error({ error }, context);

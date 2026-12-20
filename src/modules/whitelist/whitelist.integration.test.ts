@@ -16,11 +16,18 @@ describe('Whitelist Endpoint Integration Tests (#1084)', () => {
    let app: any;
    const testCreatorId = 'key-test-creator-1084';
    const testCreatorHandle = 'test-creator-1084';
-   const whitelistedWallet = 'GBTEST00000000000000000000000000000000000000000000000001';
-   const nonWhitelistedWallet = 'GBTEST00000000000000000000000000000000000000000000000002';
-   const thirdWallet = 'GBTEST00000000000000000000000000000000000000000000000003';
+   const whitelistedWallet =
+      'GBTEST00000000000000000000000000000000000000000000000001';
+   const nonWhitelistedWallet =
+      'GBTEST00000000000000000000000000000000000000000000000002';
+   const thirdWallet =
+      'GBTEST00000000000000000000000000000000000000000000000003';
 
-   let whitelistDb: Array<{ address: string; creatorId: string; createdAt: Date }>;
+   let whitelistDb: Array<{
+      address: string;
+      creatorId: string;
+      createdAt: Date;
+   }>;
    const memoryCache = new Map<string, any>();
 
    beforeAll(async () => {
@@ -39,36 +46,43 @@ describe('Whitelist Endpoint Integration Tests (#1084)', () => {
       setOnChainWhitelistFetcher(null);
 
       // Mock prisma.creatorProfile
-      (prisma.creatorProfile.findFirst as any).mockImplementation((args: any) => {
-         const conditions = args?.where?.OR || [args?.where];
-         const matches = conditions.some(
-            (c: any) =>
-               c?.id === testCreatorId ||
-               c?.handle === testCreatorHandle ||
-               c?.id === 'mock-id'
-         );
-         if (matches) {
-            return Promise.resolve({
-               id: testCreatorId,
-               handle: testCreatorHandle,
-               displayName: 'Test Creator',
-               userId: 'user-1',
-            });
+      (prisma.creatorProfile.findFirst as any).mockImplementation(
+         (args: any) => {
+            const conditions = args?.where?.OR || [args?.where];
+            const matches = conditions.some(
+               (c: any) =>
+                  c?.id === testCreatorId ||
+                  c?.handle === testCreatorHandle ||
+                  c?.id === 'mock-id'
+            );
+            if (matches) {
+               return Promise.resolve({
+                  id: testCreatorId,
+                  handle: testCreatorHandle,
+                  displayName: 'Test Creator',
+                  userId: 'user-1',
+               });
+            }
+            return Promise.resolve(null);
          }
-         return Promise.resolve(null);
-      });
+      );
 
-      (prisma.creatorProfile.findUnique as any).mockImplementation((args: any) => {
-         if (args?.where?.id === testCreatorId || args?.where?.id === 'mock-id') {
-            return Promise.resolve({
-               id: testCreatorId,
-               handle: testCreatorHandle,
-               displayName: 'Test Creator',
-               userId: 'user-1',
-            });
+      (prisma.creatorProfile.findUnique as any).mockImplementation(
+         (args: any) => {
+            if (
+               args?.where?.id === testCreatorId ||
+               args?.where?.id === 'mock-id'
+            ) {
+               return Promise.resolve({
+                  id: testCreatorId,
+                  handle: testCreatorHandle,
+                  displayName: 'Test Creator',
+                  userId: 'user-1',
+               });
+            }
+            return Promise.resolve(null);
          }
-         return Promise.resolve(null);
-      });
+      );
 
       // Mock prisma.registeredKey
       (prisma.registeredKey.findFirst as any).mockImplementation(() =>
@@ -98,7 +112,9 @@ describe('Whitelist Endpoint Integration Tests (#1084)', () => {
 
       (prisma.whitelist.count as any).mockImplementation((args: any) => {
          const creatorId = args?.where?.creatorId;
-         const count = whitelistDb.filter(w => w.creatorId === creatorId).length;
+         const count = whitelistDb.filter(
+            w => w.creatorId === creatorId
+         ).length;
          return Promise.resolve(count);
       });
 
@@ -107,7 +123,9 @@ describe('Whitelist Endpoint Integration Tests (#1084)', () => {
          for (const item of args?.data || []) {
             if (
                !whitelistDb.some(
-                  w => w.creatorId === item.creatorId && w.address === item.address
+                  w =>
+                     w.creatorId === item.creatorId &&
+                     w.address === item.address
                )
             ) {
                whitelistDb.push({ ...item, createdAt: new Date() });
@@ -130,18 +148,21 @@ describe('Whitelist Endpoint Integration Tests (#1084)', () => {
       });
 
       // Cache spies with in-memory backing
-      jest.spyOn(cacheUtils, 'cacheGetJson').mockImplementation(async (key: string) => {
-         return memoryCache.has(key) ? memoryCache.get(key) : null;
-      });
+      jest
+         .spyOn(cacheUtils, 'cacheGetJson')
+         .mockImplementation(async (key: string) => {
+            return memoryCache.has(key) ? memoryCache.get(key) : null;
+         });
 
-      jest.spyOn(cacheUtils, 'cacheSetJson').mockImplementation(
-         async (key: string, value: any) => {
+      jest
+         .spyOn(cacheUtils, 'cacheSetJson')
+         .mockImplementation(async (key: string, value: any) => {
             memoryCache.set(key, value);
-         }
-      );
+         });
 
-      jest.spyOn(cacheUtils, 'cacheInvalidate').mockImplementation(
-         async (...patterns: string[]) => {
+      jest
+         .spyOn(cacheUtils, 'cacheInvalidate')
+         .mockImplementation(async (...patterns: string[]) => {
             for (const pattern of patterns) {
                if (pattern.includes('*')) {
                   const prefix = pattern.replace('*', '');
@@ -154,8 +175,7 @@ describe('Whitelist Endpoint Integration Tests (#1084)', () => {
                   memoryCache.delete(pattern);
                }
             }
-         }
-      );
+         });
    });
 
    afterEach(() => {
@@ -171,7 +191,10 @@ describe('Whitelist Endpoint Integration Tests (#1084)', () => {
          expect(response.status).toBe(200);
          expect(response.body.success).toBe(true);
          expect(response.body.data).toHaveProperty('is_whitelisted', true);
-         expect(response.body.data).toHaveProperty('whitelist_mode_enabled', true);
+         expect(response.body.data).toHaveProperty(
+            'whitelist_mode_enabled',
+            true
+         );
          // Backward-compatible properties
          expect(response.body.data).toHaveProperty('isApproved', true);
          expect(response.body.data).toHaveProperty('whitelistEnabled', true);
@@ -249,7 +272,10 @@ describe('Whitelist Endpoint Integration Tests (#1084)', () => {
 
          expect(response.status).toBe(200);
          expect(response.body.success).toBe(true);
-         expect(response.body.data).toHaveProperty('whitelist_mode_enabled', true);
+         expect(response.body.data).toHaveProperty(
+            'whitelist_mode_enabled',
+            true
+         );
          expect(response.body.data).toHaveProperty('results');
          expect(response.body.data.results).toHaveLength(3);
 
@@ -282,7 +308,9 @@ describe('Whitelist Endpoint Integration Tests (#1084)', () => {
 
          expect(response.status).toBe(200);
          expect(response.body.data.whitelist_mode_enabled).toBe(false);
-         expect(response.body.data.results.every((r: any) => !r.is_whitelisted)).toBe(true);
+         expect(
+            response.body.data.results.every((r: any) => !r.is_whitelisted)
+         ).toBe(true);
       });
 
       it('returns 404 for unknown key in bulk check', async () => {
@@ -377,7 +405,10 @@ describe('Whitelist Endpoint Integration Tests (#1084)', () => {
 
    describe('Cache Invalidation on WalletWhitelisted and WalletRemovedFromWhitelist events', () => {
       it('AC2: invalidates cache for specific key/wallet pair on WalletWhitelisted', async () => {
-         const key = buildWhitelistCacheKey(testCreatorId, nonWhitelistedWallet);
+         const key = buildWhitelistCacheKey(
+            testCreatorId,
+            nonWhitelistedWallet
+         );
          // Seed cache with stale non-whitelisted status
          memoryCache.set(key, {
             is_whitelisted: false,
@@ -402,7 +433,9 @@ describe('Whitelist Endpoint Integration Tests (#1084)', () => {
          // Database should now have the wallet
          expect(
             whitelistDb.some(
-               w => w.creatorId === testCreatorId && w.address === nonWhitelistedWallet
+               w =>
+                  w.creatorId === testCreatorId &&
+                  w.address === nonWhitelistedWallet
             )
          ).toBe(true);
 
@@ -439,7 +472,9 @@ describe('Whitelist Endpoint Integration Tests (#1084)', () => {
          // Database should no longer have the wallet
          expect(
             whitelistDb.some(
-               w => w.creatorId === testCreatorId && w.address === whitelistedWallet
+               w =>
+                  w.creatorId === testCreatorId &&
+                  w.address === whitelistedWallet
             )
          ).toBe(false);
 
@@ -452,7 +487,10 @@ describe('Whitelist Endpoint Integration Tests (#1084)', () => {
 
       it('supports single wallet property in event', async () => {
          const key = buildWhitelistCacheKey(testCreatorId, thirdWallet);
-         memoryCache.set(key, { is_whitelisted: false, whitelist_mode_enabled: true });
+         memoryCache.set(key, {
+            is_whitelisted: false,
+            whitelist_mode_enabled: true,
+         });
 
          await processWhitelistEvents([
             {
@@ -476,7 +514,10 @@ describe('Whitelist Endpoint Integration Tests (#1084)', () => {
 
    describe('Service Function Unit Tests', () => {
       it('getWhitelistStatus returns correct flags for whitelisted wallet', async () => {
-         const status = await getWhitelistStatus(testCreatorId, whitelistedWallet);
+         const status = await getWhitelistStatus(
+            testCreatorId,
+            whitelistedWallet
+         );
          expect(status.is_whitelisted).toBe(true);
          expect(status.whitelist_mode_enabled).toBe(true);
          expect(status.isApproved).toBe(true);

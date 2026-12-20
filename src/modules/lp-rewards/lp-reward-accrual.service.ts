@@ -44,7 +44,9 @@ export const LP_REWARD_SETTLE_MS = 60 * 1000;
 /** Another worker advanced this key's cursor first. */
 export class EpochAlreadyProcessedError extends Error {
    constructor(keyId: string, epochStart: Date) {
-      super(`LP reward epoch ${epochStart.toISOString()} already processed for key ${keyId}`);
+      super(
+         `LP reward epoch ${epochStart.toISOString()} already processed for key ${keyId}`
+      );
       this.name = 'EpochAlreadyProcessedError';
    }
 }
@@ -60,7 +62,12 @@ export interface LpRewardEpochResult {
    carriedOverAmount: string;
    totalEligibleLpTokens: string;
    positionCount: number;
-   allocations: Array<{ positionId: string; wallet: string; eligibleLpTokens: string; amount: string }>;
+   allocations: Array<{
+      positionId: string;
+      wallet: string;
+      eligibleLpTokens: string;
+      amount: string;
+   }>;
 }
 
 export interface LpRewardAccrualRunResult {
@@ -73,7 +80,9 @@ export interface LpRewardAccrualRunResult {
 
 /** Start of the UTC hour containing `date`. */
 export function epochFloor(date: Date): Date {
-   return new Date(Math.floor(date.getTime() / LP_REWARD_EPOCH_MS) * LP_REWARD_EPOCH_MS);
+   return new Date(
+      Math.floor(date.getTime() / LP_REWARD_EPOCH_MS) * LP_REWARD_EPOCH_MS
+   );
 }
 
 /** End of the latest epoch that is closed and past the settle delay. */
@@ -101,7 +110,10 @@ export async function processKeyLpRewardEpoch(
 
          // 1. Fund the pool from this epoch's trading fees.
          const trades = await tx.trade.findMany({
-            where: { creatorId: keyId, createdAt: { gte: epochStart, lt: epochEnd } },
+            where: {
+               creatorId: keyId,
+               createdAt: { gte: epochStart, lt: epochEnd },
+            },
             select: { price: true, quantity: true },
          });
          const { volume, skipped } = sumTradeVolume(trades);
@@ -226,9 +238,14 @@ export async function processKeyLpRewardEpoch(
 
 /** Keys with LP positions, an existing pool, or trades in the latest epoch. */
 async function discoverKeys(latestEpochEnd: Date): Promise<string[]> {
-   const latestEpochStart = new Date(latestEpochEnd.getTime() - LP_REWARD_EPOCH_MS);
+   const latestEpochStart = new Date(
+      latestEpochEnd.getTime() - LP_REWARD_EPOCH_MS
+   );
    const [positions, pools, trades] = await Promise.all([
-      prisma.keyLpPosition.findMany({ distinct: ['keyId'], select: { keyId: true } }),
+      prisma.keyLpPosition.findMany({
+         distinct: ['keyId'],
+         select: { keyId: true },
+      }),
       prisma.keyLpRewardPool.findMany({ select: { keyId: true } }),
       prisma.trade.findMany({
          where: { createdAt: { gte: latestEpochStart, lt: latestEpochEnd } },
@@ -265,7 +282,10 @@ async function processKey(
 
    const results: LpRewardEpochResult[] = [];
    let cursor = pool.lastEpochEnd;
-   while (cursor.getTime() < latestEpochEnd.getTime() && results.length < maxEpochsPerKey) {
+   while (
+      cursor.getTime() < latestEpochEnd.getTime() &&
+      results.length < maxEpochsPerKey
+   ) {
       try {
          results.push(await processKeyLpRewardEpoch(keyId, cursor, lpFeeBps));
       } catch (error) {
@@ -294,7 +314,12 @@ export async function runLpRewardAccrual(
 
    for (const keyId of keys) {
       try {
-         const results = await processKey(keyId, latestEpochEnd, maxEpochsPerKey, lpFeeBps);
+         const results = await processKey(
+            keyId,
+            latestEpochEnd,
+            maxEpochsPerKey,
+            lpFeeBps
+         );
          processedEpochs += results.length;
          for (const r of results) distributed += BigInt(r.distributedAmount);
       } catch (error) {

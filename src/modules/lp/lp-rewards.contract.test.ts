@@ -10,13 +10,17 @@ import {
 import { envConfig } from '../../config';
 
 const TEST_WALLET = 'GAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAWHF';
-const TEST_CONTRACT = 'CAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD2KM';
+const TEST_CONTRACT =
+   'CAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD2KM';
 const TEST_KEY = 'key-test-123';
 
 describe('lp-rewards.contract', () => {
    describe('buildGetLpRewardsArgs', () => {
       it('builds wallet and keyId arguments as ScVals', () => {
-         const [walletArg, keyIdArg] = buildGetLpRewardsArgs(TEST_WALLET, TEST_KEY);
+         const [walletArg, keyIdArg] = buildGetLpRewardsArgs(
+            TEST_WALLET,
+            TEST_KEY
+         );
          expect(walletArg).toBeDefined();
          expect(keyIdArg).toBeDefined();
          expect(keyIdArg.switch()).toBe(xdr.ScValType.scvString());
@@ -25,7 +29,9 @@ describe('lp-rewards.contract', () => {
 
    describe('decodeLpRewardsScVal', () => {
       it('decodes u64 into decimal string preserving precision', () => {
-         const scVal = xdr.ScVal.scvU64(xdr.Uint64.fromString('1234567890123456789')).toXDR('base64');
+         const scVal = xdr.ScVal.scvU64(
+            xdr.Uint64.fromString('1234567890123456789')
+         ).toXDR('base64');
          expect(decodeLpRewardsScVal(scVal)).toBe('1234567890123456789');
       });
 
@@ -111,7 +117,9 @@ describe('lp-rewards.contract', () => {
             })
          ).rejects.toThrow(LpRewardsFetchError);
 
-         const mockNetworkFail = jest.fn().mockRejectedValue(new Error('Connection refused'));
+         const mockNetworkFail = jest
+            .fn()
+            .mockRejectedValue(new Error('Connection refused'));
          await expect(
             getLpRewardsLive(TEST_WALLET, TEST_KEY, {
                contractIdOverride: TEST_CONTRACT,

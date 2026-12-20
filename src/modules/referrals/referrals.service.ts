@@ -337,23 +337,31 @@ export async function listReferredWallets(
    // `refereeAddress` is unique per referral, so it doubles as the key that
    // lets the cursor builder recover the row id of the page's last item.
    const cursorByReferee = new Map<string, string>(
-      rows.map((row: { refereeAddress: string; createdAt: Date; id: string }) => [
-         row.refereeAddress,
-         encodeCursor({
-            joinedAt: row.createdAt.toISOString(),
-            id: row.id,
-         }),
-      ])
+      rows.map(
+         (row: { refereeAddress: string; createdAt: Date; id: string }) => [
+            row.refereeAddress,
+            encodeCursor({
+               joinedAt: row.createdAt.toISOString(),
+               id: row.id,
+            }),
+         ]
+      )
    );
 
-   const items: ReferredWallet[] = rows.map((row: { refereeAddress: string; createdAt: Date; firstTradeAt: Date | null }) => ({
-      refereeAddress: row.refereeAddress,
-      joinedAt: row.createdAt.toISOString(),
-      firstTradeAt: row.firstTradeAt ? row.firstTradeAt.toISOString() : null,
-      hasCompletedFirstTrade: row.firstTradeAt !== null,
-      status: toStatus(row.firstTradeAt),
-      earnedXlm: roundXlm(earned.get(row.refereeAddress) ?? 0),
-   }));
+   const items: ReferredWallet[] = rows.map(
+      (row: {
+         refereeAddress: string;
+         createdAt: Date;
+         firstTradeAt: Date | null;
+      }) => ({
+         refereeAddress: row.refereeAddress,
+         joinedAt: row.createdAt.toISOString(),
+         firstTradeAt: row.firstTradeAt ? row.firstTradeAt.toISOString() : null,
+         hasCompletedFirstTrade: row.firstTradeAt !== null,
+         status: toStatus(row.firstTradeAt),
+         earnedXlm: roundXlm(earned.get(row.refereeAddress) ?? 0),
+      })
+   );
 
    return buildPaginatedResponse(
       items,
@@ -536,7 +544,7 @@ export async function recordTradeReferralReward(
    }
 
    if (withhold) {
-      const outcome = await prisma.$transaction(async (tx) => {
+      const outcome = await prisma.$transaction(async tx => {
          // The first flagged trade records the verdict; concurrent trades for
          // the same referee converge on the same row.
          const hold =

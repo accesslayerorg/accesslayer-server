@@ -99,7 +99,11 @@ export function keysDetailScenario() {
       'GET /v1/keys/:id has id': r => {
          try {
             const body = JSON.parse(r.body);
-            return !!(body.data?.id || body.data?.creatorId || body.data?.profile?.id);
+            return !!(
+               body.data?.id ||
+               body.data?.creatorId ||
+               body.data?.profile?.id
+            );
          } catch (_e) {
             return false;
          }
@@ -149,7 +153,11 @@ export function ordersScenario() {
       'POST /v1/orders order placed': r => {
          try {
             const body = JSON.parse(r.body);
-            return !!(body.data?.orderId || body.data?.tradeId || body.data?.id);
+            return !!(
+               body.data?.orderId ||
+               body.data?.tradeId ||
+               body.data?.id
+            );
          } catch (_e) {
             return false;
          }

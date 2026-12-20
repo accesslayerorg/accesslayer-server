@@ -82,16 +82,16 @@ function wireProposalMocks(store: ProposalStore, options = OPTIONS) {
       status: store.status,
    }));
 
-   mockPrisma.governanceProposal.update.mockImplementation(async (args: any) => {
-      store.total = args.data.totalVotingWeight;
-      store.results = args.data.results;
-      return { totalVotingWeight: store.total, results: store.results };
-   });
+   mockPrisma.governanceProposal.update.mockImplementation(
+      async (args: any) => {
+         store.total = args.data.totalVotingWeight;
+         store.results = args.data.results;
+         return { totalVotingWeight: store.total, results: store.results };
+      }
+   );
 }
 
-function wireSupportingMocks(
-   opts: { voted?: boolean; balance?: number } = {}
-) {
+function wireSupportingMocks(opts: { voted?: boolean; balance?: number } = {}) {
    const { voted = false, balance = 5 } = opts;
    mockPrisma.governanceVote.findUnique.mockResolvedValue(
       voted ? { id: 'existing-vote' } : null
@@ -100,16 +100,22 @@ function wireSupportingMocks(
    mockPrisma.keyOwnership.findUnique.mockResolvedValue({
       balance: balance ?? 0,
    });
-   mockPrisma.keyOwnership.aggregate.mockResolvedValue({ _sum: { balance: 0 } });
+   mockPrisma.keyOwnership.aggregate.mockResolvedValue({
+      _sum: { balance: 0 },
+   });
    mockPrisma.voteDelegation.findMany.mockResolvedValue([]);
    mockPrisma.voteDelegation.count.mockResolvedValue(0);
    mockPrisma.activity.create.mockResolvedValue({});
-   mockPrisma.$transaction.mockImplementation(async (cb: any) => cb(mockPrisma));
+   mockPrisma.$transaction.mockImplementation(async (cb: any) =>
+      cb(mockPrisma)
+   );
 }
 
 beforeEach(() => {
    jest.clearAllMocks();
-   mockPrisma.$transaction.mockImplementation(async (cb: any) => cb(mockPrisma));
+   mockPrisma.$transaction.mockImplementation(async (cb: any) =>
+      cb(mockPrisma)
+   );
 });
 
 describe('applyVoteWeight', () => {
@@ -172,7 +178,10 @@ describe('applyVoteWeight', () => {
       expect(empty.results.Yes).toBe('7');
 
       const undefinedResults = applyVoteWeight(
-         { totalVotingWeight: '0', results: undefined as unknown as Record<string, string> },
+         {
+            totalVotingWeight: '0',
+            results: undefined as unknown as Record<string, string>,
+         },
          '4',
          'Yes'
       );
@@ -231,7 +240,12 @@ describe('castKeyProposalVote', () => {
          _sum: { balance: 7 },
       });
 
-      const result = await castKeyProposalVote(KEY_ID, PROPOSAL_ID, 0, 'walletA');
+      const result = await castKeyProposalVote(
+         KEY_ID,
+         PROPOSAL_ID,
+         0,
+         'walletA'
+      );
 
       expect(result).toMatchObject({
          weight: '12',

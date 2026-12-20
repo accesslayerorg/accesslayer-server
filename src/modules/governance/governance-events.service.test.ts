@@ -80,7 +80,8 @@ beforeEach(() => {
    // findMany understands the type filter, cursor window, ordering and take.
    table.findMany.mockImplementation(async args => {
       let result = [...rows];
-      if (args.where.type) result = result.filter(r => r.type === args.where.type);
+      if (args.where.type)
+         result = result.filter(r => r.type === args.where.type);
       if (args.where.OR) {
          const [older, tie] = args.where.OR;
          result = result.filter(
@@ -99,10 +100,11 @@ beforeEach(() => {
    });
 
    // findFirst understands the type filter and ledger-descending order.
-   table.findFirst.mockImplementation(async args =>
-      rows
-         .filter(r => r.type === args.where.type)
-         .sort((a, b) => (b.ledger ?? 0) - (a.ledger ?? 0))[0] ?? null
+   table.findFirst.mockImplementation(
+      async args =>
+         rows
+            .filter(r => r.type === args.where.type)
+            .sort((a, b) => (b.ledger ?? 0) - (a.ledger ?? 0))[0] ?? null
    );
 });
 
@@ -192,9 +194,21 @@ describe('getCurrentAdmin', () => {
    it('takes the current admin from the latest accepted event and the pending admin from the latest proposal', async () => {
       rows = [
          stored(1, 1, { type: 'admin_accepted', actor: 'GOLD', ledger: 10 }),
-         stored(2, 2, { type: 'admin_accepted', actor: 'GCURRENT', ledger: 20 }),
-         stored(3, 3, { type: 'admin_proposed', target: 'GOLDPENDING', ledger: 15 }),
-         stored(4, 4, { type: 'admin_proposed', target: 'GPENDING', ledger: 25 }),
+         stored(2, 2, {
+            type: 'admin_accepted',
+            actor: 'GCURRENT',
+            ledger: 20,
+         }),
+         stored(3, 3, {
+            type: 'admin_proposed',
+            target: 'GOLDPENDING',
+            ledger: 15,
+         }),
+         stored(4, 4, {
+            type: 'admin_proposed',
+            target: 'GPENDING',
+            ledger: 25,
+         }),
       ];
       const result = await getCurrentAdmin();
       expect(result.currentAdmin).toBe('GCURRENT');

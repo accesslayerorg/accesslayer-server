@@ -11,7 +11,12 @@ jest.mock('../utils/prisma.utils', () => ({
 }));
 
 jest.mock('../utils/logger.utils', () => ({
-   logger: { info: jest.fn(), warn: jest.fn(), error: jest.fn(), debug: jest.fn() },
+   logger: {
+      info: jest.fn(),
+      warn: jest.fn(),
+      error: jest.fn(),
+      debug: jest.fn(),
+   },
 }));
 
 jest.mock('../modules/keys/key-twap.service', () => ({
@@ -62,9 +67,9 @@ describe('health-monitor worker', () => {
 
       expect(first.warned).toBe(1);
       expect(second.warned).toBe(0);
-      expect(mockPrisma.vaultHealth.upsert.mock.calls[0][0].create.warningAt).toEqual(
-         openedAt
-      );
+      expect(
+         mockPrisma.vaultHealth.upsert.mock.calls[0][0].create.warningAt
+      ).toEqual(openedAt);
    });
 
    it('clears the warning once health recovers', async () => {

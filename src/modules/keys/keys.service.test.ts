@@ -22,7 +22,12 @@ jest.mock('../../utils/prisma.utils', () => ({
 }));
 
 jest.mock('../../utils/logger.utils', () => ({
-   logger: { warn: jest.fn(), error: jest.fn(), info: jest.fn(), debug: jest.fn() },
+   logger: {
+      warn: jest.fn(),
+      error: jest.fn(),
+      info: jest.fn(),
+      debug: jest.fn(),
+   },
 }));
 
 const mockedPrisma = prisma as unknown as {
@@ -68,17 +73,19 @@ describe('getDiscovery (#901)', () => {
          async (args: any) => {
             if (args.orderBy) {
                // new listings query
-               return ['g', 'h'].map((id) => CREATOR_BARE(id, `new-${id}`));
+               return ['g', 'h'].map(id => CREATOR_BARE(id, `new-${id}`));
             }
             const ids: string[] = args.where.id.in;
-            return ids.map((id) => CREATOR(id, `key-${id}`, '500', '400'));
+            return ids.map(id => CREATOR(id, `key-${id}`, '500', '400'));
          }
       );
 
       const body = await getDiscovery();
       expect(body.trending).toHaveLength(5);
       expect(body.trending[0].volume_24h).toBe('1000');
-      expect((body.trending[0] as unknown as { rank?: number }).rank ?? undefined).toBeUndefined();
+      expect(
+         (body.trending[0] as unknown as { rank?: number }).rank ?? undefined
+      ).toBeUndefined();
       expect(body.new_listings).toHaveLength(2);
       // Snapshot-derived price and change present on every entry.
       expect(body.trending[0].price).toBe('500');
@@ -124,17 +131,27 @@ describe('getLeaderboard (#896)', () => {
       mockedPrisma.trade.findMany.mockImplementation(async (args: any) => {
          void args;
          return [
-            ...Array.from({ length: 5 }, () => ({ creatorId: 'low', price: '1' })),
-            ...Array.from({ length: 999 }, () => ({ creatorId: 'high', price: '1' })),
-            ...Array.from({ length: 50 }, () => ({ creatorId: 'mid', price: '1' })),
+            ...Array.from({ length: 5 }, () => ({
+               creatorId: 'low',
+               price: '1',
+            })),
+            ...Array.from({ length: 999 }, () => ({
+               creatorId: 'high',
+               price: '1',
+            })),
+            ...Array.from({ length: 50 }, () => ({
+               creatorId: 'mid',
+               price: '1',
+            })),
          ];
       });
-      mockedPrisma.creatorProfile.findMany.mockImplementation(async (args: any) =>
-         (args.where.id.in as string[]).map((id) => CREATOR(id, id, '10', '5'))
+      mockedPrisma.creatorProfile.findMany.mockImplementation(
+         async (args: any) =>
+            (args.where.id.in as string[]).map(id => CREATOR(id, id, '10', '5'))
       );
 
       const body = await getLeaderboard('24h', 10);
-      expect(body.items.map((i) => i.key_id)).toEqual(['high', 'mid', 'low']);
+      expect(body.items.map(i => i.key_id)).toEqual(['high', 'mid', 'low']);
       expect(body.items[0].rank).toBe(1);
       expect(body.items[2].volume_24h).toBe('5');
    });
@@ -153,7 +170,6 @@ describe('getLeaderboard (#896)', () => {
       }
    });
 });
-
 
 describe('getSpotlight (#1151)', () => {
    beforeEach(() => {
@@ -194,7 +210,7 @@ describe('getSpotlight (#1151)', () => {
 
       mockedPrisma.creatorProfile.findUnique.mockResolvedValue({
          handle: 'handle',
-         priceSnapshot: { currentPrice: '789' }
+         priceSnapshot: { currentPrice: '789' },
       });
 
       mockedPrisma.keyOwnership.aggregate.mockResolvedValue({
@@ -222,11 +238,19 @@ describe('getSpotlight (#1151)', () => {
    it('decreases time_remaining_seconds between calls from the cache', async () => {
       const endsAt = new Date('2024-01-01T12:01:00.000Z'); // 60s
       mockedPrisma.spotlight.findFirst.mockResolvedValue({
-         id: 'spot-1', keyId: 'spot', winningBid: 100, startsAt: new Date(), endsAt
+         id: 'spot-1',
+         keyId: 'spot',
+         winningBid: 100,
+         startsAt: new Date(),
+         endsAt,
       });
-      mockedPrisma.creatorProfile.findMany.mockResolvedValue([CREATOR('spot', 'h', '1', '1')]);
+      mockedPrisma.creatorProfile.findMany.mockResolvedValue([
+         CREATOR('spot', 'h', '1', '1'),
+      ]);
       mockedPrisma.creatorProfile.findUnique.mockResolvedValue({ handle: 'h' });
-      mockedPrisma.keyOwnership.aggregate.mockResolvedValue({ _count: { ownerAddress: 1 } });
+      mockedPrisma.keyOwnership.aggregate.mockResolvedValue({
+         _count: { ownerAddress: 1 },
+      });
       mockedPrisma.trade.findMany.mockResolvedValue([]);
 
       const b1 = await getSpotlight();
@@ -238,7 +262,6 @@ describe('getSpotlight (#1151)', () => {
       expect(b2.time_remaining_seconds).toBe(50);
       expect(mockedPrisma.spotlight.findFirst).toHaveBeenCalledTimes(1); // Cached
    });
-
 
    it('expires no_spotlight cache after 30 seconds and queries database again', async () => {
       mockedPrisma.spotlight.findFirst.mockResolvedValue(null);
@@ -254,11 +277,19 @@ describe('getSpotlight (#1151)', () => {
    it('expires cache after 30 seconds and queries database again', async () => {
       const endsAt = new Date('2024-01-01T12:01:00.000Z'); // 60s
       mockedPrisma.spotlight.findFirst.mockResolvedValue({
-         id: 'spot-1', keyId: 'spot', winningBid: 100, startsAt: new Date(), endsAt
+         id: 'spot-1',
+         keyId: 'spot',
+         winningBid: 100,
+         startsAt: new Date(),
+         endsAt,
       });
-      mockedPrisma.creatorProfile.findMany.mockResolvedValue([CREATOR('spot', 'h', '1', '1')]);
+      mockedPrisma.creatorProfile.findMany.mockResolvedValue([
+         CREATOR('spot', 'h', '1', '1'),
+      ]);
       mockedPrisma.creatorProfile.findUnique.mockResolvedValue({ handle: 'h' });
-      mockedPrisma.keyOwnership.aggregate.mockResolvedValue({ _count: { ownerAddress: 1 } });
+      mockedPrisma.keyOwnership.aggregate.mockResolvedValue({
+         _count: { ownerAddress: 1 },
+      });
       mockedPrisma.trade.findMany.mockResolvedValue([]);
 
       await getSpotlight();
@@ -272,11 +303,19 @@ describe('getSpotlight (#1151)', () => {
    it('returns no_spotlight: true if a cached spotlight expires', async () => {
       const endsAt = new Date('2024-01-01T12:00:15.000Z'); // 15s in the future
       mockedPrisma.spotlight.findFirst.mockResolvedValue({
-         id: 'spot-1', keyId: 'spot', winningBid: 100, startsAt: new Date(), endsAt
+         id: 'spot-1',
+         keyId: 'spot',
+         winningBid: 100,
+         startsAt: new Date(),
+         endsAt,
       });
-      mockedPrisma.creatorProfile.findMany.mockResolvedValue([CREATOR('spot', 'h', '1', '1')]);
+      mockedPrisma.creatorProfile.findMany.mockResolvedValue([
+         CREATOR('spot', 'h', '1', '1'),
+      ]);
       mockedPrisma.creatorProfile.findUnique.mockResolvedValue({ handle: 'h' });
-      mockedPrisma.keyOwnership.aggregate.mockResolvedValue({ _count: { ownerAddress: 1 } });
+      mockedPrisma.keyOwnership.aggregate.mockResolvedValue({
+         _count: { ownerAddress: 1 },
+      });
       mockedPrisma.trade.findMany.mockResolvedValue([]);
 
       const b1 = await getSpotlight();

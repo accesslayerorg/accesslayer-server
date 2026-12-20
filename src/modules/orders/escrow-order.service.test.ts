@@ -41,7 +41,7 @@ describe('escrow order service (#1351)', () => {
          ledger: 1,
       });
       expect(mockOrderUpsert).toHaveBeenCalledWith(
-         expect.objectContaining({ where: { id: 'o1' }, update: {} }),
+         expect.objectContaining({ where: { id: 'o1' }, update: {} })
       );
    });
 
@@ -60,7 +60,7 @@ describe('escrow order service (#1351)', () => {
          expect.objectContaining({
             where: { id: 'o1', status: 'open' },
             data: { status: 'filled' },
-         }),
+         })
       );
    });
 
@@ -81,8 +81,10 @@ describe('escrow order service (#1351)', () => {
    it('cancel and expiry only touch open orders', async () => {
       await handleOrderCancelled({ orderId: 'o1' });
       await handleOrderExpiryReclaim({ orderId: 'o2' });
-      const whereClauses = mockOrderUpdateMany.mock.calls.map((c) => c[0].where.status);
-      expect(whereClauses.every((s) => s === 'open')).toBe(true);
+      const whereClauses = mockOrderUpdateMany.mock.calls.map(
+         c => c[0].where.status
+      );
+      expect(whereClauses.every(s => s === 'open')).toBe(true);
    });
 
    it('getKeeperStats aggregates fills and rewards per keeper', async () => {
@@ -92,15 +94,21 @@ describe('escrow order service (#1351)', () => {
          { keeper: 'K2', keeperReward: '20' },
       ]);
       const stats = await getKeeperStats();
-      const byKeeper = Object.fromEntries(stats.map((s) => [s.keeper, s]));
-      expect(byKeeper.K1).toEqual({ keeper: 'K1', fills: 2, totalReward: '15' });
-      expect(byKeeper.K2).toEqual({ keeper: 'K2', fills: 1, totalReward: '20' });
+      const byKeeper = Object.fromEntries(stats.map(s => [s.keeper, s]));
+      expect(byKeeper.K1).toEqual({
+         keeper: 'K1',
+         fills: 2,
+         totalReward: '15',
+      });
+      expect(byKeeper.K2).toEqual({
+         keeper: 'K2',
+         fills: 1,
+         totalReward: '20',
+      });
    });
 
    it('reconcileOrders flags status divergence and missing on-chain rows', async () => {
-      mockOrderFindMany.mockResolvedValue([
-         { id: 'o1', status: 'filled' },
-      ]);
+      mockOrderFindMany.mockResolvedValue([{ id: 'o1', status: 'filled' }]);
       const diverged = await reconcileOrders([
          { id: 'o1', status: 'open' },
          { id: 'o2', status: 'open' },

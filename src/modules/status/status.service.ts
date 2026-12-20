@@ -41,7 +41,9 @@ const statusStore: InMemoryStatusStore = {
 // Probes for Core Dependencies
 // -----------------------------------------------------------------------------
 
-export async function probeDatabase(timeoutMs = 5000): Promise<ServiceHealthStatus> {
+export async function probeDatabase(
+   timeoutMs = 5000
+): Promise<ServiceHealthStatus> {
    const start = Date.now();
    const nowIso = new Date().toISOString();
 
@@ -49,7 +51,10 @@ export async function probeDatabase(timeoutMs = 5000): Promise<ServiceHealthStat
       await Promise.race([
          prisma.$queryRaw`SELECT 1`,
          new Promise((_, reject) =>
-            setTimeout(() => reject(new Error('Database probe timed out')), timeoutMs)
+            setTimeout(
+               () => reject(new Error('Database probe timed out')),
+               timeoutMs
+            )
          ),
       ]);
 
@@ -64,7 +69,8 @@ export async function probeDatabase(timeoutMs = 5000): Promise<ServiceHealthStat
       };
    } catch (error) {
       const latencyMs = Date.now() - start;
-      const errorMsg = error instanceof Error ? error.message : 'Database error';
+      const errorMsg =
+         error instanceof Error ? error.message : 'Database error';
       logger.warn({ error, latencyMs }, 'Database health probe failed');
 
       return {
@@ -79,14 +85,18 @@ export async function probeDatabase(timeoutMs = 5000): Promise<ServiceHealthStat
    }
 }
 
-export async function probeRedis(timeoutMs = 3000): Promise<ServiceHealthStatus> {
+export async function probeRedis(
+   timeoutMs = 3000
+): Promise<ServiceHealthStatus> {
    const start = Date.now();
    const nowIso = new Date().toISOString();
 
    try {
       const client = getRedisClient();
       if (!client) {
-         const status: ServiceStatus = envConfig.ENABLE_REDIS_CACHE ? 'degraded' : 'operational';
+         const status: ServiceStatus = envConfig.ENABLE_REDIS_CACHE
+            ? 'degraded'
+            : 'operational';
          return {
             name: 'redis',
             status,
@@ -102,7 +112,10 @@ export async function probeRedis(timeoutMs = 3000): Promise<ServiceHealthStatus>
       const pong = await Promise.race([
          client.ping(),
          new Promise((_, reject) =>
-            setTimeout(() => reject(new Error('Redis ping timed out')), timeoutMs)
+            setTimeout(
+               () => reject(new Error('Redis ping timed out')),
+               timeoutMs
+            )
          ),
       ]);
 
@@ -144,7 +157,9 @@ export async function probeRedis(timeoutMs = 3000): Promise<ServiceHealthStatus>
    }
 }
 
-export async function probeHorizon(timeoutMs = 4000): Promise<ServiceHealthStatus> {
+export async function probeHorizon(
+   timeoutMs = 4000
+): Promise<ServiceHealthStatus> {
    const start = Date.now();
    const nowIso = new Date().toISOString();
 
@@ -163,7 +178,8 @@ export async function probeHorizon(timeoutMs = 4000): Promise<ServiceHealthStatu
          };
       }
 
-      const status: ServiceStatus = response.status >= 500 ? 'down' : 'degraded';
+      const status: ServiceStatus =
+         response.status >= 500 ? 'down' : 'degraded';
       return {
          name: 'horizon',
          status,
@@ -175,7 +191,8 @@ export async function probeHorizon(timeoutMs = 4000): Promise<ServiceHealthStatu
       };
    } catch (error) {
       const latencyMs = Date.now() - start;
-      const errorMsg = error instanceof Error ? error.message : 'Horizon request failed';
+      const errorMsg =
+         error instanceof Error ? error.message : 'Horizon request failed';
       logger.warn({ error, latencyMs }, 'Horizon health probe failed');
 
       return {
@@ -190,7 +207,9 @@ export async function probeHorizon(timeoutMs = 4000): Promise<ServiceHealthStatu
    }
 }
 
-export async function probeSorobanRpc(timeoutMs = 4000): Promise<ServiceHealthStatus> {
+export async function probeSorobanRpc(
+   timeoutMs = 4000
+): Promise<ServiceHealthStatus> {
    const start = Date.now();
    const nowIso = new Date().toISOString();
    const url = envConfig.STELLAR_SOROBAN_RPC_URL;
@@ -233,11 +252,14 @@ export async function probeSorobanRpc(timeoutMs = 4000): Promise<ServiceHealthSt
             lastChecked: nowIso,
             lastCheckedAt: nowIso,
             latencyMs,
-            message: isHealthy ? 'Soroban RPC operational' : 'Soroban RPC degraded',
+            message: isHealthy
+               ? 'Soroban RPC operational'
+               : 'Soroban RPC degraded',
          };
       }
 
-      const status: ServiceStatus = response.status >= 500 ? 'down' : 'degraded';
+      const status: ServiceStatus =
+         response.status >= 500 ? 'down' : 'degraded';
       return {
          name: 'soroban-rpc',
          status,
@@ -249,7 +271,8 @@ export async function probeSorobanRpc(timeoutMs = 4000): Promise<ServiceHealthSt
       };
    } catch (error) {
       const latencyMs = Date.now() - start;
-      const errorMsg = error instanceof Error ? error.message : 'Soroban RPC request failed';
+      const errorMsg =
+         error instanceof Error ? error.message : 'Soroban RPC request failed';
       logger.warn({ error, latencyMs }, 'Soroban RPC health probe failed');
 
       return {
@@ -532,7 +555,9 @@ export async function createIncident(
                impact: incident.impact,
                startedAt: new Date(incident.startedAt),
                resolution: incident.resolution,
-               resolvedAt: incident.resolvedAt ? new Date(incident.resolvedAt) : null,
+               resolvedAt: incident.resolvedAt
+                  ? new Date(incident.resolvedAt)
+                  : null,
                createdBy: incident.createdBy,
                createdAt: now,
                updatedAt: now,
@@ -600,7 +625,11 @@ export async function getIncidents(options: {
 
             return {
                incidents,
-               pagination: buildPaginationMeta({ page, pageSize: limit, totalItems: total }),
+               pagination: buildPaginationMeta({
+                  page,
+                  pageSize: limit,
+                  totalItems: total,
+               }),
             };
          }
       }
@@ -619,7 +648,9 @@ export async function getIncidents(options: {
 
    if (options.service) {
       filtered = filtered.filter(inc =>
-         inc.services.some(s => s.toLowerCase() === options.service!.toLowerCase())
+         inc.services.some(
+            s => s.toLowerCase() === options.service!.toLowerCase()
+         )
       );
    }
 
@@ -635,7 +666,11 @@ export async function getIncidents(options: {
 
    return {
       incidents: pageItems,
-      pagination: buildPaginationMeta({ page, pageSize: limit, totalItems: total }),
+      pagination: buildPaginationMeta({
+         page,
+         pageSize: limit,
+         totalItems: total,
+      }),
    };
 }
 

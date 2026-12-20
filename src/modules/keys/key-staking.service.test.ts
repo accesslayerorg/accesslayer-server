@@ -5,7 +5,11 @@ jest.mock('../../utils/redis.utils', () => ({
    cacheGetJson: jest.fn(async (key: string) => {
       const raw = redisStore.get(key);
       if (!raw) return null;
-      try { return JSON.parse(raw); } catch { return null; }
+      try {
+         return JSON.parse(raw);
+      } catch {
+         return null;
+      }
    }),
    cacheSetJson: jest.fn(async (key: string, value: unknown, _ttl: number) => {
       redisStore.set(key, JSON.stringify(value));
@@ -27,7 +31,11 @@ jest.mock('../../utils/prisma.utils', () => ({
 }));
 
 import { prisma } from '../../utils/prisma.utils';
-import { getKeyStaking, KeyNotFoundError, invalidateKeyStakingCache } from './key-staking.service';
+import {
+   getKeyStaking,
+   KeyNotFoundError,
+   invalidateKeyStakingCache,
+} from './key-staking.service';
 import { REDIS_KEYS } from '../../constants/notifications.constants';
 import {
    creatorKeysFixture as fixture,
@@ -41,7 +49,9 @@ describe('key-staking.service', () => {
    });
 
    it('returns zeroed staking pool when no on-chain state is available', async () => {
-      (prisma.creatorProfile.findUnique as jest.Mock).mockResolvedValue({ id: 'key-1' });
+      (prisma.creatorProfile.findUnique as jest.Mock).mockResolvedValue({
+         id: 'key-1',
+      });
 
       const staking = await getKeyStaking('key-1');
       expect(staking).toEqual({
@@ -53,14 +63,18 @@ describe('key-staking.service', () => {
    });
 
    it('caches the result in Redis', async () => {
-      (prisma.creatorProfile.findUnique as jest.Mock).mockResolvedValue({ id: 'key-1' });
+      (prisma.creatorProfile.findUnique as jest.Mock).mockResolvedValue({
+         id: 'key-1',
+      });
 
       await getKeyStaking('key-1');
       expect(redisStore.has(REDIS_KEYS.keyStaking('key-1'))).toBe(true);
    });
 
    it('serves from cache on subsequent calls', async () => {
-      (prisma.creatorProfile.findUnique as jest.Mock).mockResolvedValue({ id: 'key-1' });
+      (prisma.creatorProfile.findUnique as jest.Mock).mockResolvedValue({
+         id: 'key-1',
+      });
 
       await getKeyStaking('key-1');
       (prisma.creatorProfile.findUnique as jest.Mock).mockClear();
@@ -72,11 +86,15 @@ describe('key-staking.service', () => {
 
    it('throws KeyNotFoundError for unknown key IDs', async () => {
       (prisma.creatorProfile.findUnique as jest.Mock).mockResolvedValue(null);
-      await expect(getKeyStaking('missing')).rejects.toBeInstanceOf(KeyNotFoundError);
+      await expect(getKeyStaking('missing')).rejects.toBeInstanceOf(
+         KeyNotFoundError
+      );
    });
 
    it('invalidation removes the cached entry', async () => {
-      (prisma.creatorProfile.findUnique as jest.Mock).mockResolvedValue({ id: 'key-1' });
+      (prisma.creatorProfile.findUnique as jest.Mock).mockResolvedValue({
+         id: 'key-1',
+      });
       await getKeyStaking('key-1');
       expect(redisStore.has(REDIS_KEYS.keyStaking('key-1'))).toBe(true);
 

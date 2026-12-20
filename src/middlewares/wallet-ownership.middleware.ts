@@ -107,7 +107,10 @@ export function requireCreatorProfileOwnership(
             return;
          }
 
-         const ts = parseInt(Array.isArray(timestamp) ? timestamp[0] : timestamp, 10);
+         const ts = parseInt(
+            Array.isArray(timestamp) ? timestamp[0] : timestamp,
+            10
+         );
          if (isNaN(ts) || Math.abs(Date.now() - ts) > 5 * 60 * 1000) {
             sendError(
                res,
@@ -121,10 +124,15 @@ export function requireCreatorProfileOwnership(
          try {
             const bodyJson = JSON.stringify(req.body);
             const payload = `${bodyJson}${timestamp}`;
-            const message = createHash('sha256').update(payload, 'utf8').digest();
+            const message = createHash('sha256')
+               .update(payload, 'utf8')
+               .digest();
             const keypair = Keypair.fromPublicKey(address);
             const sigStr = Array.isArray(signature) ? signature[0] : signature;
-            const valid = keypair.verify(message, Buffer.from(sigStr, 'base64'));
+            const valid = keypair.verify(
+               message,
+               Buffer.from(sigStr, 'base64')
+            );
             if (!valid) {
                sendError(
                   res,

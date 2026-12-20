@@ -3,10 +3,7 @@ import {
    getOrderKeeperMetrics,
    resetOrderKeeperMetrics,
 } from '../utils/order-keeper-metrics.utils';
-import type {
-   KeeperOrder,
-   OrderKeeperClient,
-} from './order-keeper.worker';
+import type { KeeperOrder, OrderKeeperClient } from './order-keeper.worker';
 import { OrderKeeperWorker } from './order-keeper.worker';
 
 jest.mock('../utils/prisma.utils', () => ({
@@ -120,9 +117,9 @@ describe('OrderKeeperWorker', () => {
 
       expect(client.simulateFill).not.toHaveBeenCalled();
       expect(client.fillOrder).not.toHaveBeenCalled();
-      expect(getOrderKeeperMetrics().keeper_skipped_total.samples).toContainEqual(
-         { labels: {}, value: 1 }
-      );
+      expect(
+         getOrderKeeperMetrics().keeper_skipped_total.samples
+      ).toContainEqual({ labels: {}, value: 1 });
    });
 
    it('skips a fill when the reward does not clear the configured margin', async () => {
@@ -139,9 +136,9 @@ describe('OrderKeeperWorker', () => {
       await makeWorker(client).runCycle();
 
       expect(client.fillOrder).not.toHaveBeenCalled();
-      expect(getOrderKeeperMetrics().keeper_skipped_total.samples).toContainEqual(
-         { labels: {}, value: 1 }
-      );
+      expect(
+         getOrderKeeperMetrics().keeper_skipped_total.samples
+      ).toContainEqual({ labels: {}, value: 1 });
    });
 
    it.each([
@@ -190,10 +187,15 @@ describe('OrderKeeperWorker', () => {
    it('refreshes sequence and retries exactly once on tx_bad_seq', async () => {
       const order = makeOrder();
       const client = makeClient({
-         getSequence: jest.fn().mockResolvedValueOnce('5').mockResolvedValueOnce('12'),
+         getSequence: jest
+            .fn()
+            .mockResolvedValueOnce('5')
+            .mockResolvedValueOnce('12'),
          fillOrder: jest
             .fn()
-            .mockRejectedValueOnce(Object.assign(new Error('tx_bad_seq'), { code: 'tx_bad_seq' }))
+            .mockRejectedValueOnce(
+               Object.assign(new Error('tx_bad_seq'), { code: 'tx_bad_seq' })
+            )
             .mockResolvedValueOnce(undefined),
       });
       mockPrisma.limitOrder.findMany.mockResolvedValue([order]);
@@ -217,7 +219,10 @@ describe('OrderKeeperWorker', () => {
          code: 'tx_bad_seq',
       });
       const client = makeClient({
-         getSequence: jest.fn().mockResolvedValueOnce('5').mockResolvedValueOnce('12'),
+         getSequence: jest
+            .fn()
+            .mockResolvedValueOnce('5')
+            .mockResolvedValueOnce('12'),
          fillOrder: jest.fn().mockRejectedValue(badSequence),
       });
       mockPrisma.limitOrder.findMany.mockResolvedValue([order]);
@@ -229,9 +234,9 @@ describe('OrderKeeperWorker', () => {
       expect(getOrderKeeperMetrics().keeper_fills_total.samples[0].value).toBe(
          0
       );
-      expect(getOrderKeeperMetrics().keeper_skipped_total.samples).toContainEqual(
-         { labels: {}, value: 1 }
-      );
+      expect(
+         getOrderKeeperMetrics().keeper_skipped_total.samples
+      ).toContainEqual({ labels: {}, value: 1 });
    });
 
    it('checks escrow status before skipping when no indexed price is available', async () => {
@@ -242,9 +247,9 @@ describe('OrderKeeperWorker', () => {
       await makeWorker(client).runCycle();
 
       expect(client.getOrderStatus).toHaveBeenCalledWith('order-1');
-      expect(getOrderKeeperMetrics().keeper_skipped_total.samples).toContainEqual(
-         { labels: {}, value: 1 }
-      );
+      expect(
+         getOrderKeeperMetrics().keeper_skipped_total.samples
+      ).toContainEqual({ labels: {}, value: 1 });
    });
 
    it('skips a filled escrow order even when its indexed price is missing', async () => {
@@ -260,8 +265,8 @@ describe('OrderKeeperWorker', () => {
       expect(mockPrisma.limitOrder.updateMany).toHaveBeenCalledWith(
          expect.objectContaining({ data: { status: 'FILLED' } })
       );
-      expect(getOrderKeeperMetrics().keeper_skipped_total.samples).toContainEqual(
-         { labels: {}, value: 1 }
-      );
+      expect(
+         getOrderKeeperMetrics().keeper_skipped_total.samples
+      ).toContainEqual({ labels: {}, value: 1 });
    });
 });

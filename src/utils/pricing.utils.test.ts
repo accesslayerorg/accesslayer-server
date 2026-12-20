@@ -38,7 +38,7 @@ describe('computeBuyCost', () => {
 
    it('amount 5 at supply 10 calculates correct base cost without fees', () => {
       const cost = computeBuyCost(10, 5, 0);
-      // Cost of each key: 
+      // Cost of each key:
       // 10: 10_000_000 + 10_000_000 = 20_000_000
       // 11: 10_000_000 + 11_000_000 = 21_000_000
       // 12: 10_000_000 + 12_000_000 = 22_000_000
@@ -120,9 +120,9 @@ describe('contract curve vectors', () => {
             BigInt(v.buyCost)
          );
          if (v.sellPayout !== undefined) {
-            expect(computeSellPayout(v.supply, v.amount, v.feeBps, params)).toBe(
-               BigInt(v.sellPayout)
-            );
+            expect(
+               computeSellPayout(v.supply, v.amount, v.feeBps, params)
+            ).toBe(BigInt(v.sellPayout));
          }
       }
    );
@@ -147,7 +147,11 @@ describe('rounding direction', () => {
    it('rounds the buy fee down and the sell fee down, so a buyer pays at most the exact total', () => {
       // price 1 key at supply 0 = 10_000_000; 1 bps fee = 1_000 exactly. Use an
       // amount where the exact fee is fractional: base 9_999, flat, 1 bps.
-      const params = { basePrice: 9_999n, slope: 0n, curve: 'flat' as CurveKind };
+      const params = {
+         basePrice: 9_999n,
+         slope: 0n,
+         curve: 'flat' as CurveKind,
+      };
       expect(computeBuyCost(0, 1, 1, params)).toBe(9_999n); // fee 0.9999 -> 0
       expect(computeSellPayout(1, 1, 1, params)).toBe(9_999n);
    });
@@ -170,8 +174,8 @@ describe('arithmetic safety', () => {
 
    it('throws on overflow beyond i128 like the contract', () => {
       const params = {
-         basePrice: (1n << 126n),
-         slope: (1n << 126n),
+         basePrice: 1n << 126n,
+         slope: 1n << 126n,
          curve: 'linear' as CurveKind,
       };
       expect(() => computeCurvePrice(10, 5, params)).toThrow('overflow');

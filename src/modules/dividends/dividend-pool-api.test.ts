@@ -10,14 +10,8 @@ import {
    processDividendContractLogs,
    parseDividendContractLog,
 } from '../indexer/dividend-indexer.service';
-import {
-   emitContractTxConfirmed,
-} from '../contracts/contract-events.utils';
-import {
-   TransactionBuilder,
-   Networks,
-   Keypair,
-} from '@stellar/stellar-base';
+import { emitContractTxConfirmed } from '../contracts/contract-events.utils';
+import { TransactionBuilder, Networks, Keypair } from '@stellar/stellar-base';
 
 const app = express();
 app.use(express.json());
@@ -67,11 +61,13 @@ describe('Dividend Pool Distribution API Endpoints (#965)', () => {
             },
          ];
 
-         jest.spyOn(prisma.dividendDistribution, 'findMany').mockResolvedValue(
-            mockDistributions as any
-         );
+         jest
+            .spyOn(prisma.dividendDistribution, 'findMany')
+            .mockResolvedValue(mockDistributions as any);
 
-         const res = await request(app).get(`/keys/${TEST_KEY_ID}/dividends?limit=10`);
+         const res = await request(app).get(
+            `/keys/${TEST_KEY_ID}/dividends?limit=10`
+         );
 
          expect(res.status).toBe(200);
          expect(res.body.success).toBe(true);
@@ -114,10 +110,17 @@ describe('Dividend Pool Distribution API Endpoints (#965)', () => {
             hasMore: false,
          };
 
-         jest.spyOn(redisUtils, 'cacheGetJson').mockResolvedValue(cachedData as any);
-         const dbFindManySpy = jest.spyOn(prisma.dividendDistribution, 'findMany');
+         jest
+            .spyOn(redisUtils, 'cacheGetJson')
+            .mockResolvedValue(cachedData as any);
+         const dbFindManySpy = jest.spyOn(
+            prisma.dividendDistribution,
+            'findMany'
+         );
 
-         const res = await request(app).get(`/keys/${TEST_KEY_ID}/dividends?limit=50`);
+         const res = await request(app).get(
+            `/keys/${TEST_KEY_ID}/dividends?limit=50`
+         );
 
          expect(res.status).toBe(200);
          expect(res.body.data.entries[0].distributionId).toBe('dist-cached');
@@ -130,7 +133,9 @@ describe('Dividend Pool Distribution API Endpoints (#965)', () => {
          } as any);
 
          jest.spyOn(redisUtils, 'cacheGetJson').mockResolvedValue(null);
-         const cacheSetSpy = jest.spyOn(redisUtils, 'cacheSetJson').mockResolvedValue();
+         const cacheSetSpy = jest
+            .spyOn(redisUtils, 'cacheSetJson')
+            .mockResolvedValue();
 
          jest.spyOn(prisma.dividendDistribution, 'findMany').mockResolvedValue([
             {
@@ -145,7 +150,9 @@ describe('Dividend Pool Distribution API Endpoints (#965)', () => {
             },
          ] as any);
 
-         const res = await request(app).get(`/keys/${TEST_KEY_ID}/dividends?limit=50`);
+         const res = await request(app).get(
+            `/keys/${TEST_KEY_ID}/dividends?limit=50`
+         );
 
          expect(res.status).toBe(200);
          expect(cacheSetSpy).toHaveBeenCalledWith(
@@ -156,7 +163,9 @@ describe('Dividend Pool Distribution API Endpoints (#965)', () => {
       });
 
       it('returns 404 when key does not exist', async () => {
-         jest.spyOn(prisma.creatorProfile, 'findUnique').mockResolvedValue(null);
+         jest
+            .spyOn(prisma.creatorProfile, 'findUnique')
+            .mockResolvedValue(null);
          const res = await request(app).get('/keys/nonexistent-key/dividends');
          expect(res.status).toBe(404);
       });
@@ -260,10 +269,16 @@ describe('Dividend Pool Distribution API Endpoints (#965)', () => {
             { creatorId: 'key-gamma' }, // holding with no dividends yet
          ];
 
-         jest.spyOn(prisma.dividendClaim, 'findMany').mockResolvedValue(mockClaims as any);
-         jest.spyOn(prisma.keyOwnership, 'findMany').mockResolvedValue(mockHoldings as any);
+         jest
+            .spyOn(prisma.dividendClaim, 'findMany')
+            .mockResolvedValue(mockClaims as any);
+         jest
+            .spyOn(prisma.keyOwnership, 'findMany')
+            .mockResolvedValue(mockHoldings as any);
 
-         const res = await request(app).get(`/holders/${TEST_WALLET_1}/dividends`);
+         const res = await request(app).get(
+            `/holders/${TEST_WALLET_1}/dividends`
+         );
 
          expect(res.status).toBe(200);
          expect(res.body.success).toBe(true);
@@ -271,8 +286,8 @@ describe('Dividend Pool Distribution API Endpoints (#965)', () => {
          const data = res.body.data;
          expect(data.wallet).toBe(TEST_WALLET_1);
          expect(data.totalPending).toBe(130); // 50 + 80
-         expect(data.totalClaimed).toBe(25);  // 25
-         expect(data.total).toBe(155);         // 130 + 25
+         expect(data.totalClaimed).toBe(25); // 25
+         expect(data.total).toBe(155); // 130 + 25
 
          expect(data.keys).toEqual([
             {
@@ -306,7 +321,9 @@ describe('Dividend Pool Distribution API Endpoints (#965)', () => {
       });
 
       it('returns 400 for invalid Stellar wallet address', async () => {
-         const res = await request(app).get('/holders/not-a-stellar-wallet/dividends');
+         const res = await request(app).get(
+            '/holders/not-a-stellar-wallet/dividends'
+         );
          expect(res.status).toBe(400);
          expect(res.body.error.code).toBe('VALIDATION_ERROR');
       });
@@ -318,9 +335,9 @@ describe('Dividend Pool Distribution API Endpoints (#965)', () => {
             id: TEST_KEY_ID,
          } as any);
 
-         jest.spyOn(prisma.dividendClaim, 'findMany').mockResolvedValue([
-            { amountXlm: 45.5 },
-         ] as any);
+         jest
+            .spyOn(prisma.dividendClaim, 'findMany')
+            .mockResolvedValue([{ amountXlm: 45.5 }] as any);
 
          const res = await request(app)
             .post(`/keys/${TEST_KEY_ID}/dividends/claim`)
@@ -329,8 +346,13 @@ describe('Dividend Pool Distribution API Endpoints (#965)', () => {
          expect(res.status).toBe(200);
          expect(res.body.success).toBe(true);
 
-         const { transaction, networkPassphrase, keyId, claimantWallet, pendingAmount } =
-            res.body.data;
+         const {
+            transaction,
+            networkPassphrase,
+            keyId,
+            claimantWallet,
+            pendingAmount,
+         } = res.body.data;
 
          expect(transaction).toBeDefined();
          expect(typeof transaction).toBe('string');
@@ -349,7 +371,9 @@ describe('Dividend Pool Distribution API Endpoints (#965)', () => {
       });
 
       it('returns 404 when key does not exist', async () => {
-         jest.spyOn(prisma.creatorProfile, 'findUnique').mockResolvedValue(null);
+         jest
+            .spyOn(prisma.creatorProfile, 'findUnique')
+            .mockResolvedValue(null);
 
          const res = await request(app)
             .post('/keys/unknown-key/dividends/claim')
@@ -410,8 +434,16 @@ describe('Dividend Pool Distribution API Endpoints (#965)', () => {
          expect(createDistSpy).toHaveBeenCalled();
          expect(createClaimsSpy).toHaveBeenCalledWith({
             data: [
-               { distributionId: 'dist-indexer-1', recipientAddress: TEST_WALLET_1, amountXlm: 1000 },
-               { distributionId: 'dist-indexer-1', recipientAddress: TEST_WALLET_2, amountXlm: 1000 },
+               {
+                  distributionId: 'dist-indexer-1',
+                  recipientAddress: TEST_WALLET_1,
+                  amountXlm: 1000,
+               },
+               {
+                  distributionId: 'dist-indexer-1',
+                  recipientAddress: TEST_WALLET_2,
+                  amountXlm: 1000,
+               },
             ],
             skipDuplicates: true,
          });

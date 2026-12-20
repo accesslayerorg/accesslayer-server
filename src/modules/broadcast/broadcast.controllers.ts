@@ -32,7 +32,7 @@ export async function httpPutBroadcastConsent(
          sendValidationError(
             res,
             'Invalid broadcast consent payload',
-            parsed.error.issues.map((issue) => ({
+            parsed.error.issues.map(issue => ({
                field: issue.path.join('.') || 'body',
                message: issue.message,
             }))
@@ -119,7 +119,7 @@ export async function httpPreviewBroadcastAudience(
          sendValidationError(
             res,
             'Invalid preview payload',
-            parsed.error.issues.map((issue) => ({
+            parsed.error.issues.map(issue => ({
                field: issue.path.join('.') || 'body',
                message: issue.message,
             }))
@@ -149,7 +149,7 @@ export async function httpCreateBroadcast(
          sendValidationError(
             res,
             'Invalid broadcast payload',
-            parsed.error.issues.map((issue) => ({
+            parsed.error.issues.map(issue => ({
                field: issue.path.join('.') || 'body',
                message: issue.message,
             }))
@@ -190,7 +190,8 @@ export async function httpGetCreatorBroadcasts(
 ): Promise<void> {
    try {
       const handle = String(req.params.handle ?? '');
-      const result = await broadcastService.getCreatorBroadcastsByHandle(handle);
+      const result =
+         await broadcastService.getCreatorBroadcastsByHandle(handle);
       if (!result) {
          sendNotFound(res, `Creator '${handle}' not found`);
          return;
@@ -212,7 +213,7 @@ export async function httpHandleBounceWebhook(
          sendValidationError(
             res,
             'Invalid bounce payload',
-            parsed.error.issues.map((issue) => ({
+            parsed.error.issues.map(issue => ({
                field: issue.path.join('.') || 'body',
                message: issue.message,
             }))

@@ -34,10 +34,7 @@ export const httpSearchSuggest: AsyncController = async (req, res, next) => {
       return;
    }
    try {
-      sendSuccess(
-         res,
-         await suggestSearch(parsed.data.q, parsed.data.limit)
-      );
+      sendSuccess(res, await suggestSearch(parsed.data.q, parsed.data.limit));
    } catch (error) {
       if (error instanceof SearchQueryTooShortError) {
          sendError(res, 400, ErrorCode.VALIDATION_ERROR, error.message);

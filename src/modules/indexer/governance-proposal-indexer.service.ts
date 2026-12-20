@@ -161,9 +161,7 @@ function isRecordNotFound(error: unknown): boolean {
 
 // ── PROPOSAL_CREATED ──────────────────────────────────────────
 
-async function applyProposalCreated(
-   event: IndexerChainEvent
-): Promise<void> {
+async function applyProposalCreated(event: IndexerChainEvent): Promise<void> {
    const e = event as ProposalCreatedChainEvent;
 
    if (
@@ -207,8 +205,7 @@ async function applyProposalCreated(
       typeof e.snapshotLedger === 'number'
          ? e.snapshotLedger
          : await getSnapshotLedger();
-   const snapshotTotalWeight =
-      toWeightString(e.snapshotTotalWeight) ?? '0';
+   const snapshotTotalWeight = toWeightString(e.snapshotTotalWeight) ?? '0';
    const expiresAt = resolveDate(
       e.expiresAt,
       e.deadline,
@@ -416,9 +413,7 @@ async function applyVoteCast(event: IndexerChainEvent): Promise<void> {
 
 // ── PROPOSAL_EXECUTED ─────────────────────────────────────────
 
-async function applyProposalExecuted(
-   event: IndexerChainEvent
-): Promise<void> {
+async function applyProposalExecuted(event: IndexerChainEvent): Promise<void> {
    const e = event as ProposalExecutedChainEvent;
 
    if (

@@ -40,14 +40,26 @@ export interface BackfillStore {
    ensureShards(plan: BackfillPlan): Promise<void>;
    listShards(runKey: string): Promise<ShardRecord[]>;
    markRunning(runKey: string, shardIndex: number): Promise<void>;
-   markCompleted(runKey: string, shardIndex: number, stats: ShardStats): Promise<void>;
-   markFailed(runKey: string, shardIndex: number, error: string, stats: ShardStats): Promise<void>;
+   markCompleted(
+      runKey: string,
+      shardIndex: number,
+      stats: ShardStats
+   ): Promise<void>;
+   markFailed(
+      runKey: string,
+      shardIndex: number,
+      error: string,
+      stats: ShardStats
+   ): Promise<void>;
    /** Returns true when this caller now owns the event; false when it was already claimed. */
    claimEvent(event: BackfillEvent): Promise<boolean>;
    releaseEvent(event: BackfillEvent): Promise<void>;
 }
 
-export type BackfillLog = (message: string, fields: Record<string, unknown>) => void;
+export type BackfillLog = (
+   message: string,
+   fields: Record<string, unknown>
+) => void;
 
 export interface RunBackfillOptions {
    source: BackfillEventSource;
@@ -88,13 +100,16 @@ async function runWithConcurrency<T>(
    worker: (item: T) => Promise<void>
 ): Promise<void> {
    let next = 0;
-   const lanes = Array.from({ length: Math.min(concurrency, items.length) }, async () => {
-      while (next < items.length) {
-         const item = items[next];
-         next += 1;
-         await worker(item);
+   const lanes = Array.from(
+      { length: Math.min(concurrency, items.length) },
+      async () => {
+         while (next < items.length) {
+            const item = items[next];
+            next += 1;
+            await worker(item);
+         }
       }
-   });
+   );
    await Promise.all(lanes);
 }
 
@@ -107,7 +122,11 @@ async function processShard(
 ): Promise<boolean> {
    const { store, source, applyEvent, throttle, log = noopLog } = options;
    const pageSize = options.pageSize ?? 200;
-   const stats: ShardStats = { eventsFetched: 0, eventsInserted: 0, eventsDuplicate: 0 };
+   const stats: ShardStats = {
+      eventsFetched: 0,
+      eventsInserted: 0,
+      eventsDuplicate: 0,
+   };
 
    await store.markRunning(plan.runKey, range.shardIndex);
    log('backfill shard started', { runKey: plan.runKey, ...range });
@@ -144,13 +163,21 @@ async function processShard(
       } while (cursor);
 
       await store.markCompleted(plan.runKey, range.shardIndex, stats);
-      log('backfill shard completed', { runKey: plan.runKey, shardIndex: range.shardIndex, ...stats });
+      log('backfill shard completed', {
+         runKey: plan.runKey,
+         shardIndex: range.shardIndex,
+         ...stats,
+      });
       return true;
    } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
       await store.markFailed(plan.runKey, range.shardIndex, message, stats);
       failures.push({ shardIndex: range.shardIndex, error: message });
-      log('backfill shard failed', { runKey: plan.runKey, shardIndex: range.shardIndex, error: message });
+      log('backfill shard failed', {
+         runKey: plan.runKey,
+         shardIndex: range.shardIndex,
+         error: message,
+      });
       return false;
    }
 }
@@ -160,13 +187,21 @@ async function processShard(
  * recorded per shard and reported in the summary rather than thrown, so one bad
  * shard does not hide the progress of the others.
  */
-export async function runBackfill(plan: BackfillPlan, options: RunBackfillOptions): Promise<BackfillRunSummary> {
+export async function runBackfill(
+   plan: BackfillPlan,
+   options: RunBackfillOptions
+): Promise<BackfillRunSummary> {
    if (!Number.isInteger(options.concurrency) || options.concurrency < 1) {
       throw new Error('concurrency must be a positive integer');
    }
 
    await options.store.ensureShards(plan);
-   const existing = new Map((await options.store.listShards(plan.runKey)).map(row => [row.shardIndex, row]));
+   const existing = new Map(
+      (await options.store.listShards(plan.runKey)).map(row => [
+         row.shardIndex,
+         row,
+      ])
+   );
 
    const summary: BackfillRunSummary = {
       runKey: plan.runKey,
@@ -190,7 +225,12 @@ export async function runBackfill(plan: BackfillPlan, options: RunBackfillOption
    }
 
    await runWithConcurrency(pending, options.concurrency, async range => {
-      const completed = await processShard(plan, range, options, summary.failures);
+      const completed = await processShard(
+         plan,
+         range,
+         options,
+         summary.failures
+      );
       if (completed) summary.shardsCompleted += 1;
    });
 
@@ -225,14 +265,20 @@ export interface VerificationReport {
 export async function verifyBackfillRun(
    runKey: string,
    store: Pick<BackfillStore, 'listShards'>,
-   countIngestedEvents: (fromLedger: number, toLedger: number) => Promise<number>
+   countIngestedEvents: (
+      fromLedger: number,
+      toLedger: number
+   ) => Promise<number>
 ): Promise<VerificationReport> {
    const shards = await store.listShards(runKey);
    const mismatches: VerificationMismatch[] = [];
 
    for (const shard of shards) {
       if (shard.status !== 'COMPLETED') {
-         mismatches.push({ shardIndex: shard.shardIndex, reason: `shard is ${shard.status}, not COMPLETED` });
+         mismatches.push({
+            shardIndex: shard.shardIndex,
+            reason: `shard is ${shard.status}, not COMPLETED`,
+         });
          continue;
       }
       const accounted = shard.eventsInserted + shard.eventsDuplicate;
@@ -242,7 +288,10 @@ export async function verifyBackfillRun(
             reason: `fetched ${shard.eventsFetched} events but accounted for ${accounted}`,
          });
       }
-      const present = await countIngestedEvents(shard.fromLedger, shard.toLedger);
+      const present = await countIngestedEvents(
+         shard.fromLedger,
+         shard.toLedger
+      );
       if (present < shard.eventsInserted) {
          mismatches.push({
             shardIndex: shard.shardIndex,

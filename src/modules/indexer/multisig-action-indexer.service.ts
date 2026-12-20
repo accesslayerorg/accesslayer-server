@@ -81,20 +81,26 @@ export async function processMultisigActionEvents(
                return;
             }
 
-            const timestamp = e.proposedAt || e.occurredAt ? new Date(e.proposedAt || e.occurredAt!) : new Date();
+            const timestamp =
+               e.proposedAt || e.occurredAt
+                  ? new Date(e.proposedAt || e.occurredAt!)
+                  : new Date();
 
             await prisma.multisigAction.upsert({
                where: { actionId: e.actionId },
                create: {
                   actionId: e.actionId,
                   changeType: e.changeType || e.actionType || 'general',
-                  payload: (e.payload || e.params || {}) as Prisma.InputJsonValue,
+                  payload: (e.payload ||
+                     e.params ||
+                     {}) as Prisma.InputJsonValue,
                   status: 'pending',
                   threshold: Number(e.threshold ?? 2),
                   totalSigners: Number(e.totalSigners ?? 3),
                   proposedBy: e.proposedBy,
                   proposedAt: timestamp,
-                  ledger: typeof event.ledger === 'number' ? event.ledger : null,
+                  ledger:
+                     typeof event.ledger === 'number' ? event.ledger : null,
                   txHash: event.txHash ? String(event.txHash) : null,
                },
                update: {
@@ -115,29 +121,35 @@ export async function processMultisigActionEvents(
                return;
             }
 
-            const timestamp = e.signedAt || e.occurredAt ? new Date(e.signedAt || e.occurredAt!) : new Date();
+            const timestamp =
+               e.signedAt || e.occurredAt
+                  ? new Date(e.signedAt || e.occurredAt!)
+                  : new Date();
 
-            await prisma.signature.create({
-               data: {
-                  actionId: e.actionId,
-                  signer: e.signer,
-                  signedAt: timestamp,
-                  ledger: typeof event.ledger === 'number' ? event.ledger : null,
-                  txHash: event.txHash ? String(event.txHash) : null,
-               },
-            }).catch(error => {
-               if (
-                  error instanceof Prisma.PrismaClientKnownRequestError &&
-                  error.code === 'P2002'
-               ) {
-                  logger.debug(
-                     { actionId: e.actionId, signer: e.signer },
-                     'Signature already indexed; skipping duplicate'
-                  );
-                  return;
-               }
-               throw error;
-            });
+            await prisma.signature
+               .create({
+                  data: {
+                     actionId: e.actionId,
+                     signer: e.signer,
+                     signedAt: timestamp,
+                     ledger:
+                        typeof event.ledger === 'number' ? event.ledger : null,
+                     txHash: event.txHash ? String(event.txHash) : null,
+                  },
+               })
+               .catch(error => {
+                  if (
+                     error instanceof Prisma.PrismaClientKnownRequestError &&
+                     error.code === 'P2002'
+                  ) {
+                     logger.debug(
+                        { actionId: e.actionId, signer: e.signer },
+                        'Signature already indexed; skipping duplicate'
+                     );
+                     return;
+                  }
+                  throw error;
+               });
          } else if (normalizedType === 'ACTIONEXECUTED') {
             const e = event as ActionExecutedEvent;
             if (!e.actionId) {
@@ -153,13 +165,17 @@ export async function processMultisigActionEvents(
             }
 
             const finalStatus = e.status ? e.status.toLowerCase() : 'executed';
-            const timestamp = e.executedAt || e.expiredAt || e.occurredAt ? new Date(e.executedAt || e.expiredAt || e.occurredAt!) : new Date();
+            const timestamp =
+               e.executedAt || e.expiredAt || e.occurredAt
+                  ? new Date(e.executedAt || e.expiredAt || e.occurredAt!)
+                  : new Date();
 
             await prisma.multisigAction.updateMany({
                where: { actionId: e.actionId },
                data: {
                   status: finalStatus,
-                  executedAt: finalStatus === 'executed' ? timestamp : undefined,
+                  executedAt:
+                     finalStatus === 'executed' ? timestamp : undefined,
                   expiredAt: finalStatus === 'expired' ? timestamp : undefined,
                },
             });

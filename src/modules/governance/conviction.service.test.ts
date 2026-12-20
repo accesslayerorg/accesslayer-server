@@ -65,7 +65,9 @@ describe('ConvictionService & Indexer (#1306)', () => {
 
       it('projects crossing ledger or returns null when steady-state < threshold', () => {
          // S = 1000, alpha = 0.9 => steady state max = 10000
-         expect(projectCrossingLedger(0n, 1000n, 15000n, 100, 9000n)).toBeNull();
+         expect(
+            projectCrossingLedger(0n, 1000n, 15000n, 100, 9000n)
+         ).toBeNull();
          expect(projectCrossingLedger(0n, 1000n, 2500n, 100, 9000n)).toBe(103);
       });
    });
@@ -83,9 +85,16 @@ describe('ConvictionService & Indexer (#1306)', () => {
             },
          ]);
          (prisma.convictionStake.findMany as jest.Mock).mockResolvedValue([
-            { wallet: 'GWALLET1', amount: 1000n, isActive: true, stakedAtLedger: 100 },
+            {
+               wallet: 'GWALLET1',
+               amount: 1000n,
+               isActive: true,
+               stakedAtLedger: 100,
+            },
          ]);
-         (prisma.governanceProposal.findFirst as jest.Mock).mockResolvedValue(null);
+         (prisma.governanceProposal.findFirst as jest.Mock).mockResolvedValue(
+            null
+         );
          (prisma.ledgerCheckpoint.findFirst as jest.Mock).mockResolvedValue({
             ledgerSequence: 103,
          });
@@ -97,7 +106,9 @@ describe('ConvictionService & Indexer (#1306)', () => {
          });
 
          const service = new ConvictionService();
-         const result = await service.progress('prop-1', { wallet: 'GWALLET1' });
+         const result = await service.progress('prop-1', {
+            wallet: 'GWALLET1',
+         });
 
          expect(result.proposalId).toBe('prop-1');
          expect(result.conviction).toBe('2710');
@@ -112,9 +123,13 @@ describe('ConvictionService & Indexer (#1306)', () => {
       });
 
       it('throws ConvictionProposalNotFoundError when no data exists', async () => {
-         (prisma.convictionSnapshot.findMany as jest.Mock).mockResolvedValue([]);
+         (prisma.convictionSnapshot.findMany as jest.Mock).mockResolvedValue(
+            []
+         );
          (prisma.convictionStake.findMany as jest.Mock).mockResolvedValue([]);
-         (prisma.governanceProposal.findFirst as jest.Mock).mockResolvedValue(null);
+         (prisma.governanceProposal.findFirst as jest.Mock).mockResolvedValue(
+            null
+         );
 
          const service = new ConvictionService();
          await expect(service.progress('missing')).rejects.toThrow(
@@ -151,7 +166,9 @@ describe('ConvictionService & Indexer (#1306)', () => {
          });
 
          const service = new ConvictionService();
-         const res = await service.getRagequitStatus('prop-1', { wallet: 'GWALLET1' });
+         const res = await service.getRagequitStatus('prop-1', {
+            wallet: 'GWALLET1',
+         });
 
          expect(res.windowOpen).toBe(true);
          expect(res.totalExits).toBe('500');
@@ -163,8 +180,12 @@ describe('ConvictionService & Indexer (#1306)', () => {
 
    describe('conviction-indexer', () => {
       it('processes staked event idempotently and invalidates cache', async () => {
-         (prisma.convictionSnapshot.findUnique as jest.Mock).mockResolvedValue(null);
-         (prisma.convictionStake.findUnique as jest.Mock).mockResolvedValue(null);
+         (prisma.convictionSnapshot.findUnique as jest.Mock).mockResolvedValue(
+            null
+         );
+         (prisma.convictionStake.findUnique as jest.Mock).mockResolvedValue(
+            null
+         );
          (prisma.convictionStake.findMany as jest.Mock).mockResolvedValue([
             { amount: 500n },
          ]);
@@ -185,8 +206,12 @@ describe('ConvictionService & Indexer (#1306)', () => {
 
          expect(prisma.convictionStake.upsert).toHaveBeenCalledTimes(1);
          expect(prisma.convictionSnapshot.create).toHaveBeenCalledTimes(1);
-         expect(cacheInvalidate).toHaveBeenCalledWith('conviction:progress:prop-1:*');
-         expect(cacheInvalidate).toHaveBeenCalledWith('conviction:ragequit:prop-1:*');
+         expect(cacheInvalidate).toHaveBeenCalledWith(
+            'conviction:progress:prop-1:*'
+         );
+         expect(cacheInvalidate).toHaveBeenCalledWith(
+            'conviction:ragequit:prop-1:*'
+         );
       });
    });
 });

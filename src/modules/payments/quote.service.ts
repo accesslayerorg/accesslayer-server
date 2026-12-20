@@ -5,7 +5,11 @@
 // (10_000_000 = 1.0 base unit) and rounds in the protocol's favor.
 
 import { prisma } from '../../utils/prisma.utils';
-import { cacheGetJson, cacheSetJson, cacheInvalidate } from '../../utils/redis.utils';
+import {
+   cacheGetJson,
+   cacheSetJson,
+   cacheInvalidate,
+} from '../../utils/redis.utils';
 import { buyCost, validateMilestones } from '../../utils/bonding-curve.utils';
 import { logger } from '../../utils/logger.utils';
 
@@ -181,7 +185,9 @@ export class QuoteService {
          throw new InvalidQuoteInputError('Asset rates must be positive');
       }
       if (from.decimals < 0 || to.decimals < 0) {
-         throw new InvalidQuoteInputError('Asset decimals must be non-negative');
+         throw new InvalidQuoteInputError(
+            'Asset decimals must be non-negative'
+         );
       }
       if (amount === 0n) return 0n;
 
@@ -372,9 +378,15 @@ export class QuoteService {
       const slippageBps = params.slippageBps ?? DEFAULT_SLIPPAGE_BPS;
 
       if (!Number.isInteger(quantity) || quantity <= 0) {
-         throw new InvalidQuoteInputError('quantity must be a positive integer');
+         throw new InvalidQuoteInputError(
+            'quantity must be a positive integer'
+         );
       }
-      if (!Number.isInteger(slippageBps) || slippageBps < 0 || slippageBps > 5000) {
+      if (
+         !Number.isInteger(slippageBps) ||
+         slippageBps < 0 ||
+         slippageBps > 5000
+      ) {
          throw new InvalidQuoteInputError(
             'slippageBps must be an integer between 0 and 5000'
          );
@@ -412,7 +424,10 @@ export class QuoteService {
       const rateSnapshot = await this.getAssetRate(paymentAsset);
 
       // Compute bonding curve cost in 7-decimal XLM stroops
-      const currentSupply = Math.max(0, Math.floor(Number(creator.circulatingSupply)));
+      const currentSupply = Math.max(
+         0,
+         Math.floor(Number(creator.circulatingSupply))
+      );
       const milestones = validateMilestones(creator.curveMilestones);
       const costStroops = buyCost(
          currentSupply,

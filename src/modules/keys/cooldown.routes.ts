@@ -5,7 +5,11 @@ import { Router } from 'express';
 import { z } from 'zod';
 import { StellarAddressSchema } from '../wallet/wallet.schemas';
 import { parseCommaQuery } from '../../utils/comma-query.utils';
-import { sendSuccess, sendValidationError, zodIssuesToDetails } from '../../utils/api-response.utils';
+import {
+   sendSuccess,
+   sendValidationError,
+   zodIssuesToDetails,
+} from '../../utils/api-response.utils';
 import { getBatchCooldowns } from './key-cooldown.service';
 
 const router = Router();
@@ -32,7 +36,10 @@ router.get('/', async (req, res, next) => {
 
    const keyIds = parseCommaQuery(parsed.data.keys);
    if (keyIds.length === 0) {
-      sendValidationError(res, 'At least one key ID is required in keys parameter');
+      sendValidationError(
+         res,
+         'At least one key ID is required in keys parameter'
+      );
       return;
    }
    if (keyIds.length > 50) {

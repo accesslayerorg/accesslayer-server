@@ -19,7 +19,10 @@ const validRow = {
 
 describe('parseHealthScoreResult', () => {
    it('returns null score and factors for a wallet with no portfolio', () => {
-      expect(parseHealthScoreResult(null)).toEqual({ score: null, factors: null });
+      expect(parseHealthScoreResult(null)).toEqual({
+         score: null,
+         factors: null,
+      });
       expect(parseHealthScoreResult(undefined)).toEqual({
          score: null,
          factors: null,
@@ -49,13 +52,16 @@ describe('parseHealthScoreResult', () => {
 
    it('treats a response missing a factor as unavailable', () => {
       expect(() =>
-         parseHealthScoreResult({ ...validRow, default_exposure_score: undefined })
+         parseHealthScoreResult({
+            ...validRow,
+            default_exposure_score: undefined,
+         })
       ).toThrow(HealthScoreUnavailableError);
    });
 
    it('treats a negative score as unavailable', () => {
-      expect(() =>
-         parseHealthScoreResult({ ...validRow, score: -1 })
-      ).toThrow(HealthScoreUnavailableError);
+      expect(() => parseHealthScoreResult({ ...validRow, score: -1 })).toThrow(
+         HealthScoreUnavailableError
+      );
    });
 });

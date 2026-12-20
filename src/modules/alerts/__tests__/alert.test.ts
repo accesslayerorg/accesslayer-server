@@ -48,13 +48,11 @@ describe('Price Alerts Endpoints (#867)', () => {
 
    describe('POST /api/v1/alerts', () => {
       it('returns 401 when no authorization header is sent', async () => {
-         const res = await request(app)
-            .post('/api/v1/alerts')
-            .send({
-               keyId: 'creator-1',
-               targetPrice: 100,
-               direction: 'above',
-            });
+         const res = await request(app).post('/api/v1/alerts').send({
+            keyId: 'creator-1',
+            targetPrice: 100,
+            direction: 'above',
+         });
 
          expect(res.status).toBe(401);
          expect(res.body.success).toBe(false);
@@ -73,8 +71,12 @@ describe('Price Alerts Endpoints (#867)', () => {
             triggeredAt: null,
             createdAt: new Date(),
          };
-         (mockedPrisma.priceAlert.findFirst as jest.Mock).mockResolvedValue(null);
-         (mockedPrisma.priceAlert.create as jest.Mock).mockResolvedValue(mockCreated);
+         (mockedPrisma.priceAlert.findFirst as jest.Mock).mockResolvedValue(
+            null
+         );
+         (mockedPrisma.priceAlert.create as jest.Mock).mockResolvedValue(
+            mockCreated
+         );
 
          const res = await request(app)
             .post('/api/v1/alerts')
@@ -162,7 +164,9 @@ describe('Price Alerts Endpoints (#867)', () => {
                isActive: true,
             },
          ];
-         (mockedPrisma.priceAlert.findMany as jest.Mock).mockResolvedValue(alerts);
+         (mockedPrisma.priceAlert.findMany as jest.Mock).mockResolvedValue(
+            alerts
+         );
 
          const res = await request(app)
             .get('/api/v1/alerts')
@@ -180,12 +184,16 @@ describe('Price Alerts Endpoints (#867)', () => {
 
    describe('PATCH /api/v1/alerts/:alertId/triggered', () => {
       it('returns 401 when unauthenticated', async () => {
-         const res = await request(app).patch('/api/v1/alerts/alert-1/triggered');
+         const res = await request(app).patch(
+            '/api/v1/alerts/alert-1/triggered'
+         );
          expect(res.status).toBe(401);
       });
 
       it('returns 404 when alert does not exist', async () => {
-         (mockedPrisma.priceAlert.findFirst as jest.Mock).mockResolvedValue(null);
+         (mockedPrisma.priceAlert.findFirst as jest.Mock).mockResolvedValue(
+            null
+         );
 
          const res = await request(app)
             .patch('/api/v1/alerts/nonexistent/triggered')
@@ -246,7 +254,9 @@ describe('Price Alerts Endpoints (#867)', () => {
       });
 
       it('returns 404 when alert does not exist', async () => {
-         (mockedPrisma.priceAlert.findFirst as jest.Mock).mockResolvedValue(null);
+         (mockedPrisma.priceAlert.findFirst as jest.Mock).mockResolvedValue(
+            null
+         );
 
          const res = await request(app)
             .delete('/api/v1/alerts/nonexistent')

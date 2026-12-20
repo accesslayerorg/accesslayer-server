@@ -27,8 +27,14 @@ app.use(express.json());
 app.use('/api/v1/keys', keysRouter);
 app.use('/api/v1/admin', adminRouter);
 
-const adminToken = jwt.sign({ sub: 'admin-1', role: 'admin' }, envConfig.JWT_SECRET);
-const userToken = jwt.sign({ sub: 'user-1', role: 'user' }, envConfig.JWT_SECRET);
+const adminToken = jwt.sign(
+   { sub: 'admin-1', role: 'admin' },
+   envConfig.JWT_SECRET
+);
+const userToken = jwt.sign(
+   { sub: 'user-1', role: 'user' },
+   envConfig.JWT_SECRET
+);
 
 beforeEach(() => {
    jest.clearAllMocks();

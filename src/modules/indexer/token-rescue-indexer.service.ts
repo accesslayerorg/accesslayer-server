@@ -90,7 +90,9 @@ function isUniqueConstraintError(error: unknown): boolean {
 }
 
 /** Parses the configured threshold. Unset or invalid means alerts are off. */
-export function parseTokenRescueThreshold(raw: string | undefined): bigint | null {
+export function parseTokenRescueThreshold(
+   raw: string | undefined
+): bigint | null {
    if (raw === undefined || raw.trim() === '') return null;
    try {
       const threshold = BigInt(raw.trim());
@@ -145,8 +147,19 @@ async function deliverLargeRescueAlert(
 }
 
 async function applyTokenRescue(event: IndexerChainEvent): Promise<void> {
-   const token = requiredString(event, 'token', event.token, event.tokenAddress, event.token_address);
-   const recipient = requiredString(event, 'recipient', event.recipient, event.to);
+   const token = requiredString(
+      event,
+      'token',
+      event.token,
+      event.tokenAddress,
+      event.token_address
+   );
+   const recipient = requiredString(
+      event,
+      'recipient',
+      event.recipient,
+      event.to
+   );
    const admin = requiredString(event, 'admin', event.admin, event.actor);
    const rawAmount = stringValue(event.amount);
    if (rawAmount === null || !/^\d+$/.test(rawAmount)) {
@@ -183,7 +196,9 @@ async function applyTokenRescue(event: IndexerChainEvent): Promise<void> {
       return;
    }
 
-   const threshold = parseTokenRescueThreshold(envConfig.TOKEN_RESCUE_ALERT_THRESHOLD);
+   const threshold = parseTokenRescueThreshold(
+      envConfig.TOKEN_RESCUE_ALERT_THRESHOLD
+   );
    if (threshold !== null && amount > threshold) {
       await deliverLargeRescueAlert({
          event: 'token_rescue_above_threshold',

@@ -303,18 +303,45 @@ const router = Router();
 
 router.get('/:keyId/fee-schedule', async (req, res, next) => {
    try {
-      const checkpoint = await prisma.indexedLedger.findUnique({ where: { id: 1 } });
-      return sendSuccess(res, await getFeeSchedule(String(req.params.keyId), checkpoint?.ledger ?? 0));
-   } catch (error) { next(error); }
+      const checkpoint = await prisma.indexedLedger.findUnique({
+         where: { id: 1 },
+      });
+      return sendSuccess(
+         res,
+         await getFeeSchedule(String(req.params.keyId), checkpoint?.ledger ?? 0)
+      );
+   } catch (error) {
+      next(error);
+   }
 });
 
 router.get('/:keyId/fee-schedule/curve', async (req, res, next) => {
    try {
-      const parsed = z.coerce.number().int().min(2).max(100).safeParse(req.query.points ?? 20);
-      if (!parsed.success) return sendValidationError(res, 'Invalid points; expected an integer from 2 to 100');
-      const checkpoint = await prisma.indexedLedger.findUnique({ where: { id: 1 } });
-      return sendSuccess(res, await getFeeCurve(String(req.params.keyId), checkpoint?.ledger ?? 0, parsed.data));
-   } catch (error) { next(error); }
+      const parsed = z.coerce
+         .number()
+         .int()
+         .min(2)
+         .max(100)
+         .safeParse(req.query.points ?? 20);
+      if (!parsed.success)
+         return sendValidationError(
+            res,
+            'Invalid points; expected an integer from 2 to 100'
+         );
+      const checkpoint = await prisma.indexedLedger.findUnique({
+         where: { id: 1 },
+      });
+      return sendSuccess(
+         res,
+         await getFeeCurve(
+            String(req.params.keyId),
+            checkpoint?.ledger ?? 0,
+            parsed.data
+         )
+      );
+   } catch (error) {
+      next(error);
+   }
 });
 
 /**
@@ -329,18 +356,27 @@ router.get('/:keyId/fee-schedule/curve', async (req, res, next) => {
  */
 router.get('/:keyId/launch-cap', async (req, res, next) => {
    try {
-      const walletParsed = z.string().min(1, 'wallet is required').safeParse(req.query.wallet);
+      const walletParsed = z
+         .string()
+         .min(1, 'wallet is required')
+         .safeParse(req.query.wallet);
       if (!walletParsed.success) {
-         return sendValidationError(res, 'Invalid wallet', [{ field: 'wallet', message: 'required' }]);
+         return sendValidationError(res, 'Invalid wallet', [
+            { field: 'wallet', message: 'required' },
+         ]);
       }
-      const checkpoint = await prisma.indexedLedger.findUnique({ where: { id: 1 } });
+      const checkpoint = await prisma.indexedLedger.findUnique({
+         where: { id: 1 },
+      });
       const status = await getLaunchCapStatus(
          String(req.params.keyId),
          walletParsed.data,
-         checkpoint?.ledger ?? 0,
+         checkpoint?.ledger ?? 0
       );
       return sendSuccess(res, status);
-   } catch (error) { next(error); }
+   } catch (error) {
+      next(error);
+   }
 });
 
 /**
@@ -351,12 +387,25 @@ router.get('/:keyId/launch-cap', async (req, res, next) => {
  */
 router.get('/:keyId/launch-cap/ramp', async (req, res, next) => {
    try {
-      const parsed = z.coerce.number().int().min(2).max(500).safeParse(req.query.points ?? 20);
+      const parsed = z.coerce
+         .number()
+         .int()
+         .min(2)
+         .max(500)
+         .safeParse(req.query.points ?? 20);
       if (!parsed.success) {
-         return sendValidationError(res, 'Invalid points; expected an integer from 2 to 500');
+         return sendValidationError(
+            res,
+            'Invalid points; expected an integer from 2 to 500'
+         );
       }
-      return sendSuccess(res, await getLaunchCapRamp(String(req.params.keyId), parsed.data));
-   } catch (error) { next(error); }
+      return sendSuccess(
+         res,
+         await getLaunchCapRamp(String(req.params.keyId), parsed.data)
+      );
+   } catch (error) {
+      next(error);
+   }
 });
 
 const registerKeyBodySchema = z.preprocess(
@@ -1088,7 +1137,12 @@ router.get('/:keyId', async (req, res, next) => {
       }
       const profile = await getCreatorProfile(keyId);
       const enforcement = await getRoyaltyEnforcement(keyId);
-      sendSuccess(res, { ...profile, royaltyEnforced: enforcement.royaltyEnforced }, 200, 'Key retrieved successfully');
+      sendSuccess(
+         res,
+         { ...profile, royaltyEnforced: enforcement.royaltyEnforced },
+         200,
+         'Key retrieved successfully'
+      );
    } catch (error) {
       next(error);
    }

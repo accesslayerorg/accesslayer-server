@@ -2,7 +2,11 @@ import fs from 'fs';
 import path from 'path';
 
 // eslint-disable-next-line @typescript-eslint/no-var-requires
-const { scanEventStructs, scanPublishCalls, tupleItems } = require('../../scripts/contract-event-scan.cjs');
+const {
+   scanEventStructs,
+   scanPublishCalls,
+   tupleItems,
+} = require('../../scripts/contract-event-scan.cjs');
 
 interface FixtureEvent {
    contract: string;
@@ -13,10 +17,16 @@ interface FixtureEvent {
 
 const root = path.resolve(__dirname, '..', '..');
 const fixture: { revision: string; events: FixtureEvent[] } = JSON.parse(
-   fs.readFileSync(path.join(root, 'src/__fixtures__/contract-events.json'), 'utf8')
+   fs.readFileSync(
+      path.join(root, 'src/__fixtures__/contract-events.json'),
+      'utf8'
+   )
 );
 const ignored: { name: string; reason: string }[] = JSON.parse(
-   fs.readFileSync(path.join(root, 'scripts/ignored-contract-events.json'), 'utf8')
+   fs.readFileSync(
+      path.join(root, 'scripts/ignored-contract-events.json'),
+      'utf8'
+   )
 );
 
 function serverSources(dir: string): string {
@@ -25,7 +35,10 @@ function serverSources(dir: string): string {
       const full = path.join(dir, entry.name);
       if (entry.isDirectory()) {
          if (entry.name !== '__fixtures__') out += serverSources(full);
-      } else if (entry.name.endsWith('.ts') && !/\.(test|spec)\.ts$/.test(entry.name)) {
+      } else if (
+         entry.name.endsWith('.ts') &&
+         !/\.(test|spec)\.ts$/.test(entry.name)
+      ) {
          out += fs.readFileSync(full, 'utf8');
       }
    }
@@ -34,7 +47,9 @@ function serverSources(dir: string): string {
 
 describe('contract event fixtures', () => {
    it('are pinned to the revision in contracts-revision.txt', () => {
-      const pin = fs.readFileSync(path.join(root, 'contracts-revision.txt'), 'utf8').trim();
+      const pin = fs
+         .readFileSync(path.join(root, 'contracts-revision.txt'), 'utf8')
+         .trim();
       expect(pin).toMatch(/^[0-9a-f]{40}$/);
       expect(fixture.revision).toBe(pin);
    });
@@ -92,11 +107,20 @@ describe('contract event scanner', () => {
             pub amount: i128,
          }`;
       expect(scanEventStructs('demo', source)).toEqual([
-         { contract: 'demo', name: 'key_bought', topicCount: 2, dataFields: ['amount: i128'] },
+         {
+            contract: 'demo',
+            name: 'key_bought',
+            topicCount: 2,
+            dataFields: ['amount: i128'],
+         },
       ]);
    });
 
    it('splits tuples only at the top level', () => {
-      expect(tupleItems('(a, f(b, c), (d, e))')).toEqual(['a', 'f(b, c)', '(d, e)']);
+      expect(tupleItems('(a, f(b, c), (d, e))')).toEqual([
+         'a',
+         'f(b, c)',
+         '(d, e)',
+      ]);
    });
 });

@@ -32,27 +32,29 @@ export interface DynamicFeeResult {
  * Fetch the fee configuration from the contract.
  * Cached with a 5-minute TTL as per requirements.
  */
-export async function getFeeConfigFromContract(keyId: string): Promise<DynamicFeeConfig> {
+export async function getFeeConfigFromContract(
+   keyId: string
+): Promise<DynamicFeeConfig> {
    const cacheKey = `fee-config:${keyId}`;
    let config = await cacheGetJson<DynamicFeeConfig>(cacheKey);
-   
+
    if (!config) {
       // Mocking the contract call for now by falling back to DB protocol config
       const dbConfig = await prisma.protocolConfig.findFirst();
       config = {
          baseFeeBps: dbConfig?.protocolFeeBps ?? 500,
       };
-      
+
       // Cache with 5-minute TTL (300 seconds)
       await cacheSetJson(cacheKey, config, 300);
    }
-   
+
    return config;
 }
 
 /**
  * Computes the effective dynamic fee rate and total costs for a trade.
- * 
+ *
  * @param keyId - The creator key ID to trade
  * @param amount - The number of keys to trade
  * @param direction - 'buy' or 'sell'
@@ -77,7 +79,7 @@ export async function getDynamicFeeRate(
          creatorRoyaltySellBps: true,
       },
    });
-   
+
    if (!creator) {
       throw new KeyNotFoundError(keyId);
    }
@@ -87,7 +89,10 @@ export async function getDynamicFeeRate(
    const baseFeeBps = feeConfig.baseFeeBps;
 
    // 2. Creator Royalty
-   const royaltyBps = direction === 'buy' ? creator.creatorRoyaltyBuyBps : creator.creatorRoyaltySellBps;
+   const royaltyBps =
+      direction === 'buy'
+         ? creator.creatorRoyaltyBuyBps
+         : creator.creatorRoyaltySellBps;
 
    // 3. Protocol Fee & Volume Tier Discount
    let protocolFeeBps = baseFeeBps;
@@ -102,7 +107,7 @@ export async function getDynamicFeeRate(
       volumeTierDiscountBps = traderDiscount.discountBps;
       protocolFeeBps = Math.max(0, baseFeeBps - volumeTierDiscountBps);
    }
-   
+
    // Effective Rate (Total BPS)
    const totalFeeBps = protocolFeeBps + royaltyBps;
    const effectiveRate = totalFeeBps / 10000;
@@ -111,7 +116,7 @@ export async function getDynamicFeeRate(
    const supply = Number(creator.circulatingSupply.toString());
    let feeStroops = 0n;
    let totalCostStroops = 0n;
-   
+
    if (amount > 0) {
       if (direction === 'buy') {
          // compute base cost (0 fees)
@@ -131,8 +136,8 @@ export async function getDynamicFeeRate(
    }
 
    // Optional USD conversion (returning 0 for now as placeholder for oracle integration)
-   const feeUsd = "0.00"; 
-   
+   const feeUsd = '0.00';
+
    return {
       components: {
          baseBps: baseFeeBps,
@@ -150,6 +155,6 @@ export async function getDynamicFeeRate(
          feeStroops: feeStroops.toString(),
          feeUsd: feeUsd,
          totalCostStroops: totalCostStroops.toString(),
-      }
+      },
    };
 }

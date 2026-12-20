@@ -7,7 +7,10 @@ import {
    OutcomeTradeInput,
    TradeOutcome,
 } from './outcome.service';
-import { ListTradeNotesQuery, UpsertTradeNoteInput } from './trade-notes.schemas';
+import {
+   ListTradeNotesQuery,
+   UpsertTradeNoteInput,
+} from './trade-notes.schemas';
 
 export class TradeNotFoundError extends Error {
    constructor(txHash: string) {

@@ -150,7 +150,10 @@ describe('governance delegation indexer', () => {
                delegateeWallet: otherDelegatee,
             }),
          ]);
-         expect(state).toMatchObject({ delegateeWallet: delegatee, eventIndex: 2 });
+         expect(state).toMatchObject({
+            delegateeWallet: delegatee,
+            eventIndex: 2,
+         });
          await processVotingDelegationEvents([
             event(10, {
                txHash: 'same',
@@ -205,7 +208,10 @@ describe('governance delegation indexer', () => {
          await processVotingDelegationEvents([
             event(29, { delegateeWallet: otherDelegatee }),
          ]);
-         expect(state).toMatchObject({ delegateeWallet: delegatee, ledger: 30 });
+         expect(state).toMatchObject({
+            delegateeWallet: delegatee,
+            ledger: 30,
+         });
       });
    });
 
@@ -245,9 +251,15 @@ describe('governance delegation indexer', () => {
 
    it('reads the delegatee only for set events', async () => {
       await processVotingDelegationEvents([
-         event(10, { eventType: 'DELEGATION_REVOKED', delegateeWallet: 'ignored' }),
+         event(10, {
+            eventType: 'DELEGATION_REVOKED',
+            delegateeWallet: 'ignored',
+         }),
       ]);
-      expect(state).toMatchObject({ isActive: false, delegateeWallet: delegator });
+      expect(state).toMatchObject({
+         isActive: false,
+         delegateeWallet: delegator,
+      });
       expect(moveToDLQ).not.toHaveBeenCalled();
    });
 

@@ -12,7 +12,12 @@ describe('GET /admin/audit-log Endpoint Integration Tests', () => {
       // Create admin token with admin role
       const adminWallet = '0xadmintestwallet1111111111111111111111111';
       adminToken = jwt.sign(
-         { wallet: adminWallet, sub: 'admin-sub', role: 'admin', adminId: 'admin-sub' },
+         {
+            wallet: adminWallet,
+            sub: 'admin-sub',
+            role: 'admin',
+            adminId: 'admin-sub',
+         },
          envConfig.JWT_SECRET,
          { expiresIn: 3600, issuer: envConfig.JWT_ISSUER }
       );
@@ -192,7 +197,9 @@ describe('GET /admin/audit-log Endpoint Integration Tests', () => {
                const page1Ids = page1Entries.map((e: any) => e.id);
                const page2Ids = page2Entries.map((e: any) => e.id);
 
-               const overlap = page1Ids.filter((id: string) => page2Ids.includes(id));
+               const overlap = page1Ids.filter((id: string) =>
+                  page2Ids.includes(id)
+               );
                expect(overlap.length).toBe(0);
             }
          }
@@ -301,12 +308,16 @@ describe('GET /admin/audit-log Endpoint Integration Tests', () => {
 
       it('filters audit log entries by date range (fromDate and toDate)', async () => {
          const response = await request(app)
-            .get('/api/v1/admin/audit-log?fromDate=2026-05-01T00:00:00.000Z&toDate=2026-07-01T00:00:00.000Z')
+            .get(
+               '/api/v1/admin/audit-log?fromDate=2026-05-01T00:00:00.000Z&toDate=2026-07-01T00:00:00.000Z'
+            )
             .set('Authorization', `Bearer ${adminToken}`);
 
          expect(response.status).toBe(200);
          expect(response.body.data.entries.length).toBe(1);
-         expect(response.body.data.entries[0].actionType).toBe('key_trading_paused');
+         expect(response.body.data.entries[0].actionType).toBe(
+            'key_trading_paused'
+         );
       });
 
       it('enforces immutability: returns 404/405 for POST, PUT, DELETE routes on audit-log', async () => {

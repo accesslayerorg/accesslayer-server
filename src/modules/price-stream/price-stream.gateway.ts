@@ -9,14 +9,20 @@ export interface SwapPriceEvent {
    timestamp: string;
 }
 
-type SubscribedSocket = WebSocket & { subscriptions?: Set<string>; isAlive?: boolean };
+type SubscribedSocket = WebSocket & {
+   subscriptions?: Set<string>;
+   isAlive?: boolean;
+};
 
 const sockets = new Set<SubscribedSocket>();
 const closeHandlers = new WeakMap<Server, () => void>();
 
 /** Attach the price stream at `/ws` and close stale clients every 30 seconds. */
 export function attachPriceWebSocketGateway(server: Server): void {
-   const gateway = new WebSocketServer({ noServer: true, maxPayload: 8 * 1024 });
+   const gateway = new WebSocketServer({
+      noServer: true,
+      maxPayload: 8 * 1024,
+   });
 
    server.on('upgrade', (request: IncomingMessage, socket, head) => {
       let pathname: string;
@@ -40,19 +46,32 @@ export function attachPriceWebSocketGateway(server: Server): void {
       client.subscriptions = new Set();
       client.isAlive = true;
       sockets.add(client);
-      client.on('pong', () => { client.isAlive = true; });
+      client.on('pong', () => {
+         client.isAlive = true;
+      });
       client.on('message', data => {
          let message: { type?: string; key_id?: string };
          try {
             message = JSON.parse(data.toString());
          } catch {
-            client.send(JSON.stringify({ type: 'error', error: 'Invalid JSON message' }));
+            client.send(
+               JSON.stringify({ type: 'error', error: 'Invalid JSON message' })
+            );
             return;
          }
 
          const keyId = message.key_id?.trim();
-         if (!keyId || keyId.length > 128 || !['subscribe', 'unsubscribe'].includes(message.type ?? '')) {
-            client.send(JSON.stringify({ type: 'error', error: 'Expected subscribe or unsubscribe with a valid key_id' }));
+         if (
+            !keyId ||
+            keyId.length > 128 ||
+            !['subscribe', 'unsubscribe'].includes(message.type ?? '')
+         ) {
+            client.send(
+               JSON.stringify({
+                  type: 'error',
+                  error: 'Expected subscribe or unsubscribe with a valid key_id',
+               })
+            );
             return;
          }
 
@@ -99,7 +118,10 @@ export function closePriceWebSocketGateway(server: Server): void {
 export function broadcastSwapPrice(event: SwapPriceEvent): void {
    const payload = JSON.stringify({ type: 'swap', ...event });
    for (const client of sockets) {
-      if (client.readyState === WebSocket.OPEN && client.subscriptions?.has(event.key_id)) {
+      if (
+         client.readyState === WebSocket.OPEN &&
+         client.subscriptions?.has(event.key_id)
+      ) {
          client.send(payload);
       }
    }

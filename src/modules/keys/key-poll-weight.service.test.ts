@@ -53,17 +53,17 @@ describe('getPollVoteWeight', () => {
    it('returns zero weight when the wallet has no holdings row', async () => {
       findUnique.mockResolvedValue(null);
 
-      await expect(
-         getPollVoteWeight(KEY_ID, POLL_ID, WALLET)
-      ).resolves.toEqual({ vote_weight: '0', snapshot_block: 4821 });
+      await expect(getPollVoteWeight(KEY_ID, POLL_ID, WALLET)).resolves.toEqual(
+         { vote_weight: '0', snapshot_block: 4821 }
+      );
    });
 
    it('returns zero weight when the snapshot balance is zero', async () => {
       findUnique.mockResolvedValue({ balance: '0' });
 
-      await expect(
-         getPollVoteWeight(KEY_ID, POLL_ID, WALLET)
-      ).resolves.toEqual({ vote_weight: '0', snapshot_block: 4821 });
+      await expect(getPollVoteWeight(KEY_ID, POLL_ID, WALLET)).resolves.toEqual(
+         { vote_weight: '0', snapshot_block: 4821 }
+      );
    });
 
    it('throws PollNotFoundError when the poll is not on this key', async () => {

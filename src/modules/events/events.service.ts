@@ -477,7 +477,11 @@ export async function ingestEvent(
    });
 
    // 3. Extend incremental Merkle tree in O(log n)
-   const newRoot = await extendTreeIncremental(partitionId, leafIndex, leafHash);
+   const newRoot = await extendTreeIncremental(
+      partitionId,
+      leafIndex,
+      leafHash
+   );
 
    // 4. Update partition root state
    const updatedPartition = await prisma.merklePartitionRoot.update({

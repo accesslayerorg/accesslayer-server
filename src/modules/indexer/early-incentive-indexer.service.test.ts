@@ -3,7 +3,12 @@ import { prisma } from '../../utils/prisma.utils';
 import { cacheInvalidate } from '../../utils/redis.utils';
 
 jest.mock('../../utils/logger.utils', () => ({
-   logger: { info: jest.fn(), warn: jest.fn(), error: jest.fn(), debug: jest.fn() },
+   logger: {
+      info: jest.fn(),
+      warn: jest.fn(),
+      error: jest.fn(),
+      debug: jest.fn(),
+   },
 }));
 
 jest.mock('../../utils/redis.utils', () => ({
@@ -18,7 +23,12 @@ jest.mock('../../utils/prisma.utils', () => ({
    },
 }));
 
-const base = { txHash: 'tx-slot', eventIndex: 2, ledger: 700, timestamp: 1_800_000_000 };
+const base = {
+   txHash: 'tx-slot',
+   eventIndex: 2,
+   ledger: 700,
+   timestamp: 1_800_000_000,
+};
 
 beforeEach(() => {
    jest.clearAllMocks();
@@ -51,7 +61,9 @@ describe('processEarlySlotFilledEvents', () => {
          ],
          skipDuplicates: true,
       });
-      expect(cacheInvalidate).toHaveBeenCalledWith('invoice:early-incentive:inv-1');
+      expect(cacheInvalidate).toHaveBeenCalledWith(
+         'invoice:early-incentive:inv-1'
+      );
    });
 
    it('skips a fill whose bonus is outside basis-point range', async () => {

@@ -28,7 +28,11 @@ function median(values: number[]): number {
    return sorted.length % 2 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2;
 }
 
-async function sample(url: string, encoding: Encoding, timeoutMs: number): Promise<Sample> {
+async function sample(
+   url: string,
+   encoding: Encoding,
+   timeoutMs: number
+): Promise<Sample> {
    const controller = new AbortController();
    const timer = setTimeout(() => controller.abort(), timeoutMs);
    const started = performance.now();
@@ -54,7 +58,12 @@ async function sample(url: string, encoding: Encoding, timeoutMs: number): Promi
    }
 }
 
-async function measure(url: string, encoding: Encoding, runs: number, timeoutMs: number) {
+async function measure(
+   url: string,
+   encoding: Encoding,
+   runs: number,
+   timeoutMs: number
+) {
    const samples: Sample[] = [];
    for (let i = 0; i < runs; i++) {
       samples.push(await sample(url, encoding, timeoutMs));
@@ -71,7 +80,9 @@ async function main(): Promise<void> {
    const baseUrl = process.env.BASE_URL;
    const paths = process.argv.slice(2);
    if (!baseUrl || paths.length === 0) {
-      console.error('Set BASE_URL and pass one or more paths, e.g. /api/v1/keys');
+      console.error(
+         'Set BASE_URL and pass one or more paths, e.g. /api/v1/keys'
+      );
       process.exit(1);
    }
 
@@ -84,7 +95,9 @@ async function main(): Promise<void> {
    for (const path of paths) {
       const url = new URL(path, baseUrl).toString();
       const baseline = await measure(url, 'identity', runs, timeoutMs);
-      console.log(`| ${path} | identity | ${baseline.bytes} | ${baseline.ms.toFixed(1)} | ${baseline.status} |`);
+      console.log(
+         `| ${path} | identity | ${baseline.bytes} | ${baseline.ms.toFixed(1)} | ${baseline.status} |`
+      );
 
       for (const encoding of ['gzip', 'br'] as const) {
          const result = await measure(url, encoding, runs, timeoutMs);

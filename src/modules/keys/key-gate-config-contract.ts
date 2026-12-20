@@ -103,17 +103,29 @@ function readGateConfigFromScVal(scVal: any): GateConfigOnChain | null {
 
             if (!name) continue;
 
-            if (name === 'gate_type' || name === 'gateType' || name === 'type') {
+            if (
+               name === 'gate_type' ||
+               name === 'gateType' ||
+               name === 'type'
+            ) {
                const t = readScValString(val);
                if (t) {
                   const upper = t.toUpperCase();
-                  if (upper === 'HOLDER' || upper === 'SUBSCRIBER' || upper === 'THRESHOLD') {
+                  if (
+                     upper === 'HOLDER' ||
+                     upper === 'SUBSCRIBER' ||
+                     upper === 'THRESHOLD'
+                  ) {
                      gateType = upper as GateType;
                   } else if (upper === 'NONE' || upper === 'NONE_GATE') {
                      return null;
                   }
                }
-            } else if (name === 'requirement_params' || name === 'requirementParams' || name === 'params') {
+            } else if (
+               name === 'requirement_params' ||
+               name === 'requirementParams' ||
+               name === 'params'
+            ) {
                requirementParams = readScValMap(val) ?? {};
             } else if (name !== 'is_gated') {
                // Include other fields in params if present
@@ -188,7 +200,10 @@ function readScValValue(scVal: any): unknown {
       if (type === xdr.ScValType.scvI32()) return Number(scVal.i32());
       if (type === xdr.ScValType.scvU64()) return scVal.u64().toString();
       if (type === xdr.ScValType.scvI64()) return scVal.i64().toString();
-      if (type === xdr.ScValType.scvU128() || type === xdr.ScValType.scvI128()) {
+      if (
+         type === xdr.ScValType.scvU128() ||
+         type === xdr.ScValType.scvI128()
+      ) {
          // best effort
          try {
             return scVal.i128?.toString() || scVal.u128?.toString();

@@ -23,7 +23,7 @@ export async function httpGetWalletPerformance(
          sendValidationError(
             res,
             'Invalid wallet address',
-            parsedParams.error.issues.map((issue) => ({
+            parsedParams.error.issues.map(issue => ({
                field: 'address',
                message: issue.message,
             }))
@@ -36,7 +36,7 @@ export async function httpGetWalletPerformance(
          sendValidationError(
             res,
             'Invalid query parameters',
-            parsedQuery.error.issues.map((issue) => ({
+            parsedQuery.error.issues.map(issue => ({
                field: issue.path.join('.') || 'range',
                message: issue.message,
             }))

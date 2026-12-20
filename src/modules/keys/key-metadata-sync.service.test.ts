@@ -21,7 +21,14 @@ jest.mock('../../utils/prisma.utils', () => ({
          upsert: jest.fn(async ({ where, create, update }) => {
             const key = where.keyId;
             const existing = memoryDb.keyMetadata.get(key);
-            const data = existing ? { ...existing, ...update, updatedAt: new Date() } : { ...create, id: 'meta-' + key, createdAt: new Date(), updatedAt: new Date() };
+            const data = existing
+               ? { ...existing, ...update, updatedAt: new Date() }
+               : {
+                    ...create,
+                    id: 'meta-' + key,
+                    createdAt: new Date(),
+                    updatedAt: new Date(),
+                 };
             memoryDb.keyMetadata.set(key, data);
             return data;
          }),
@@ -38,7 +45,8 @@ jest.mock('../../utils/prisma.utils', () => ({
                   }
                }
             }
-            if (where.keyId) return memoryDb.keyMetadata.get(where.keyId) || null;
+            if (where.keyId)
+               return memoryDb.keyMetadata.get(where.keyId) || null;
             return null;
          }),
          findUnique: jest.fn(async ({ where }) => {
@@ -57,7 +65,8 @@ jest.mock('../../utils/prisma.utils', () => ({
          findFirst: jest.fn(async ({ where }) => {
             if (where.OR) {
                for (const cond of where.OR) {
-                  if (cond.id && memoryDb.registeredKey.has(cond.id)) return memoryDb.registeredKey.get(cond.id);
+                  if (cond.id && memoryDb.registeredKey.has(cond.id))
+                     return memoryDb.registeredKey.get(cond.id);
                   if (cond.keyAddress) {
                      for (const row of memoryDb.registeredKey.values()) {
                         if (row.keyAddress === cond.keyAddress) return row;
@@ -77,7 +86,8 @@ jest.mock('../../utils/prisma.utils', () => ({
          findFirst: jest.fn(async ({ where }) => {
             if (where.OR) {
                for (const cond of where.OR) {
-                  if (cond.id && memoryDb.creatorProfile.has(cond.id)) return memoryDb.creatorProfile.get(cond.id);
+                  if (cond.id && memoryDb.creatorProfile.has(cond.id))
+                     return memoryDb.creatorProfile.get(cond.id);
                   if (cond.handle) {
                      for (const row of memoryDb.creatorProfile.values()) {
                         if (row.handle === cond.handle) return row;
@@ -114,8 +124,10 @@ import { prisma } from '../../utils/prisma.utils';
 import { emitKeyRegisteredEvent } from './key-registration.service';
 
 describe('Key Metadata Sync Service', () => {
-   const MOCK_KEY_ADDRESS = 'CCW67TSB3SSS33333333333333333333333333333333333333333333';
-   const MOCK_CREATOR_WALLET = 'GA5XIGA5C7GTGTW7ZKJ4YV6OEILUY2Q7YIHZQNNDJUWAVES4O7D5SUK7';
+   const MOCK_KEY_ADDRESS =
+      'CCW67TSB3SSS33333333333333333333333333333333333333333333';
+   const MOCK_CREATOR_WALLET =
+      'GA5XIGA5C7GTGTW7ZKJ4YV6OEILUY2Q7YIHZQNNDJUWAVES4O7D5SUK7';
    const MOCK_CID = 'QmXoypizjW3WknFiJnKLwHCnL72vedxjQkDDP1mXWo6uco';
 
    beforeEach(() => {
@@ -164,13 +176,15 @@ describe('Key Metadata Sync Service', () => {
       it('supports custom gateway base URL', () => {
          const custom = 'https://my-subdomain.mypinata.cloud/ipfs';
          const url = resolvePinataGatewayUrl(MOCK_CID, custom);
-         expect(url).toBe(`https://my-subdomain.mypinata.cloud/ipfs/${MOCK_CID}`);
+         expect(url).toBe(
+            `https://my-subdomain.mypinata.cloud/ipfs/${MOCK_CID}`
+         );
       });
    });
 
    describe('syncKeyMetadata', () => {
       it('fetches on-chain metadata, resolves Pinata gateway URL, and stores in database', async () => {
-         setOnChainMetadataFetcher(async (addr) => {
+         setOnChainMetadataFetcher(async addr => {
             expect(addr).toBe(MOCK_KEY_ADDRESS);
             return {
                name: 'StarForge Key',
@@ -186,9 +200,13 @@ describe('Key Metadata Sync Service', () => {
          expect(synced.symbol).toBe('SFK');
          expect(synced.description).toBe('Exclusive creator access key');
          expect(synced.imageCid).toBe(MOCK_CID);
-         expect(synced.imageUrl).toBe(`https://gateway.pinata.cloud/ipfs/${MOCK_CID}`);
+         expect(synced.imageUrl).toBe(
+            `https://gateway.pinata.cloud/ipfs/${MOCK_CID}`
+         );
          expect(synced.stale).toBe(false);
-         expect(new Date(synced.lastSyncedAt).getTime()).toBeLessThanOrEqual(Date.now());
+         expect(new Date(synced.lastSyncedAt).getTime()).toBeLessThanOrEqual(
+            Date.now()
+         );
 
          // Verify stored in DB
          const stored = await prisma.keyMetadata.findFirst({
@@ -196,7 +214,9 @@ describe('Key Metadata Sync Service', () => {
          });
          expect(stored).not.toBeNull();
          expect(stored?.name).toBe('StarForge Key');
-         expect(stored?.imageUrl).toBe(`https://gateway.pinata.cloud/ipfs/${MOCK_CID}`);
+         expect(stored?.imageUrl).toBe(
+            `https://gateway.pinata.cloud/ipfs/${MOCK_CID}`
+         );
       });
    });
 
@@ -275,7 +295,9 @@ describe('Key Metadata Sync Service', () => {
          expect(updated.symbol).toBe('UPDT');
          expect(updated.description).toBe('New description from event');
          expect(updated.imageCid).toBe('QmUpdatedHash123');
-         expect(updated.imageUrl).toBe('https://gateway.pinata.cloud/ipfs/QmUpdatedHash123');
+         expect(updated.imageUrl).toBe(
+            'https://gateway.pinata.cloud/ipfs/QmUpdatedHash123'
+         );
          expect(updated.stale).toBe(false);
 
          // Verify database has updated values
@@ -293,7 +315,8 @@ describe('Key Metadata Sync Service', () => {
       it('syncs metadata automatically when a key is registered', async () => {
          const cleanupListener = initKeyCreationMetadataSync();
 
-         const testAddress = 'CCWTESTCREATIONADDRESS3333333333333333333333333333333333';
+         const testAddress =
+            'CCWTESTCREATIONADDRESS3333333333333333333333333333333333';
          setOnChainMetadataFetcher(async () => ({
             name: 'Brand New Key',
             symbol: 'BNK',
@@ -312,11 +335,13 @@ describe('Key Metadata Sync Service', () => {
          });
 
          // Wait a brief moment for async event listener to settle
-         await new Promise((resolve) => setTimeout(resolve, 50));
+         await new Promise(resolve => setTimeout(resolve, 50));
 
          const meta = await getKeyMetadata(testAddress);
          expect(meta.name).toBe('Brand New Key');
-         expect(meta.imageUrl).toBe(`https://gateway.pinata.cloud/ipfs/${MOCK_CID}`);
+         expect(meta.imageUrl).toBe(
+            `https://gateway.pinata.cloud/ipfs/${MOCK_CID}`
+         );
          expect(meta.stale).toBe(false);
 
          cleanupListener();

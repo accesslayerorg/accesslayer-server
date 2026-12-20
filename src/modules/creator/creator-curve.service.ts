@@ -23,9 +23,7 @@ export interface CurveGateway {
       creatorId: string;
       milestones: GraduatedCurveMilestone[];
    }): Promise<{ transactionHash?: string }>;
-   getCurrentMilestone(input: {
-      creatorId: string;
-   }): Promise<CurrentMilestone>;
+   getCurrentMilestone(input: { creatorId: string }): Promise<CurrentMilestone>;
    getMilestoneHistory(input: {
       creatorId: string;
    }): Promise<MilestoneHistoryEntry[]>;

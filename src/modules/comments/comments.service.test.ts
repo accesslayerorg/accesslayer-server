@@ -139,7 +139,9 @@ describe('comments.service', () => {
       });
 
       it('excludes hidden comments via where clause', async () => {
-         mp.comment.findMany.mockResolvedValueOnce([]).mockResolvedValueOnce([]);
+         mp.comment.findMany
+            .mockResolvedValueOnce([])
+            .mockResolvedValueOnce([]);
          mp.keyOwnership.findMany.mockResolvedValueOnce([]);
 
          await listComments('key-1', 5);
@@ -200,7 +202,12 @@ describe('comments.service', () => {
          });
          mp.keyOwnership.findFirst.mockResolvedValueOnce(null);
 
-         const result = await createComment('key-1', 'wallet-b', 'reply body', 'parent-1');
+         const result = await createComment(
+            'key-1',
+            'wallet-b',
+            'reply body',
+            'parent-1'
+         );
 
          expect(result.id).toBe('reply-1');
          expect(result.isHolder).toBe(false);
@@ -208,7 +215,9 @@ describe('comments.service', () => {
 
       it('throws INVALID_PARENT for missing parent', async () => {
          mp.comment.findUnique.mockResolvedValueOnce(null);
-         await expect(createComment('key-1', 'wallet-a', 'hi', 'nope')).rejects.toThrow('INVALID_PARENT');
+         await expect(
+            createComment('key-1', 'wallet-a', 'hi', 'nope')
+         ).rejects.toThrow('INVALID_PARENT');
       });
 
       it('throws INVALID_PARENT for parent on a different key', async () => {
@@ -217,7 +226,9 @@ describe('comments.service', () => {
             keyId: 'other-key',
             parentId: null,
          });
-         await expect(createComment('key-1', 'wallet-a', 'hi', 'parent-1')).rejects.toThrow('INVALID_PARENT');
+         await expect(
+            createComment('key-1', 'wallet-a', 'hi', 'parent-1')
+         ).rejects.toThrow('INVALID_PARENT');
       });
 
       it('throws REPLY_TO_REPLY when parent is itself a reply', async () => {
@@ -226,7 +237,9 @@ describe('comments.service', () => {
             keyId: 'key-1',
             parentId: 'top-1',
          });
-         await expect(createComment('key-1', 'wallet-a', 'hi', 'reply-parent')).rejects.toThrow('REPLY_TO_REPLY');
+         await expect(
+            createComment('key-1', 'wallet-a', 'hi', 'reply-parent')
+         ).rejects.toThrow('REPLY_TO_REPLY');
       });
    });
 

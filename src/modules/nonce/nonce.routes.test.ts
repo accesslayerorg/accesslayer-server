@@ -263,13 +263,11 @@ describe('Nonce Management API Endpoints (#1039)', () => {
       });
 
       it('supports POST /nonce/consume directly', async () => {
-         const res = await supertest(app)
-            .post('/nonce/consume')
-            .send({
-               wallet: VALID_WALLET,
-               nonce: 0,
-               action: 'direct_root_call',
-            });
+         const res = await supertest(app).post('/nonce/consume').send({
+            wallet: VALID_WALLET,
+            nonce: 0,
+            action: 'direct_root_call',
+         });
 
          expect(res.status).toBe(200);
          expect(res.body.success).toBe(true);

@@ -68,7 +68,12 @@ export async function processFlashLoanGuardEvents(
       }
 
       const typedEvent = event as FlashLoanGuardTriggeredEvent;
-      const requiredFields = ['walletAddress', 'ledger', 'txHash', 'eventIndex'];
+      const requiredFields = [
+         'walletAddress',
+         'ledger',
+         'txHash',
+         'eventIndex',
+      ];
       for (const field of requiredFields) {
          const value = typedEvent[field as keyof FlashLoanGuardTriggeredEvent];
          if (value === undefined || value === null || value === '') {
@@ -239,7 +244,7 @@ export async function evaluateViolationThreshold(
                  autoSuspended: true,
                  ...(suspensionActive ? {} : { suspendedAt: now }),
                  suspensionExpiresAt: suspensionActive
-                    ? existing?.suspensionExpiresAt ?? null
+                    ? (existing?.suspensionExpiresAt ?? null)
                     : buildSuspensionExpiry(now),
                  liftedAt: null,
                  liftedBy: null,
@@ -352,7 +357,9 @@ export async function getActiveWalletSuspension(
    if (!status?.suspendedAt) {
       return null;
    }
-   if (!isSuspensionActive(status.suspendedAt, status.suspensionExpiresAt, now)) {
+   if (
+      !isSuspensionActive(status.suspendedAt, status.suspensionExpiresAt, now)
+   ) {
       return null;
    }
 

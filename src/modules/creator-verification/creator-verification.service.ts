@@ -90,7 +90,8 @@ export interface VerificationDecisionView {
    createdAt: string;
 }
 
-const iso = (value: Date | null): string | null => (value ? value.toISOString() : null);
+const iso = (value: Date | null): string | null =>
+   value ? value.toISOString() : null;
 
 /**
  * Keyed hash of the normalized legal name. The name is never stored, but the
@@ -121,7 +122,10 @@ export function validateProofLinks(links: ProofLinkInput[]): ProofLinkInput[] {
       if (link.url.length > MAX_PROOF_URL_LENGTH) {
          throw new InvalidProofLinkError('Link is too long', field);
       }
-      if (!parsePublicHttpsUrl(link.url) || !isSafeProofUrl(link.provider, link.url)) {
+      if (
+         !parsePublicHttpsUrl(link.url) ||
+         !isSafeProofUrl(link.provider, link.url)
+      ) {
          throw new InvalidProofLinkError(
             `Link must be a public HTTPS page on ${link.provider === 'website' ? 'your website' : link.provider}`,
             field
@@ -201,11 +205,16 @@ export async function submitVerificationApplication(
    }
 
    const open = await prisma.verificationApplication.findFirst({
-      where: { creatorId: profile.id, status: { in: ['submitted', 'in_review'] } },
+      where: {
+         creatorId: profile.id,
+         status: { in: ['submitted', 'in_review'] },
+      },
       select: { id: true },
    });
    if (open) {
-      throw new VerificationConflictError('An application is already under review');
+      throw new VerificationConflictError(
+         'An application is already under review'
+      );
    }
 
    const links = validateProofLinks(input.links);
@@ -217,10 +226,15 @@ export async function submitVerificationApplication(
          proofCode: createProofCode(),
          submittedAt: now,
          proofs: {
-            create: links.map(link => ({ provider: link.provider, url: link.url })),
+            create: links.map(link => ({
+               provider: link.provider,
+               url: link.url,
+            })),
          },
       },
-      include: { proofs: { select: PROOF_SELECT, orderBy: { createdAt: 'asc' } } },
+      include: {
+         proofs: { select: PROOF_SELECT, orderBy: { createdAt: 'asc' } },
+      },
    });
    return toApplicationView(row);
 }
@@ -239,7 +253,9 @@ export async function getLatestVerificationApplication(
    const row = await prisma.verificationApplication.findFirst({
       where: { creatorId: profile.id },
       orderBy: { createdAt: 'desc' },
-      include: { proofs: { select: PROOF_SELECT, orderBy: { createdAt: 'asc' } } },
+      include: {
+         proofs: { select: PROOF_SELECT, orderBy: { createdAt: 'asc' } },
+      },
    });
    return row ? toApplicationView(row) : null;
 }
@@ -258,7 +274,9 @@ export async function listVerificationApplications(params: {
          orderBy: { submittedAt: 'asc' },
          skip: (params.page - 1) * params.limit,
          take: params.limit,
-         include: { proofs: { select: PROOF_SELECT, orderBy: { createdAt: 'asc' } } },
+         include: {
+            proofs: { select: PROOF_SELECT, orderBy: { createdAt: 'asc' } },
+         },
       }),
       prisma.verificationApplication.count({ where }),
    ]);
@@ -277,7 +295,9 @@ export async function listVerificationApplications(params: {
 }
 
 /** One application with its proofs and full decision history. */
-export async function getVerificationApplication(applicationId: string): Promise<
+export async function getVerificationApplication(
+   applicationId: string
+): Promise<
    VerificationApplicationView & { decisions: VerificationDecisionView[] }
 > {
    const row = await prisma.verificationApplication.findUnique({
@@ -310,8 +330,14 @@ export async function claimVerificationApplication(
       select: { status: true },
    });
    if (!current) throw new ApplicationNotFoundError();
-   if (!VERIFICATION_TRANSITIONS[current.status as VerificationStatus].includes('in_review')) {
-      throw new VerificationConflictError(`An application in ${current.status} cannot be claimed`);
+   if (
+      !VERIFICATION_TRANSITIONS[current.status as VerificationStatus].includes(
+         'in_review'
+      )
+   ) {
+      throw new VerificationConflictError(
+         `An application in ${current.status} cannot be claimed`
+      );
    }
 
    await prisma.$transaction(async tx => {
@@ -320,10 +346,18 @@ export async function claimVerificationApplication(
          data: { status: 'in_review', reviewerId, reviewedAt: now },
       });
       if (claimed.count === 0) {
-         throw new VerificationConflictError('This application was claimed by someone else');
+         throw new VerificationConflictError(
+            'This application was claimed by someone else'
+         );
       }
       await tx.verificationDecision.create({
-         data: { applicationId, status: 'in_review', reviewerId, note: 'Claimed for review', createdAt: now },
+         data: {
+            applicationId,
+            status: 'in_review',
+            reviewerId,
+            note: 'Claimed for review',
+            createdAt: now,
+         },
       });
    });
 
@@ -341,11 +375,21 @@ export async function runVerificationProofCheck(
 ): Promise<{ passed: boolean; proofs: VerificationProofView[] }> {
    const application = await prisma.verificationApplication.findUnique({
       where: { id: applicationId },
-      include: { proofs: { select: { id: true, provider: true, url: true }, orderBy: { createdAt: 'asc' } } },
+      include: {
+         proofs: {
+            select: { id: true, provider: true, url: true },
+            orderBy: { createdAt: 'asc' },
+         },
+      },
    });
    if (!application) throw new ApplicationNotFoundError();
-   if (application.status !== 'submitted' && application.status !== 'in_review') {
-      throw new VerificationConflictError(`Proof checks cannot run on an application in ${application.status}`);
+   if (
+      application.status !== 'submitted' &&
+      application.status !== 'in_review'
+   ) {
+      throw new VerificationConflictError(
+         `Proof checks cannot run on an application in ${application.status}`
+      );
    }
 
    const outcome = await checker.verify({
@@ -393,14 +437,19 @@ export async function decideVerificationApplication(
 
    const from = application.status as VerificationStatus;
    if (!VERIFICATION_TRANSITIONS[from].includes(input.decision)) {
-      throw new VerificationConflictError(`An application in ${from} cannot be ${input.decision}`);
+      throw new VerificationConflictError(
+         `An application in ${from} cannot be ${input.decision}`
+      );
    }
    if (application.reviewerId !== reviewerId) {
-      throw new VerificationConflictError('Only the reviewer who claimed this application can decide it');
+      throw new VerificationConflictError(
+         'Only the reviewer who claimed this application can decide it'
+      );
    }
    if (input.decision === 'approved') {
       const allPassed =
-         application.proofs.length > 0 && application.proofs.every(proof => proof.status === 'passed');
+         application.proofs.length > 0 &&
+         application.proofs.every(proof => proof.status === 'passed');
       if (!allPassed) {
          throw new VerificationConflictError(
             'Every linked account must pass the proof check before approval'
@@ -418,7 +467,9 @@ export async function decideVerificationApplication(
          },
       });
       if (updated.count === 0) {
-         throw new VerificationConflictError('This application changed while it was being decided');
+         throw new VerificationConflictError(
+            'This application changed while it was being decided'
+         );
       }
       await tx.verificationDecision.create({
          data: {
@@ -440,10 +491,14 @@ export async function decideVerificationApplication(
    return loadApplicationView(applicationId);
 }
 
-async function loadApplicationView(applicationId: string): Promise<VerificationApplicationView> {
+async function loadApplicationView(
+   applicationId: string
+): Promise<VerificationApplicationView> {
    const row = await prisma.verificationApplication.findUnique({
       where: { id: applicationId },
-      include: { proofs: { select: PROOF_SELECT, orderBy: { createdAt: 'asc' } } },
+      include: {
+         proofs: { select: PROOF_SELECT, orderBy: { createdAt: 'asc' } },
+      },
    });
    if (!row) throw new ApplicationNotFoundError();
    return toApplicationView(row);

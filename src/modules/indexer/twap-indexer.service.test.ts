@@ -168,7 +168,9 @@ describe('processTwapUpdatedEvent', () => {
    });
 
    it('treats a duplicate (P2002) as a no-op but still invalidates', async () => {
-      mockCreate.mockRejectedValue(Object.assign(new Error('dup'), { code: 'P2002' }));
+      mockCreate.mockRejectedValue(
+         Object.assign(new Error('dup'), { code: 'P2002' })
+      );
 
       await expect(processTwapUpdatedEvent(twapEvent())).resolves.toBe(false);
       // Covers a crash between the original insert and its invalidation.

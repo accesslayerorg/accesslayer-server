@@ -1,5 +1,9 @@
 import { prisma } from '../../utils/prisma.utils';
-import { cacheGetJson, cacheSetJson, cacheInvalidate } from '../../utils/redis.utils';
+import {
+   cacheGetJson,
+   cacheSetJson,
+   cacheInvalidate,
+} from '../../utils/redis.utils';
 import { logger } from '../../utils/logger.utils';
 import {
    REDIS_KEYS,
@@ -106,7 +110,10 @@ async function readAuctionFromChain(
          auctionPrice: config.auctionPrice.toString(),
          auctionSupply: config.auctionSupply,
          auctionSold: config.auctionSold,
-         auctionStatus: toAuctionStatus(config.auctionSupply, config.auctionSold),
+         auctionStatus: toAuctionStatus(
+            config.auctionSupply,
+            config.auctionSold
+         ),
       };
    } catch (error) {
       logger.warn(

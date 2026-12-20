@@ -29,7 +29,8 @@ app.use(express.json());
 app.use('/multisig', multisigRouter);
 app.use(errorHandler);
 
-const VALID_STELLAR_ADDR = 'GABUYER00000000000000000000000000000000000000000000000000';
+const VALID_STELLAR_ADDR =
+   'GABUYER00000000000000000000000000000000000000000000000000';
 
 describe('Multisig Action REST API (#1085)', () => {
    beforeEach(() => {
@@ -58,7 +59,12 @@ describe('Multisig Action REST API (#1085)', () => {
                totalSigners: 3,
                proposedBy: VALID_STELLAR_ADDR,
                signatures: [
-                  { signer: VALID_STELLAR_ADDR, signedAt: new Date(), ledger: 10, txHash: 'tx-s1' },
+                  {
+                     signer: VALID_STELLAR_ADDR,
+                     signedAt: new Date(),
+                     ledger: 10,
+                     txHash: 'tx-s1',
+                  },
                ],
                proposedAt: new Date(),
                ledger: 10,
@@ -103,8 +109,18 @@ describe('Multisig Action REST API (#1085)', () => {
             totalSigners: 3,
             proposedBy: VALID_STELLAR_ADDR,
             signatures: [
-               { signer: VALID_STELLAR_ADDR, signedAt: new Date(), ledger: 10, txHash: 'tx-s1' },
-               { signer: VALID_STELLAR_ADDR, signedAt: new Date(), ledger: 11, txHash: 'tx-s2' },
+               {
+                  signer: VALID_STELLAR_ADDR,
+                  signedAt: new Date(),
+                  ledger: 10,
+                  txHash: 'tx-s1',
+               },
+               {
+                  signer: VALID_STELLAR_ADDR,
+                  signedAt: new Date(),
+                  ledger: 11,
+                  txHash: 'tx-s2',
+               },
             ],
             proposedAt: new Date(),
             executedAt: null,
@@ -174,8 +190,14 @@ describe('Multisig Action REST API (#1085)', () => {
          expect(res.body.data.pagination.total).toBe(2);
          expect(res.body.data.history).toEqual(
             expect.arrayContaining([
-               expect.objectContaining({ actionId: 'act-exec-1', status: 'executed' }),
-               expect.objectContaining({ actionId: 'act-exp-1', status: 'expired' }),
+               expect.objectContaining({
+                  actionId: 'act-exec-1',
+                  status: 'executed',
+               }),
+               expect.objectContaining({
+                  actionId: 'act-exp-1',
+                  status: 'expired',
+               }),
             ])
          );
       });

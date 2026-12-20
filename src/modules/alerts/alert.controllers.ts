@@ -28,7 +28,8 @@ export async function httpCreateAlert(
       const authWallet = (req as AuthenticatedRequest).user?.wallet;
       const payload = {
          ...req.body,
-         wallet_address: authWallet || req.body?.wallet_address || req.body?.walletAddress,
+         wallet_address:
+            authWallet || req.body?.wallet_address || req.body?.walletAddress,
       };
 
       const parsed = CreateAlertSchema.safeParse(payload);
@@ -76,7 +77,9 @@ export async function httpListAlerts(
    try {
       const authWallet = (req as AuthenticatedRequest).user?.wallet;
       const queryWallet =
-         req.query.wallet || req.query.wallet_address || req.query.walletAddress;
+         req.query.wallet ||
+         req.query.wallet_address ||
+         req.query.walletAddress;
       const targetWallet = authWallet || queryWallet;
 
       if (!targetWallet || typeof targetWallet !== 'string') {

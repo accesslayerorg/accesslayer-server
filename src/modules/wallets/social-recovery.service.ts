@@ -22,7 +22,7 @@ export async function handleGuardiansSet(event: GuardiansSetEvent) {
    if (!event.walletAddress || !Array.isArray(event.guardians)) return;
    const threshold = Math.max(
       1,
-      Math.min(event.threshold, event.guardians.length),
+      Math.min(event.threshold, event.guardians.length)
    );
    await prisma.guardianSet.upsert({
       where: { walletAddress: event.walletAddress },
@@ -115,7 +115,10 @@ export async function handleRecoveryExecuted(event: { requestId: string }) {
    });
 }
 
-export async function getRecoveryStatus(walletAddress: string, viewer?: string) {
+export async function getRecoveryStatus(
+   walletAddress: string,
+   viewer?: string
+) {
    const [guardianSet, pending] = await Promise.all([
       prisma.guardianSet.findUnique({ where: { walletAddress } }),
       prisma.recoveryRequest.findFirst({
@@ -158,7 +161,9 @@ export async function getRecoveryStatus(walletAddress: string, viewer?: string) 
               approvals: pending.approvals.length,
               threshold: guardianSet.threshold,
               approvedBy: canSeeDetails
-                 ? pending.approvals.map((a: { guardian: string }) => a.guardian)
+                 ? pending.approvals.map(
+                      (a: { guardian: string }) => a.guardian
+                   )
                  : undefined,
            }
          : null,
@@ -182,25 +187,29 @@ export async function getGuardianRequests(guardianAddress: string) {
       sets.map((s: { walletAddress: string; threshold: number }) => [
          s.walletAddress,
          s.threshold,
-      ]),
+      ])
    );
-   return requests.map((r: {
-      id: string;
-      walletAddress: string;
-      initiator: string;
-      newOwner: string;
-      initiatedLedger: number;
-      earliestExecute: number;
-      approvals: { guardian: string }[];
-   }) => ({
-      requestId: r.id,
-      walletAddress: r.walletAddress,
-      initiator: r.initiator,
-      newOwner: r.newOwner,
-      initiatedLedger: r.initiatedLedger,
-      earliestExecute: r.earliestExecute,
-      approvals: r.approvals.length,
-      threshold: thresholdByWallet.get(r.walletAddress) ?? null,
-      approvedByViewer: r.approvals.some((a) => a.guardian === guardianAddress),
-   }));
+   return requests.map(
+      (r: {
+         id: string;
+         walletAddress: string;
+         initiator: string;
+         newOwner: string;
+         initiatedLedger: number;
+         earliestExecute: number;
+         approvals: { guardian: string }[];
+      }) => ({
+         requestId: r.id,
+         walletAddress: r.walletAddress,
+         initiator: r.initiator,
+         newOwner: r.newOwner,
+         initiatedLedger: r.initiatedLedger,
+         earliestExecute: r.earliestExecute,
+         approvals: r.approvals.length,
+         threshold: thresholdByWallet.get(r.walletAddress) ?? null,
+         approvedByViewer: r.approvals.some(
+            a => a.guardian === guardianAddress
+         ),
+      })
+   );
 }

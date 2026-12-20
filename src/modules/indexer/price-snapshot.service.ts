@@ -92,7 +92,8 @@ export async function upsertPriceSnapshot(
             'price-snapshot: written (first trade)'
          );
          try {
-            const { invalidateKeyTwapCache } = await import('../keys/key-twap-window.service');
+            const { invalidateKeyTwapCache } =
+               await import('../keys/key-twap-window.service');
             await invalidateKeyTwapCache(creatorId);
          } catch {
             // Non-critical cache invalidation failure
@@ -136,7 +137,8 @@ export async function upsertPriceSnapshot(
          }),
       ]);
       try {
-         const { evaluatePriceAlertsForMovement } = await import('../alerts/alert.service');
+         const { evaluatePriceAlertsForMovement } =
+            await import('../alerts/alert.service');
          await evaluatePriceAlertsForMovement({
             creatorId,
             previousPrice: existing.currentPrice.toString(),
@@ -163,7 +165,8 @@ export async function upsertPriceSnapshot(
          'price-snapshot: written'
       );
       try {
-         const { invalidateKeyTwapCache } = await import('../keys/key-twap-window.service');
+         const { invalidateKeyTwapCache } =
+            await import('../keys/key-twap-window.service');
          await invalidateKeyTwapCache(creatorId);
       } catch {
          // Non-critical cache invalidation failure
@@ -183,7 +186,7 @@ export async function upsertPriceSnapshot(
             'price-snapshot: alert evaluation failed'
          );
       }
-      } catch (err) {
+   } catch (err) {
       logger.error({ err, creatorId }, 'price-snapshot: failed to upsert');
       throw err;
    }

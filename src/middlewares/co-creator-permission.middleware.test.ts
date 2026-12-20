@@ -21,7 +21,10 @@ describe('requireCoCreatorPermission Middleware (#1156)', () => {
       jest.clearAllMocks();
       req = {
          params: { keyId: 'key-1' },
-         headers: { 'x-wallet-address': 'GCOCREATORWALLET11111111111111111111111111111111' },
+         headers: {
+            'x-wallet-address':
+               'GCOCREATORWALLET11111111111111111111111111111111',
+         },
          path: '/api/v1/keys/key-1/settings',
       };
       res = {
@@ -52,8 +55,8 @@ describe('requireCoCreatorPermission Middleware (#1156)', () => {
 
    it('bypasses co-creator check when wallet is the primary creator', async () => {
       jest
-        .spyOn(walletOwnershipUtils, 'checkCreatorProfileOwnership')
-        .mockResolvedValueOnce({ status: 'granted', ownerUserId: 'user-1' });
+         .spyOn(walletOwnershipUtils, 'checkCreatorProfileOwnership')
+         .mockResolvedValueOnce({ status: 'granted', ownerUserId: 'user-1' });
 
       const middleware = requireCoCreatorPermission();
       await middleware(req, res, next);
@@ -64,19 +67,21 @@ describe('requireCoCreatorPermission Middleware (#1156)', () => {
 
    it('ADMIN role passes all creator-action endpoints correctly', async () => {
       jest
-        .spyOn(walletOwnershipUtils, 'checkCreatorProfileOwnership')
-        .mockResolvedValueOnce({ status: 'forbidden', address: 'a', ownerUserId: 'user-2' });
-      jest
-        .spyOn(coCreatorService, 'getCoCreatorDetail')
-        .mockResolvedValueOnce({
-           key_id: 'key-1',
-           wallet: 'GCOCREATORWALLET11111111111111111111111111111111',
-           role: 'ADMIN',
-           active: true,
-           added_at: new Date().toISOString(),
-           removed_at: null,
-           share_bps: null,
-        });
+         .spyOn(walletOwnershipUtils, 'checkCreatorProfileOwnership')
+         .mockResolvedValueOnce({
+            status: 'forbidden',
+            address: 'a',
+            ownerUserId: 'user-2',
+         });
+      jest.spyOn(coCreatorService, 'getCoCreatorDetail').mockResolvedValueOnce({
+         key_id: 'key-1',
+         wallet: 'GCOCREATORWALLET11111111111111111111111111111111',
+         role: 'ADMIN',
+         active: true,
+         added_at: new Date().toISOString(),
+         removed_at: null,
+         share_bps: null,
+      });
 
       req.path = '/api/v1/keys/key-1/revenue';
       const middleware = requireCoCreatorPermission();
@@ -88,19 +93,21 @@ describe('requireCoCreatorPermission Middleware (#1156)', () => {
 
    it('CONTENT role passes announcement endpoints correctly', async () => {
       jest
-        .spyOn(walletOwnershipUtils, 'checkCreatorProfileOwnership')
-        .mockResolvedValueOnce({ status: 'forbidden', address: 'a', ownerUserId: 'user-2' });
-      jest
-        .spyOn(coCreatorService, 'getCoCreatorDetail')
-        .mockResolvedValueOnce({
-           key_id: 'key-1',
-           wallet: 'GCOCREATORWALLET11111111111111111111111111111111',
-           role: 'CONTENT',
-           active: true,
-           added_at: new Date().toISOString(),
-           removed_at: null,
-           share_bps: null,
-        });
+         .spyOn(walletOwnershipUtils, 'checkCreatorProfileOwnership')
+         .mockResolvedValueOnce({
+            status: 'forbidden',
+            address: 'a',
+            ownerUserId: 'user-2',
+         });
+      jest.spyOn(coCreatorService, 'getCoCreatorDetail').mockResolvedValueOnce({
+         key_id: 'key-1',
+         wallet: 'GCOCREATORWALLET11111111111111111111111111111111',
+         role: 'CONTENT',
+         active: true,
+         added_at: new Date().toISOString(),
+         removed_at: null,
+         share_bps: null,
+      });
 
       req.path = '/api/v1/keys/key-1/announcements';
       const middleware = requireCoCreatorPermission();
@@ -112,19 +119,21 @@ describe('requireCoCreatorPermission Middleware (#1156)', () => {
 
    it('CONTENT role is blocked correctly on non-announcement endpoints with 403, role_required, and current_role', async () => {
       jest
-        .spyOn(walletOwnershipUtils, 'checkCreatorProfileOwnership')
-        .mockResolvedValueOnce({ status: 'forbidden', address: 'a', ownerUserId: 'user-2' });
-      jest
-        .spyOn(coCreatorService, 'getCoCreatorDetail')
-        .mockResolvedValueOnce({
-           key_id: 'key-1',
-           wallet: 'GCOCREATORWALLET11111111111111111111111111111111',
-           role: 'CONTENT',
-           active: true,
-           added_at: new Date().toISOString(),
-           removed_at: null,
-           share_bps: null,
-        });
+         .spyOn(walletOwnershipUtils, 'checkCreatorProfileOwnership')
+         .mockResolvedValueOnce({
+            status: 'forbidden',
+            address: 'a',
+            ownerUserId: 'user-2',
+         });
+      jest.spyOn(coCreatorService, 'getCoCreatorDetail').mockResolvedValueOnce({
+         key_id: 'key-1',
+         wallet: 'GCOCREATORWALLET11111111111111111111111111111111',
+         role: 'CONTENT',
+         active: true,
+         added_at: new Date().toISOString(),
+         removed_at: null,
+         share_bps: null,
+      });
 
       req.path = '/api/v1/keys/key-1/revenue';
       const middleware = requireCoCreatorPermission();
@@ -146,19 +155,21 @@ describe('requireCoCreatorPermission Middleware (#1156)', () => {
 
    it('REVENUE role passes revenue endpoints correctly', async () => {
       jest
-        .spyOn(walletOwnershipUtils, 'checkCreatorProfileOwnership')
-        .mockResolvedValueOnce({ status: 'forbidden', address: 'a', ownerUserId: 'user-2' });
-      jest
-        .spyOn(coCreatorService, 'getCoCreatorDetail')
-        .mockResolvedValueOnce({
-           key_id: 'key-1',
-           wallet: 'GCOCREATORWALLET11111111111111111111111111111111',
-           role: 'REVENUE',
-           active: true,
-           added_at: new Date().toISOString(),
-           removed_at: null,
-           share_bps: 500,
-        });
+         .spyOn(walletOwnershipUtils, 'checkCreatorProfileOwnership')
+         .mockResolvedValueOnce({
+            status: 'forbidden',
+            address: 'a',
+            ownerUserId: 'user-2',
+         });
+      jest.spyOn(coCreatorService, 'getCoCreatorDetail').mockResolvedValueOnce({
+         key_id: 'key-1',
+         wallet: 'GCOCREATORWALLET11111111111111111111111111111111',
+         role: 'REVENUE',
+         active: true,
+         added_at: new Date().toISOString(),
+         removed_at: null,
+         share_bps: 500,
+      });
 
       req.path = '/api/v1/keys/key-1/revenue';
       const middleware = requireCoCreatorPermission();
@@ -170,19 +181,21 @@ describe('requireCoCreatorPermission Middleware (#1156)', () => {
 
    it('REVENUE role is blocked correctly on non-revenue endpoints with 403, role_required, and current_role', async () => {
       jest
-        .spyOn(walletOwnershipUtils, 'checkCreatorProfileOwnership')
-        .mockResolvedValueOnce({ status: 'forbidden', address: 'a', ownerUserId: 'user-2' });
-      jest
-        .spyOn(coCreatorService, 'getCoCreatorDetail')
-        .mockResolvedValueOnce({
-           key_id: 'key-1',
-           wallet: 'GCOCREATORWALLET11111111111111111111111111111111',
-           role: 'REVENUE',
-           active: true,
-           added_at: new Date().toISOString(),
-           removed_at: null,
-           share_bps: 500,
-        });
+         .spyOn(walletOwnershipUtils, 'checkCreatorProfileOwnership')
+         .mockResolvedValueOnce({
+            status: 'forbidden',
+            address: 'a',
+            ownerUserId: 'user-2',
+         });
+      jest.spyOn(coCreatorService, 'getCoCreatorDetail').mockResolvedValueOnce({
+         key_id: 'key-1',
+         wallet: 'GCOCREATORWALLET11111111111111111111111111111111',
+         role: 'REVENUE',
+         active: true,
+         added_at: new Date().toISOString(),
+         removed_at: null,
+         share_bps: 500,
+      });
 
       req.path = '/api/v1/keys/key-1/announcements';
       const middleware = requireCoCreatorPermission();

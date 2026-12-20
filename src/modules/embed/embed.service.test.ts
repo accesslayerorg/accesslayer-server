@@ -61,7 +61,10 @@ describe('EmbedService', () => {
    });
 
    it('renders valid neutral placeholder SVG', () => {
-      const svg = renderNeutralPlaceholderSvg({ style: 'pill', theme: 'light' });
+      const svg = renderNeutralPlaceholderSvg({
+         style: 'pill',
+         theme: 'light',
+      });
       expect(svg).toContain('<svg xmlns="http://www.w3.org/2000/svg"');
       expect(svg).toContain('Unavailable');
    });

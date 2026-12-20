@@ -67,7 +67,8 @@ export async function syncKeyBalances(
             where: { id },
             data: { balance },
          });
-         const { onHolderBalanceChanged } = await import('../modules/keys/key-holder-leaderboard.service');
+         const { onHolderBalanceChanged } =
+            await import('../modules/keys/key-holder-leaderboard.service');
          await onHolderBalanceChanged(corrected.creatorId);
       },
       logCorrection: fields => {

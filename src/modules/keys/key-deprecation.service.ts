@@ -21,7 +21,10 @@ import { emitAuditEvent } from '../../utils/audit.utils';
 import { getRedis } from '../../utils/redis.utils';
 import { createAuditEntry } from '../admin/audit-log.service';
 import { KeyNotFoundError } from './key-fees.service';
-import { NOTIFICATION_TYPES, REDIS_KEYS } from '../../constants/notifications.constants';
+import {
+   NOTIFICATION_TYPES,
+   REDIS_KEYS,
+} from '../../constants/notifications.constants';
 
 /** Minimum (and default target) number of admin signatures for deprecation. */
 export const DEPRECATION_MULTISIG_THRESHOLD = 2;
@@ -310,9 +313,9 @@ export async function dispatchKeySunsetNotifications(
                sunsetDeadline: input.sunsetDeadline.toISOString(),
                buybackPriceXlm: input.buybackPriceXlm,
             };
-            await (input.notificationDispatcher ?? deliverKeySunsetNotification)(
-               payload
-            );
+            await (
+               input.notificationDispatcher ?? deliverKeySunsetNotification
+            )(payload);
             status = 'delivered';
             deliveredCount += 1;
             break;
@@ -409,10 +412,7 @@ async function deliverKeyDeprecationNotification(payload: {
    reason: string | null;
    successorKeyId: string | null;
 }): Promise<void> {
-   logger.info(
-      payload,
-      'Key deprecation notification dispatched to holder'
-   );
+   logger.info(payload, 'Key deprecation notification dispatched to holder');
 }
 
 /**
@@ -461,7 +461,9 @@ export async function dispatchKeyDeprecationNotifications(
       for (let attempt = 1; attempt <= maxRetries; attempt += 1) {
          attempts = attempt;
          try {
-            await (input.notificationDispatcher ?? deliverKeyDeprecationNotification)({
+            await (
+               input.notificationDispatcher ?? deliverKeyDeprecationNotification
+            )({
                eventType: NOTIFICATION_TYPES.KEY_DEPRECATED,
                keyId: input.keyId,
                holderAddress,
@@ -737,10 +739,7 @@ export async function processBuyback(
       if (!creator.deprecatedAt) {
          throw new KeyNotDeprecatedError(creator.id);
       }
-      if (
-         creator.buybackExpiresAt &&
-         new Date() > creator.buybackExpiresAt
-      ) {
+      if (creator.buybackExpiresAt && new Date() > creator.buybackExpiresAt) {
          throw new BuybackWindowClosedError(
             creator.id,
             creator.buybackExpiresAt

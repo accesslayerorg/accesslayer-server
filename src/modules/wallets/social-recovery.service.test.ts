@@ -75,8 +75,10 @@ describe('social recovery service (#1350)', () => {
          });
          expect(mockRequestCreate).toHaveBeenCalledTimes(1);
          expect(mockNotificationCreate).toHaveBeenCalledTimes(3);
-         const priorities = mockNotificationCreate.mock.calls.map((c) => c[0].data.priority);
-         expect(priorities.every((p) => p === 'high')).toBe(true);
+         const priorities = mockNotificationCreate.mock.calls.map(
+            c => c[0].data.priority
+         );
+         expect(priorities.every(p => p === 'high')).toBe(true);
       });
 
       it('is idempotent on replay (no duplicate rows, no duplicate notifications)', async () => {
@@ -99,29 +101,44 @@ describe('social recovery service (#1350)', () => {
          await handleRecoveryApproved({ requestId: 'r1', guardian: 'G1' });
          expect(mockApprovalUpsert).toHaveBeenCalledWith(
             expect.objectContaining({
-               where: { requestId_guardian: { requestId: 'r1', guardian: 'G1' } },
-            }),
+               where: {
+                  requestId_guardian: { requestId: 'r1', guardian: 'G1' },
+               },
+            })
          );
       });
    });
 
    describe('handleRecoveryCancelled / Executed', () => {
       it('cancelled marks pending request as cancelled', async () => {
-         mockRequestFindUnique.mockResolvedValue({ id: 'r1', status: 'pending' });
+         mockRequestFindUnique.mockResolvedValue({
+            id: 'r1',
+            status: 'pending',
+         });
          await handleRecoveryCancelled({ requestId: 'r1' });
          expect(mockRequestUpdate).toHaveBeenCalledWith(
-            expect.objectContaining({ data: expect.objectContaining({ status: 'cancelled' }) }),
+            expect.objectContaining({
+               data: expect.objectContaining({ status: 'cancelled' }),
+            })
          );
       });
       it('executed marks pending request as executed', async () => {
-         mockRequestFindUnique.mockResolvedValue({ id: 'r1', status: 'pending' });
+         mockRequestFindUnique.mockResolvedValue({
+            id: 'r1',
+            status: 'pending',
+         });
          await handleRecoveryExecuted({ requestId: 'r1' });
          expect(mockRequestUpdate).toHaveBeenCalledWith(
-            expect.objectContaining({ data: expect.objectContaining({ status: 'executed' }) }),
+            expect.objectContaining({
+               data: expect.objectContaining({ status: 'executed' }),
+            })
          );
       });
       it('ignores events for already-terminal requests', async () => {
-         mockRequestFindUnique.mockResolvedValue({ id: 'r1', status: 'executed' });
+         mockRequestFindUnique.mockResolvedValue({
+            id: 'r1',
+            status: 'executed',
+         });
          await handleRecoveryCancelled({ requestId: 'r1' });
          expect(mockRequestUpdate).not.toHaveBeenCalled();
       });

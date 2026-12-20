@@ -9,10 +9,13 @@ jest.mock('../../utils/prisma.utils', () => {
    const activityCreate = jest.fn();
    const creatorProfileFindUnique = jest.fn().mockResolvedValue(null);
    const creatorProfileUpdate = jest.fn();
-   
+
    const transactionClient = {
       activity: { findMany: activityFindMany, create: activityCreate },
-      creatorProfile: { findUnique: creatorProfileFindUnique, update: creatorProfileUpdate },
+      creatorProfile: {
+         findUnique: creatorProfileFindUnique,
+         update: creatorProfileUpdate,
+      },
    };
    return {
       prisma: {

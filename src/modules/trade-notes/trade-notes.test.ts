@@ -52,7 +52,8 @@ describe('Trade Journal Storage API (#1315)', () => {
    describe('Encryption & Privacy', () => {
       it('encrypts and decrypts note body at rest without exposing plaintext', () => {
          const secret = 'test-secret-key-32-chars-minimum!';
-         const plaintext = 'Secret thesis: accumulating before creator milestone';
+         const plaintext =
+            'Secret thesis: accumulating before creator milestone';
          const ciphertext = encryptNoteBody(plaintext, secret);
 
          expect(ciphertext).not.toContain(plaintext);
@@ -67,7 +68,9 @@ describe('Trade Journal Storage API (#1315)', () => {
             quantity: '2',
             price: '10',
          });
-         (prisma.creatorPriceSnapshot.findUnique as jest.Mock).mockResolvedValueOnce({
+         (
+            prisma.creatorPriceSnapshot.findUnique as jest.Mock
+         ).mockResolvedValueOnce({
             currentPrice: 120_000_000n,
          });
          (prisma.tradeNote.upsert as jest.Mock).mockResolvedValueOnce({
@@ -101,9 +104,9 @@ describe('Trade Journal Storage API (#1315)', () => {
             .send({ body: tooLong, tags: [] });
 
          expect(res.status).toBe(400);
-         expect(upsertTradeNoteSchema.safeParse({ body: tooLong }).success).toBe(
-            false
-         );
+         expect(
+            upsertTradeNoteSchema.safeParse({ body: tooLong }).success
+         ).toBe(false);
       });
 
       it('rejects notes with more than 8 tags with 400', async () => {

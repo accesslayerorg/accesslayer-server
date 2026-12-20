@@ -60,7 +60,9 @@ triggerRouter.post('/', async (req, res, next) => {
          }
          throw err;
       }
-   } catch (error) { next(error); }
+   } catch (error) {
+      next(error);
+   }
 });
 
 /**
@@ -97,7 +99,9 @@ triggerRouter.patch('/:groupId', async (req, res, next) => {
          }
          throw err;
       }
-   } catch (error) { next(error); }
+   } catch (error) {
+      next(error);
+   }
 });
 
 /**
@@ -107,8 +111,13 @@ triggerRouter.patch('/:groupId', async (req, res, next) => {
 triggerRouter.delete('/:groupId', async (req, res, next) => {
    try {
       await cancelTriggerGroup(String(req.params.groupId));
-      return sendSuccess(res, { groupId: String(req.params.groupId), status: 'cancelled' });
-   } catch (error) { next(error); }
+      return sendSuccess(res, {
+         groupId: String(req.params.groupId),
+         status: 'cancelled',
+      });
+   } catch (error) {
+      next(error);
+   }
 });
 
 /**
@@ -117,9 +126,12 @@ triggerRouter.delete('/:groupId', async (req, res, next) => {
  */
 triggerRouter.get('/', async (req, res, next) => {
    try {
-      const wallet = typeof req.query.wallet === 'string' ? req.query.wallet : undefined;
+      const wallet =
+         typeof req.query.wallet === 'string' ? req.query.wallet : undefined;
       return sendSuccess(res, await listActiveTriggers(wallet));
-   } catch (error) { next(error); }
+   } catch (error) {
+      next(error);
+   }
 });
 
 export default triggerRouter;

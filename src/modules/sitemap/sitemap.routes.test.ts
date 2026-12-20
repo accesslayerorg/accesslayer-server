@@ -41,7 +41,8 @@ function assertValidSitemapXml(xml: string, root: 'urlset' | 'sitemapindex') {
    );
    expect(xml.trimEnd().endsWith(`</${root}>`)).toBe(true);
 
-   const items = xml.match(new RegExp(`<${item}>[\\s\\S]*?</${item}>`, 'g')) ?? [];
+   const items =
+      xml.match(new RegExp(`<${item}>[\\s\\S]*?</${item}>`, 'g')) ?? [];
    expect(items.length).toBeLessThanOrEqual(SITEMAP_PAGE_SIZE);
    for (const entry of items) {
       const loc = /<loc>([^<]+)<\/loc>/.exec(entry);
@@ -50,7 +51,9 @@ function assertValidSitemapXml(xml: string, root: 'urlset' | 'sitemapindex') {
       expect((loc as RegExpExecArray)[1]).toMatch(/^https?:\/\//);
       const lastmod = /<lastmod>([^<]+)<\/lastmod>/.exec(entry);
       if (lastmod) {
-         expect(lastmod[1]).toMatch(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?Z$/);
+         expect(lastmod[1]).toMatch(
+            /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?Z$/
+         );
       }
    }
    // Tag balance: every opened element is closed.
@@ -98,10 +101,17 @@ describe('GET /sitemaps/creators-:page.xml', () => {
 
    it('returns 404 for a page past the end', async () => {
       mockService.page.mockResolvedValue(null);
-      expect((await request(app).get('/sitemaps/creators-99.xml')).status).toBe(404);
+      expect((await request(app).get('/sitemaps/creators-99.xml')).status).toBe(
+         404
+      );
    });
 
-   it.each(['creators-0.xml', 'creators-abc.xml', 'creators-1.txt', 'other-1.xml'])(
+   it.each([
+      'creators-0.xml',
+      'creators-abc.xml',
+      'creators-1.txt',
+      'other-1.xml',
+   ])(
       'returns 404 for malformed file name %s without hitting the service',
       async file => {
          const res = await request(app).get(`/sitemaps/${file}`);

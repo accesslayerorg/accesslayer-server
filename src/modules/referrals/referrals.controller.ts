@@ -21,7 +21,10 @@ import { attachTimestampHeader } from '../../utils/timestamp-headers.utils';
 import { CursorChecksumError } from '../../utils/cursor.utils';
 import { logger } from '../../utils/logger.utils';
 import { AuthenticatedRequest } from '../../middlewares/jwt-auth.middleware';
-import { ReferredWalletsQuerySchema, RegisterReferralSchema } from './referrals.schemas';
+import {
+   ReferredWalletsQuerySchema,
+   RegisterReferralSchema,
+} from './referrals.schemas';
 import {
    AlreadyReferredError,
    getReferralEarnings,
@@ -60,12 +63,7 @@ export async function httpRegisterReferral(
       );
 
       attachTimestampHeader(res);
-      sendSuccess(
-         res,
-         registered,
-         201,
-         'Referral registered successfully'
-      );
+      sendSuccess(res, registered, 201, 'Referral registered successfully');
    } catch (error) {
       if (error instanceof ReferralCodeNotFoundError) {
          sendError(res, 404, ErrorCode.NOT_FOUND, error.message);
@@ -87,7 +85,12 @@ export async function httpRegisterReferral(
          },
          'Failed to register referral'
       );
-      sendError(res, 500, ErrorCode.INTERNAL_ERROR, 'Failed to register referral');
+      sendError(
+         res,
+         500,
+         ErrorCode.INTERNAL_ERROR,
+         'Failed to register referral'
+      );
    }
 }
 
@@ -219,7 +222,9 @@ export async function httpGetWalletReferrals(
 ): Promise<void> {
    try {
       const addressParam = req.params.address;
-      const address = Array.isArray(addressParam) ? addressParam[0] : addressParam;
+      const address = Array.isArray(addressParam)
+         ? addressParam[0]
+         : addressParam;
 
       if (!address) {
          sendValidationError(res, 'Wallet address is required', [
@@ -241,12 +246,7 @@ export async function httpGetWalletReferrals(
       const stats = await getReferralStats(trimmedAddress);
 
       attachTimestampHeader(res);
-      sendSuccess(
-         res,
-         stats,
-         200,
-         'Referral stats retrieved successfully'
-      );
+      sendSuccess(res, stats, 200, 'Referral stats retrieved successfully');
    } catch (error) {
       logger.error(
          {

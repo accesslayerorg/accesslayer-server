@@ -1,5 +1,8 @@
 import { Router, Request, Response, NextFunction } from 'express';
-import { adminGuard, AdminRequest } from '../../middlewares/admin-guard.middleware';
+import {
+   adminGuard,
+   AdminRequest,
+} from '../../middlewares/admin-guard.middleware';
 import {
    AuthenticatedRequest,
    requireJwtAuth,

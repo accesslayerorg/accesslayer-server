@@ -36,7 +36,9 @@ export const KEY_EXPORT_URL_TTL_SECONDS = 3600;
 export const KEY_EXPORT_ROW_LIMIT = 50_000;
 
 /** Activity types that represent creator revenue flowing to holders. */
-export const KEY_EXPORT_REVENUE_ACTIVITY_TYPES = ['DIVIDEND_DISTRIBUTED'] as const;
+export const KEY_EXPORT_REVENUE_ACTIVITY_TYPES = [
+   'DIVIDEND_DISTRIBUTED',
+] as const;
 
 export type ExportFormat = 'csv' | 'json';
 
@@ -56,13 +58,11 @@ export const keyExportQuerySchema = z
       message: 'from must be before or equal to to',
       path: ['from'],
    })
-   .transform(
-      (q): { format: ExportFormat; from?: Date; to?: Date } => ({
-         format: q.format,
-         from: q.from ? new Date(q.from) : undefined,
-         to: q.to ? new Date(q.to) : undefined,
-      })
-   );
+   .transform((q): { format: ExportFormat; from?: Date; to?: Date } => ({
+      format: q.format,
+      from: q.from ? new Date(q.from) : undefined,
+      to: q.to ? new Date(q.to) : undefined,
+   }));
 
 // ── Signed download tokens ───────────────────────────────────
 
@@ -132,7 +132,10 @@ export function verifyKeyExportToken(token: string): ExportTokenPayload {
    return { jobId, exp };
 }
 
-export function buildKeyExportDownloadUrl(jobId: string, token: string): string {
+export function buildKeyExportDownloadUrl(
+   jobId: string,
+   token: string
+): string {
    const base = envConfig.BACKEND_URL.replace(/\/+$/, '');
    return `${base}/api/v1/keys/exports/${jobId}/download?token=${encodeURIComponent(
       token
@@ -346,12 +349,14 @@ export async function buildKeyExport(
       };
    });
 
-   const holderSnapshots: KeyExportHolderSnapshot[] = snapshots.rows.map(row => ({
-      id: row.id,
-      ownerAddress: row.ownerAddress,
-      balance: row.balance.toString(),
-      recordedAt: row.recordedAt.toISOString(),
-   }));
+   const holderSnapshots: KeyExportHolderSnapshot[] = snapshots.rows.map(
+      row => ({
+         id: row.id,
+         ownerAddress: row.ownerAddress,
+         balance: row.balance.toString(),
+         recordedAt: row.recordedAt.toISOString(),
+      })
+   );
 
    let totalDividends = 0;
    const revenueEvents: KeyExportRevenueEvent[] = revenue.rows.map(row => {
@@ -366,14 +371,16 @@ export async function buildKeyExport(
       };
    });
 
-   const milestoneEvents: KeyExportMilestoneEvent[] = milestones.rows.map(row => ({
-      id: row.id,
-      eventType: row.eventType,
-      ledger: row.ledger ?? null,
-      txHash: row.txHash ?? null,
-      score: row.score,
-      recordedAt: row.recordedAt.toISOString(),
-   }));
+   const milestoneEvents: KeyExportMilestoneEvent[] = milestones.rows.map(
+      row => ({
+         id: row.id,
+         eventType: row.eventType,
+         ledger: row.ledger ?? null,
+         txHash: row.txHash ?? null,
+         score: row.score,
+         recordedAt: row.recordedAt.toISOString(),
+      })
+   );
 
    return {
       keyId: creator.id,
@@ -543,7 +550,11 @@ export function serializeKeyExport(
    format: ExportFormat,
    data: KeyExportData
 ): SerializedKeyExport {
-   const fileName = buildKeyExportFileName(data.keyId, format, data.generatedAt);
+   const fileName = buildKeyExportFileName(
+      data.keyId,
+      format,
+      data.generatedAt
+   );
    const recordCount =
       data.trades.length +
       data.holderSnapshots.length +
@@ -707,7 +718,9 @@ export async function resolveKeyExportDownload(
 ): Promise<KeyExportDownloadResolution> {
    const payload = verifyKeyExportToken(token);
    if (payload.jobId !== jobId) {
-      throw new ExportDownloadTokenError('Export download token does not match job');
+      throw new ExportDownloadTokenError(
+         'Export download token does not match job'
+      );
    }
 
    const job = await prisma.keyExportJob.findUnique({ where: { id: jobId } });

@@ -198,13 +198,21 @@ export async function getLaunchCapRamp(keyId: string, points: number) {
    };
    const samples: Array<{ ledger: number; cap: string }> = [];
    if (points <= 1) {
-      samples.push({ ledger: config.startLedger, cap: snapshot.startCap.toString() });
+      samples.push({
+         ledger: config.startLedger,
+         cap: snapshot.startCap.toString(),
+      });
       return samples;
    }
    const span = Math.max(1, config.endLedger - config.startLedger);
    for (let i = 0; i < points; i++) {
-      const sampleLedger = Math.round(config.startLedger + (span * i) / (points - 1));
-      samples.push({ ledger: sampleLedger, cap: capAt(snapshot, sampleLedger).toString() });
+      const sampleLedger = Math.round(
+         config.startLedger + (span * i) / (points - 1)
+      );
+      samples.push({
+         ledger: sampleLedger,
+         cap: capAt(snapshot, sampleLedger).toString(),
+      });
    }
    return samples;
 }

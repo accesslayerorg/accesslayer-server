@@ -5,7 +5,11 @@ jest.mock('../../utils/redis.utils', () => ({
    cacheGetJson: jest.fn(async (key: string) => {
       const raw = redisStore.get(key);
       if (!raw) return null;
-      try { return JSON.parse(raw); } catch { return null; }
+      try {
+         return JSON.parse(raw);
+      } catch {
+         return null;
+      }
    }),
    cacheSetJson: jest.fn(async (key: string, value: unknown, _ttl: number) => {
       redisStore.set(key, JSON.stringify(value));
@@ -28,7 +32,11 @@ jest.mock('../../utils/prisma.utils', () => ({
 
 import { nativeToScVal, xdr } from '@stellar/stellar-base';
 import { prisma } from '../../utils/prisma.utils';
-import { getKeyAuction, KeyNotFoundError, invalidateKeyAuctionCache } from './key-auction.service';
+import {
+   getKeyAuction,
+   KeyNotFoundError,
+   invalidateKeyAuctionCache,
+} from './key-auction.service';
 import { REDIS_KEYS } from '../../constants/notifications.constants';
 import {
    creatorKeysFixture as fixture,
@@ -42,7 +50,9 @@ describe('key-auction.service', () => {
    });
 
    it('returns not_configured auction state for an existing key with no on-chain auction', async () => {
-      (prisma.creatorProfile.findUnique as jest.Mock).mockResolvedValue({ id: 'key-1' });
+      (prisma.creatorProfile.findUnique as jest.Mock).mockResolvedValue({
+         id: 'key-1',
+      });
 
       const auction = await getKeyAuction('key-1');
       expect(auction).toEqual({
@@ -54,14 +64,18 @@ describe('key-auction.service', () => {
    });
 
    it('caches the result in Redis', async () => {
-      (prisma.creatorProfile.findUnique as jest.Mock).mockResolvedValue({ id: 'key-1' });
+      (prisma.creatorProfile.findUnique as jest.Mock).mockResolvedValue({
+         id: 'key-1',
+      });
 
       await getKeyAuction('key-1');
       expect(redisStore.has(REDIS_KEYS.keyAuction('key-1'))).toBe(true);
    });
 
    it('serves from cache on subsequent calls', async () => {
-      (prisma.creatorProfile.findUnique as jest.Mock).mockResolvedValue({ id: 'key-1' });
+      (prisma.creatorProfile.findUnique as jest.Mock).mockResolvedValue({
+         id: 'key-1',
+      });
 
       await getKeyAuction('key-1');
       (prisma.creatorProfile.findUnique as jest.Mock).mockClear();
@@ -73,11 +87,15 @@ describe('key-auction.service', () => {
 
    it('throws KeyNotFoundError for unknown key IDs', async () => {
       (prisma.creatorProfile.findUnique as jest.Mock).mockResolvedValue(null);
-      await expect(getKeyAuction('missing')).rejects.toBeInstanceOf(KeyNotFoundError);
+      await expect(getKeyAuction('missing')).rejects.toBeInstanceOf(
+         KeyNotFoundError
+      );
    });
 
    it('invalidation removes the cached entry', async () => {
-      (prisma.creatorProfile.findUnique as jest.Mock).mockResolvedValue({ id: 'key-1' });
+      (prisma.creatorProfile.findUnique as jest.Mock).mockResolvedValue({
+         id: 'key-1',
+      });
       await getKeyAuction('key-1');
       expect(redisStore.has(REDIS_KEYS.keyAuction('key-1'))).toBe(true);
 
@@ -116,7 +134,11 @@ describe('key-auction.service', () => {
          return data.toXDR('base64');
       }
 
-      function auctionConfig(price: number, supply: number, sold: number): xdr.ScVal {
+      function auctionConfig(
+         price: number,
+         supply: number,
+         sold: number
+      ): xdr.ScVal {
          const field = (key: string, val: xdr.ScVal) =>
             new xdr.ScMapEntry({ key: xdr.ScVal.scvSymbol(key), val });
          return xdr.ScVal.scvMap([
@@ -155,7 +177,9 @@ describe('key-auction.service', () => {
       });
 
       it('reports completed once the auction supply is sold', async () => {
-         fetchSpy.mockImplementation(fetchWithAuction(auctionConfig(250, 50, 50)));
+         fetchSpy.mockImplementation(
+            fetchWithAuction(auctionConfig(250, 50, 50))
+         );
 
          const auction = await getKeyAuction('key-1');
          expect(auction.auctionStatus).toBe('completed');
@@ -183,7 +207,9 @@ describe('key-auction.service', () => {
       });
 
       it('falls back without throwing when RPC fails', async () => {
-         fetchSpy.mockResolvedValue(new Response('unavailable', { status: 503 }));
+         fetchSpy.mockResolvedValue(
+            new Response('unavailable', { status: 503 })
+         );
 
          await expect(getKeyAuction('key-1')).resolves.toEqual({
             auctionPrice: '0',

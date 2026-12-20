@@ -1,15 +1,15 @@
-import { NotificationTemplate } from "./template.types";
+import { NotificationTemplate } from './template.types';
 
 export const templateRegistry: Record<string, NotificationTemplate> = {
-  welcome: {
-    id: "welcome",
-    channels: ["email", "notification"],
-    requiredVariables: ["name"],
-  },
+   welcome: {
+      id: 'welcome',
+      channels: ['email', 'notification'],
+      requiredVariables: ['name'],
+   },
 
-  "payroll-completed": {
-    id: "payroll-completed",
-    channels: ["email", "notification"],
-    requiredVariables: ["name", "period"],
-  },
+   'payroll-completed': {
+      id: 'payroll-completed',
+      channels: ['email', 'notification'],
+      requiredVariables: ['name', 'period'],
+   },
 };

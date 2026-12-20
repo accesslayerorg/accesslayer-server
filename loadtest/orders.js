@@ -37,7 +37,11 @@ export default function () {
       'order created': r => {
          try {
             const body = JSON.parse(r.body);
-            return !!(body.data?.orderId || body.data?.tradeId || body.data?.id);
+            return !!(
+               body.data?.orderId ||
+               body.data?.tradeId ||
+               body.data?.id
+            );
          } catch (_e) {
             return false;
          }

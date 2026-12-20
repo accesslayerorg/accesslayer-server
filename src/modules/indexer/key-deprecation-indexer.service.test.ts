@@ -63,9 +63,7 @@ describe('processKeyDeprecationEvents', () => {
             successorKeyId: 'creator-2',
          }),
       });
-      expect(invalidateCreatorDashboardCache).toHaveBeenCalledWith(
-         'creator-1'
-      );
+      expect(invalidateCreatorDashboardCache).toHaveBeenCalledWith('creator-1');
    });
 
    it('stores no successor when the referenced successor key does not exist', async () => {

@@ -102,10 +102,7 @@ export async function processWhitelistEvents(
       if (isAdd) {
          const creator = await prisma.creatorProfile.findFirst({
             where: {
-               OR: [
-                  { id: resolvedCreatorId },
-                  { handle: resolvedCreatorId },
-               ],
+               OR: [{ id: resolvedCreatorId }, { handle: resolvedCreatorId }],
             },
             select: { id: true },
          });

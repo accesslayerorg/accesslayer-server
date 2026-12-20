@@ -78,10 +78,7 @@ function deriveSunsetStatus(
    if (sunsetFlaggedAt !== null) {
       return 'sunset_pending';
    }
-   if (
-      daysSinceLastTrade === null ||
-      daysSinceLastTrade >= thresholdDays
-   ) {
+   if (daysSinceLastTrade === null || daysSinceLastTrade >= thresholdDays) {
       return 'threshold_exceeded';
    }
    // daysSinceLastTrade < thresholdDays, but within the near window
@@ -159,8 +156,7 @@ export async function getSunsetWatchList(
       // Include the key if it is flagged on-chain OR its last trade is old
       // enough to be near/past the threshold OR it has never traded.
       const isFlagged = profile.sunsetFlaggedAt !== null;
-      const isOldEnough =
-         lastTradeDate === null || lastTradeDate < nearCutoff;
+      const isOldEnough = lastTradeDate === null || lastTradeDate < nearCutoff;
 
       if (!isFlagged && !isOldEnough) {
          continue;

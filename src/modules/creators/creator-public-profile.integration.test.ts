@@ -14,10 +14,18 @@ describe('Creator Public Profile & Deployed Keys API (#1009)', () => {
 
    beforeAll(async () => {
       // Clean up test data
-      await prisma.trade.deleteMany({ where: { creatorId: { in: [creatorId1, creatorId2] } } });
-      await prisma.keyOwnership.deleteMany({ where: { creatorId: { in: [creatorId1, creatorId2] } } });
-      await prisma.creatorProfile.deleteMany({ where: { id: { in: [creatorId1, creatorId2] } } });
-      await prisma.stellarWallet.deleteMany({ where: { address: walletAddress } });
+      await prisma.trade.deleteMany({
+         where: { creatorId: { in: [creatorId1, creatorId2] } },
+      });
+      await prisma.keyOwnership.deleteMany({
+         where: { creatorId: { in: [creatorId1, creatorId2] } },
+      });
+      await prisma.creatorProfile.deleteMany({
+         where: { id: { in: [creatorId1, creatorId2] } },
+      });
+      await prisma.stellarWallet.deleteMany({
+         where: { address: walletAddress },
+      });
       await prisma.kycRecord.deleteMany({ where: { walletAddress } });
       await prisma.user.deleteMany({ where: { id: userId } });
 
@@ -68,7 +76,8 @@ describe('Creator Public Profile & Deployed Keys API (#1009)', () => {
          data: {
             id: 'ownership-1',
             creatorId: creatorId1,
-            ownerAddress: 'GBHOLDER222222222222222222222222222222222222222222222222',
+            ownerAddress:
+               'GBHOLDER222222222222222222222222222222222222222222222222',
             balance: 10,
          },
       });
@@ -88,16 +97,26 @@ describe('Creator Public Profile & Deployed Keys API (#1009)', () => {
    });
 
    afterAll(async () => {
-      await prisma.trade.deleteMany({ where: { creatorId: { in: [creatorId1, creatorId2] } } });
-      await prisma.keyOwnership.deleteMany({ where: { creatorId: { in: [creatorId1, creatorId2] } } });
-      await prisma.creatorProfile.deleteMany({ where: { id: { in: [creatorId1, creatorId2] } } });
-      await prisma.stellarWallet.deleteMany({ where: { address: walletAddress } });
+      await prisma.trade.deleteMany({
+         where: { creatorId: { in: [creatorId1, creatorId2] } },
+      });
+      await prisma.keyOwnership.deleteMany({
+         where: { creatorId: { in: [creatorId1, creatorId2] } },
+      });
+      await prisma.creatorProfile.deleteMany({
+         where: { id: { in: [creatorId1, creatorId2] } },
+      });
+      await prisma.stellarWallet.deleteMany({
+         where: { address: walletAddress },
+      });
       await prisma.kycRecord.deleteMany({ where: { walletAddress } });
       await prisma.user.deleteMany({ where: { id: userId } });
    });
 
    it('returns 404 for unregistered wallets', async () => {
-      const res = await supertest(app).get(`/api/v1/creators/${unregisteredWallet}`);
+      const res = await supertest(app).get(
+         `/api/v1/creators/${unregisteredWallet}`
+      );
       expect(res.status).toBe(404);
       expect(res.body.success).toBe(false);
    });
@@ -140,7 +159,9 @@ describe('Creator Public Profile & Deployed Keys API (#1009)', () => {
    });
 
    it('returns paginated deployed keys in deployment order (oldest first) with status and price', async () => {
-      const res = await supertest(app).get(`/api/v1/creators/${walletAddress}/keys`);
+      const res = await supertest(app).get(
+         `/api/v1/creators/${walletAddress}/keys`
+      );
       expect(res.status).toBe(200);
       expect(res.body.success).toBe(true);
       expect(res.body.data.items).toHaveLength(2);

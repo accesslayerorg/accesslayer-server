@@ -28,7 +28,10 @@ describe('#893 getKeyPriceSnapshots — raw range query for TWAP/analytics', () 
 
       expect(mockPrisma.creatorPriceHistory.findMany).toHaveBeenCalledWith(
          expect.objectContaining({
-            where: { creatorId: 'creator-1', recordedAt: { gte: from, lte: to } },
+            where: {
+               creatorId: 'creator-1',
+               recordedAt: { gte: from, lte: to },
+            },
             orderBy: { recordedAt: 'asc' },
          })
       );
@@ -47,7 +50,12 @@ describe('#893 getKeyPriceSnapshots — raw range query for TWAP/analytics', () 
       );
 
       expect(result).toEqual([
-         { timestamp: recordedAt, price: 2_000_000n, supply: 150n, direction: 'BUY' },
+         {
+            timestamp: recordedAt,
+            price: 2_000_000n,
+            supply: 150n,
+            direction: 'BUY',
+         },
       ]);
    });
 

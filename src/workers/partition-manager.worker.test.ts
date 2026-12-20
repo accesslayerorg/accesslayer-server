@@ -1,4 +1,7 @@
-import { ensureFuturePartitions, detachOldPartitions } from './partition-manager.worker';
+import {
+   ensureFuturePartitions,
+   detachOldPartitions,
+} from './partition-manager.worker';
 
 describe('partition-manager.worker', () => {
    it('creates future monthly partitions when table is partitioned', async () => {
@@ -16,9 +19,15 @@ describe('partition-manager.worker', () => {
          now: () => new Date('2026-11-24T00:00:00Z'),
       });
 
-      expect(created).toEqual(['trades_2026_11', 'trades_2026_12', 'trades_2027_01']);
+      expect(created).toEqual([
+         'trades_2026_11',
+         'trades_2026_12',
+         'trades_2027_01',
+      ]);
       expect(executeRawUnsafe).toHaveBeenCalledTimes(3);
-      expect(executeRawUnsafe.mock.calls[0][0]).toContain('CREATE TABLE IF NOT EXISTS "trades_2026_11" PARTITION OF "trades"');
+      expect(executeRawUnsafe.mock.calls[0][0]).toContain(
+         'CREATE TABLE IF NOT EXISTS "trades_2026_11" PARTITION OF "trades"'
+      );
    });
 
    it('detaches partitions older than retention cutoff', async () => {
@@ -27,8 +36,14 @@ describe('partition-manager.worker', () => {
          .fn()
          .mockResolvedValueOnce([{ relkind: 'p' }])
          .mockResolvedValueOnce([
-            { name: 'trades_2025_01', bound: "FOR VALUES FROM ('2025-01-01T00:00:00.000Z') TO ('2025-02-01T00:00:00.000Z')" },
-            { name: 'trades_2026_10', bound: "FOR VALUES FROM ('2026-10-01T00:00:00.000Z') TO ('2026-11-01T00:00:00.000Z')" },
+            {
+               name: 'trades_2025_01',
+               bound: "FOR VALUES FROM ('2025-01-01T00:00:00.000Z') TO ('2025-02-01T00:00:00.000Z')",
+            },
+            {
+               name: 'trades_2026_10',
+               bound: "FOR VALUES FROM ('2026-10-01T00:00:00.000Z') TO ('2026-11-01T00:00:00.000Z')",
+            },
          ]);
 
       const detached = await detachOldPartitions('trades', 6, {

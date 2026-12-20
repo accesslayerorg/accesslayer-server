@@ -20,10 +20,23 @@
 // Exit codes: 0 success, 1 failed shards or verification mismatches, 2 bad usage.
 
 import 'dotenv/config';
-import { buildBackfillPlan, validateBackfillRequest, BackfillRequest } from '../src/modules/indexer/backfill/backfill-plan';
-import { runBackfill, verifyBackfillRun } from '../src/modules/indexer/backfill/backfill-runner';
-import { createHttpEventSource, BackfillEvent } from '../src/modules/indexer/backfill/backfill-source';
-import { createPrismaBackfillStore, countIngestedEventsInRange } from '../src/modules/indexer/backfill/backfill-store';
+import {
+   buildBackfillPlan,
+   validateBackfillRequest,
+   BackfillRequest,
+} from '../src/modules/indexer/backfill/backfill-plan';
+import {
+   runBackfill,
+   verifyBackfillRun,
+} from '../src/modules/indexer/backfill/backfill-runner';
+import {
+   createHttpEventSource,
+   BackfillEvent,
+} from '../src/modules/indexer/backfill/backfill-source';
+import {
+   createPrismaBackfillStore,
+   countIngestedEventsInRange,
+} from '../src/modules/indexer/backfill/backfill-store';
 import { createThrottle } from '../src/modules/indexer/backfill/backfill-throttle';
 import { processIndexerEvents } from '../src/modules/indexer/indexer-pipeline.service';
 import { IndexerChainEvent } from '../src/utils/indexer-event-processor.utils';
@@ -55,7 +68,8 @@ export function parseCli(argv: string[]): CliOptions {
       if (['verify', 'dry-run', 'allow-live-range'].includes(name)) {
          flags.set(name, true);
       } else {
-         if (next === undefined || next.startsWith('--')) throw new Error(`--${name} needs a value`);
+         if (next === undefined || next.startsWith('--'))
+            throw new Error(`--${name} needs a value`);
          flags.set(name, next);
          i += 1;
       }
@@ -68,10 +82,11 @@ export function parseCli(argv: string[]): CliOptions {
          return fallback;
       }
       return Number(raw);
-    };
+   };
 
    const contractId = flags.get('contract');
-   if (typeof contractId !== 'string') throw new Error('--contract is required');
+   if (typeof contractId !== 'string')
+      throw new Error('--contract is required');
 
    return {
       request: {
@@ -83,7 +98,10 @@ export function parseCli(argv: string[]): CliOptions {
       concurrency: num('concurrency', 4),
       requestsPerSecond: num('rps', 5),
       pageSize: num('page-size', 200),
-      sourceUrl: typeof flags.get('source-url') === 'string' ? (flags.get('source-url') as string) : process.env.BACKFILL_EVENT_SOURCE_URL,
+      sourceUrl:
+         typeof flags.get('source-url') === 'string'
+            ? (flags.get('source-url') as string)
+            : process.env.BACKFILL_EVENT_SOURCE_URL,
       verify: flags.has('verify'),
       dryRun: flags.has('dry-run'),
       allowLiveRange: flags.has('allow-live-range'),
@@ -109,16 +127,22 @@ async function main(): Promise<void> {
    }
 
    const plan = buildBackfillPlan(options.request);
-   console.log(`run ${plan.runKey}: ${plan.ranges.length} shard(s) over ledgers ${plan.fromLedger}-${plan.toLedger}`);
+   console.log(
+      `run ${plan.runKey}: ${plan.ranges.length} shard(s) over ledgers ${plan.fromLedger}-${plan.toLedger}`
+   );
    if (options.dryRun) {
       for (const range of plan.ranges) {
-         console.log(`  shard ${range.shardIndex}: ${range.fromLedger}-${range.toLedger}`);
+         console.log(
+            `  shard ${range.shardIndex}: ${range.fromLedger}-${range.toLedger}`
+         );
       }
       return;
    }
 
    if (!options.sourceUrl) {
-      console.error('--source-url (or BACKFILL_EVENT_SOURCE_URL) is required to fetch events');
+      console.error(
+         '--source-url (or BACKFILL_EVENT_SOURCE_URL) is required to fetch events'
+      );
       process.exit(2);
       return;
    }
@@ -138,18 +162,26 @@ async function main(): Promise<void> {
       source: createHttpEventSource({ baseUrl: options.sourceUrl }),
       store,
       applyEvent: async (event: BackfillEvent) => {
-         await processIndexerEvents([event as unknown as IndexerChainEvent], { advanceCursor: false });
+         await processIndexerEvents([event as unknown as IndexerChainEvent], {
+            advanceCursor: false,
+         });
       },
       concurrency: options.concurrency,
       pageSize: options.pageSize,
-      throttle: createThrottle({ requestsPerSecond: options.requestsPerSecond }),
+      throttle: createThrottle({
+         requestsPerSecond: options.requestsPerSecond,
+      }),
       log: (message, fields) => logger.info(fields, message),
    });
    console.log(JSON.stringify(summary, null, 2));
 
    let failed = summary.shardsFailed > 0;
    if (options.verify) {
-      const report = await verifyBackfillRun(plan.runKey, store, countIngestedEventsInRange(prisma));
+      const report = await verifyBackfillRun(
+         plan.runKey,
+         store,
+         countIngestedEventsInRange(prisma)
+      );
       console.log(JSON.stringify(report, null, 2));
       console.log(
          'balance verification against on-chain state is not configured in this CLI; ' +

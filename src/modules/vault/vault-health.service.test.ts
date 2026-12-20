@@ -29,7 +29,10 @@ describe('vault-health service', () => {
 
       expect(health.collateralValueXlm).toBe(100);
       expect(health.debtXlm).toBe(50);
-      expect(health.healthFactor).toBeCloseTo((100 * LIQUIDATION_THRESHOLD) / 50, 6);
+      expect(health.healthFactor).toBeCloseTo(
+         (100 * LIQUIDATION_THRESHOLD) / 50,
+         6
+      );
       // Price at which health would equal 1.
       expect(health.liquidationPriceXlm).toBeCloseTo(
          50 / (10 * LIQUIDATION_THRESHOLD),

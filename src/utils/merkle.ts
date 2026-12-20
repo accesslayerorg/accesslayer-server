@@ -50,7 +50,9 @@ export function canonicalizeJson(value: unknown): string {
  * Encodes a value into a big-endian length-prefixed buffer:
  * [4-byte big-endian unsigned length] || [payload bytes]
  */
-export function encodeLengthPrefixed(value: Buffer | string | number | bigint): Buffer {
+export function encodeLengthPrefixed(
+   value: Buffer | string | number | bigint
+): Buffer {
    let payload: Buffer;
    if (Buffer.isBuffer(value)) {
       payload = value;
@@ -105,7 +107,9 @@ export function computeEventLeafHash(event: EventLeafInput): string {
 export function hashPair(leftChildHex: string, rightChildHex: string): string {
    const left = Buffer.from(leftChildHex, 'hex');
    const right = Buffer.from(rightChildHex, 'hex');
-   return createHash('sha256').update(Buffer.concat([left, right])).digest('hex');
+   return createHash('sha256')
+      .update(Buffer.concat([left, right]))
+      .digest('hex');
 }
 
 /**

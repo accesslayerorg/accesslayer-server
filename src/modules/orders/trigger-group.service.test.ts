@@ -42,18 +42,30 @@ describe('trigger-group service (#1352)', () => {
 
    describe('validateTrigger', () => {
       it('rejects a totalAmount above the wallet balance', () => {
-         expect(() => validateTrigger({ ...base, walletBalance: 50n })).toThrow(InvalidTriggerError);
+         expect(() => validateTrigger({ ...base, walletBalance: 50n })).toThrow(
+            InvalidTriggerError
+         );
       });
       it('rejects a take-profit at/below the current price', () => {
-         expect(() => validateTrigger({ ...base, takeProfitPrice: 100n })).toThrow(InvalidTriggerError);
-         expect(() => validateTrigger({ ...base, takeProfitPrice: 90n })).toThrow(InvalidTriggerError);
+         expect(() =>
+            validateTrigger({ ...base, takeProfitPrice: 100n })
+         ).toThrow(InvalidTriggerError);
+         expect(() =>
+            validateTrigger({ ...base, takeProfitPrice: 90n })
+         ).toThrow(InvalidTriggerError);
       });
       it('rejects a stop-loss at/above the current price', () => {
-         expect(() => validateTrigger({ ...base, stopLossPrice: 100n })).toThrow(InvalidTriggerError);
-         expect(() => validateTrigger({ ...base, stopLossPrice: 150n })).toThrow(InvalidTriggerError);
+         expect(() =>
+            validateTrigger({ ...base, stopLossPrice: 100n })
+         ).toThrow(InvalidTriggerError);
+         expect(() =>
+            validateTrigger({ ...base, stopLossPrice: 150n })
+         ).toThrow(InvalidTriggerError);
       });
       it('rejects a non-positive totalAmount', () => {
-         expect(() => validateTrigger({ ...base, totalAmount: 0n })).toThrow(InvalidTriggerError);
+         expect(() => validateTrigger({ ...base, totalAmount: 0n })).toThrow(
+            InvalidTriggerError
+         );
       });
       it('accepts a well-formed group', () => {
          expect(() => validateTrigger(base)).not.toThrow();
@@ -84,7 +96,7 @@ describe('trigger-group service (#1352)', () => {
                takeProfitLegId: 'tp',
                stopLossLegId: 'sl',
                walletBalance: 10n,
-            }),
+            })
          ).rejects.toThrow(InvalidTriggerError);
          expect(mockGroupCreate).not.toHaveBeenCalled();
       });
@@ -92,35 +104,107 @@ describe('trigger-group service (#1352)', () => {
 
    describe('shouldLegFire', () => {
       it('take-profit fires at or above the trigger', () => {
-         expect(shouldLegFire({ legId: 'l', groupId: 'g', type: 'take_profit', triggerPrice: 100n }, 100n)).toBe(true);
-         expect(shouldLegFire({ legId: 'l', groupId: 'g', type: 'take_profit', triggerPrice: 100n }, 101n)).toBe(true);
-         expect(shouldLegFire({ legId: 'l', groupId: 'g', type: 'take_profit', triggerPrice: 100n }, 99n)).toBe(false);
+         expect(
+            shouldLegFire(
+               {
+                  legId: 'l',
+                  groupId: 'g',
+                  type: 'take_profit',
+                  triggerPrice: 100n,
+               },
+               100n
+            )
+         ).toBe(true);
+         expect(
+            shouldLegFire(
+               {
+                  legId: 'l',
+                  groupId: 'g',
+                  type: 'take_profit',
+                  triggerPrice: 100n,
+               },
+               101n
+            )
+         ).toBe(true);
+         expect(
+            shouldLegFire(
+               {
+                  legId: 'l',
+                  groupId: 'g',
+                  type: 'take_profit',
+                  triggerPrice: 100n,
+               },
+               99n
+            )
+         ).toBe(false);
       });
       it('stop-loss fires at or below the trigger', () => {
-         expect(shouldLegFire({ legId: 'l', groupId: 'g', type: 'stop_loss', triggerPrice: 50n }, 50n)).toBe(true);
-         expect(shouldLegFire({ legId: 'l', groupId: 'g', type: 'stop_loss', triggerPrice: 50n }, 49n)).toBe(true);
-         expect(shouldLegFire({ legId: 'l', groupId: 'g', type: 'stop_loss', triggerPrice: 50n }, 51n)).toBe(false);
+         expect(
+            shouldLegFire(
+               {
+                  legId: 'l',
+                  groupId: 'g',
+                  type: 'stop_loss',
+                  triggerPrice: 50n,
+               },
+               50n
+            )
+         ).toBe(true);
+         expect(
+            shouldLegFire(
+               {
+                  legId: 'l',
+                  groupId: 'g',
+                  type: 'stop_loss',
+                  triggerPrice: 50n,
+               },
+               49n
+            )
+         ).toBe(true);
+         expect(
+            shouldLegFire(
+               {
+                  legId: 'l',
+                  groupId: 'g',
+                  type: 'stop_loss',
+                  triggerPrice: 50n,
+               },
+               51n
+            )
+         ).toBe(false);
       });
    });
 
    describe('fireLegAtomic (OCO + concurrency guard)', () => {
       it('cancels the sibling leg when the winning leg fires', async () => {
          const tx = {
-            triggerLeg: { updateMany: jest.fn().mockResolvedValue({ count: 1 }) },
+            triggerLeg: {
+               updateMany: jest.fn().mockResolvedValue({ count: 1 }),
+            },
             triggerGroup: { update: jest.fn() },
          };
          mockTransaction.mockImplementation((cb: any) => cb(tx));
          const result = await fireLegAtomic('g1', 'tp', new Date(0));
          expect(result.fired).toBe(true);
          const calls = tx.triggerLeg.updateMany.mock.calls;
-         expect(calls[0][0].where).toMatchObject({ id: 'tp', groupId: 'g1', status: 'armed' });
-         expect(calls[1][0].where).toMatchObject({ groupId: 'g1', status: 'armed', NOT: { id: 'tp' } });
+         expect(calls[0][0].where).toMatchObject({
+            id: 'tp',
+            groupId: 'g1',
+            status: 'armed',
+         });
+         expect(calls[1][0].where).toMatchObject({
+            groupId: 'g1',
+            status: 'armed',
+            NOT: { id: 'tp' },
+         });
          expect(tx.triggerGroup.update).toHaveBeenCalled();
       });
 
       it('returns fired=false when a racing worker already took the leg', async () => {
          const tx = {
-            triggerLeg: { updateMany: jest.fn().mockResolvedValue({ count: 0 }) },
+            triggerLeg: {
+               updateMany: jest.fn().mockResolvedValue({ count: 0 }),
+            },
             triggerGroup: { update: jest.fn() },
          };
          mockTransaction.mockImplementation((cb: any) => cb(tx));

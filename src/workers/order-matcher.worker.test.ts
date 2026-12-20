@@ -195,7 +195,11 @@ describe('order matcher worker (#1220)', () => {
    it('applies executable and expired updates in a single transaction per page', async () => {
       mockPrisma.limitOrder.findMany.mockResolvedValue([
          makeOrder({ id: 'order-buy' }),
-         makeOrder({ id: 'order-expired', side: 'SELL', expiresAt: new Date('2026-01-01T00:00:00.000Z') }),
+         makeOrder({
+            id: 'order-expired',
+            side: 'SELL',
+            expiresAt: new Date('2026-01-01T00:00:00.000Z'),
+         }),
          makeOrder({
             id: 'order-sell',
             side: 'SELL',

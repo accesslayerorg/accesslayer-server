@@ -81,7 +81,7 @@ export async function getKeyRelaunchHistory(keyId: string) {
       },
    });
 
-   return relaunches.map((r) => ({
+   return relaunches.map(r => ({
       ...r,
       timestamp: r.timestamp.toISOString(),
    }));

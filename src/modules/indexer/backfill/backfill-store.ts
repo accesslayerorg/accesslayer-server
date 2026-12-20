@@ -9,7 +9,12 @@ import { Prisma } from '@prisma/client';
 import { prisma as defaultPrisma } from '../../../utils/prisma.utils';
 import type { BackfillPlan } from './backfill-plan';
 import type { BackfillEvent } from './backfill-source';
-import type { BackfillStore, ShardRecord, ShardStats, ShardStatus } from './backfill-runner';
+import type {
+   BackfillStore,
+   ShardRecord,
+   ShardStats,
+   ShardStatus,
+} from './backfill-runner';
 
 const UNIQUE_VIOLATION = 'P2002';
 const RECORD_NOT_FOUND = 'P2025';
@@ -27,11 +32,14 @@ function optionalDate(value: unknown): Date | undefined {
 
 function isPrismaError(error: unknown, code: string): boolean {
    return (
-      error instanceof Prisma.PrismaClientKnownRequestError && error.code === code
+      error instanceof Prisma.PrismaClientKnownRequestError &&
+      error.code === code
    );
 }
 
-export function createPrismaBackfillStore(db: any = defaultPrisma): BackfillStore {
+export function createPrismaBackfillStore(
+   db: any = defaultPrisma
+): BackfillStore {
    return {
       async ensureShards(plan: BackfillPlan) {
          await db.backfillJob.createMany({
@@ -77,7 +85,11 @@ export function createPrismaBackfillStore(db: any = defaultPrisma): BackfillStor
          });
       },
 
-      async markCompleted(runKey: string, shardIndex: number, stats: ShardStats) {
+      async markCompleted(
+         runKey: string,
+         shardIndex: number,
+         stats: ShardStats
+      ) {
          await db.backfillJob.update({
             where: { runKey_shardIndex: { runKey, shardIndex } },
             data: {
@@ -90,7 +102,12 @@ export function createPrismaBackfillStore(db: any = defaultPrisma): BackfillStor
          });
       },
 
-      async markFailed(runKey: string, shardIndex: number, error: string, stats: ShardStats) {
+      async markFailed(
+         runKey: string,
+         shardIndex: number,
+         error: string,
+         stats: ShardStats
+      ) {
          await db.backfillJob.update({
             where: { runKey_shardIndex: { runKey, shardIndex } },
             data: {
@@ -116,7 +133,9 @@ export function createPrismaBackfillStore(db: any = defaultPrisma): BackfillStor
                   actor: optionalString(event.actor),
                   creatorId: optionalString(event.creatorId),
                   amount: optionalString(event.amount),
-                  priceStroops: optionalString(event.priceStroops ?? event.price),
+                  priceStroops: optionalString(
+                     event.priceStroops ?? event.price
+                  ),
                   tradeAt: optionalDate(event.tradeAt),
                },
             });

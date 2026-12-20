@@ -128,7 +128,8 @@ describe('referral routes', () => {
       it('returns 409 when the wallet has already been referred', async () => {
          codeFindUnique.mockResolvedValue({ walletAddress: REFERRER });
          referralFindUnique.mockResolvedValue({
-            referrerAddress: 'GDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD',
+            referrerAddress:
+               'GDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD',
          });
 
          const res = await supertest(app)
@@ -211,7 +212,11 @@ describe('referral routes', () => {
          );
          referralFindMany.mockResolvedValue([
             referralRow({ id: 'ref-1', firstTradeAt }),
-            referralRow({ id: 'ref-2', refereeAddress: 'GCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC' }),
+            referralRow({
+               id: 'ref-2',
+               refereeAddress:
+                  'GCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC',
+            }),
          ]);
          eventGroupBy.mockResolvedValue([
             { refereeAddress: REFEREE, _sum: { amount: '7.25' } },
@@ -301,8 +306,15 @@ describe('referral routes', () => {
 
       it('lists referred wallets with their join date and first-trade status', async () => {
          referralFindMany.mockResolvedValue([
-            referralRow({ id: 'ref-1', firstTradeAt: new Date('2026-09-05T12:00:00.000Z') }),
-            referralRow({ id: 'ref-2', refereeAddress: 'GCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC' }),
+            referralRow({
+               id: 'ref-1',
+               firstTradeAt: new Date('2026-09-05T12:00:00.000Z'),
+            }),
+            referralRow({
+               id: 'ref-2',
+               refereeAddress:
+                  'GCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC',
+            }),
          ]);
 
          const res = await supertest(app)
@@ -320,7 +332,8 @@ describe('referral routes', () => {
                earnedXlm: 0,
             },
             {
-               refereeAddress: 'GCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC',
+               refereeAddress:
+                  'GCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC',
                joinedAt: '2026-09-01T10:00:00.000Z',
                firstTradeAt: null,
                hasCompletedFirstTrade: false,
@@ -396,10 +409,12 @@ describe('referral routes', () => {
             expect.objectContaining({ id: 'event-2', amountXlm: 1.5 }),
          ]);
          expect(res.body.data.pagination.hasMore).toBe(true);
-         expect(eventFindMany).toHaveBeenCalledWith(expect.objectContaining({
-            orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
-            take: 2,
-         }));
+         expect(eventFindMany).toHaveBeenCalledWith(
+            expect.objectContaining({
+               orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+               take: 2,
+            })
+         );
       });
    });
 

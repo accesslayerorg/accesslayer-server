@@ -36,7 +36,9 @@ jest.mock('../../utils/prisma.utils', () => ({
          findMany: jest.fn().mockResolvedValue([]),
       },
       platformIncident: {
-         create: jest.fn().mockImplementation((args: any) => Promise.resolve(args.data)),
+         create: jest
+            .fn()
+            .mockImplementation((args: any) => Promise.resolve(args.data)),
          findMany: jest.fn().mockResolvedValue([]),
          count: jest.fn().mockResolvedValue(0),
       },
@@ -61,7 +63,9 @@ describe('Platform Status Service', () => {
 
    describe('Individual Health Probes', () => {
       it('probeDatabase returns operational when query succeeds', async () => {
-         (prisma.$queryRaw as jest.Mock).mockResolvedValueOnce([{ '?column?': 1 }]);
+         (prisma.$queryRaw as jest.Mock).mockResolvedValueOnce([
+            { '?column?': 1 },
+         ]);
          const result = await probeDatabase();
 
          expect(result.name).toBe('database');
@@ -93,7 +97,9 @@ describe('Platform Status Service', () => {
 
       it('probeRedis returns down when ping throws error', async () => {
          (getRedisClient as jest.Mock).mockReturnValue({
-            ping: jest.fn().mockRejectedValue(new Error('Redis connection refused')),
+            ping: jest
+               .fn()
+               .mockRejectedValue(new Error('Redis connection refused')),
          });
          const result = await probeRedis();
 
@@ -114,7 +120,9 @@ describe('Platform Status Service', () => {
       });
 
       it('probeHorizon returns down when network fails', async () => {
-         (horizonGet as jest.Mock).mockRejectedValueOnce(new Error('DNS lookup failed'));
+         (horizonGet as jest.Mock).mockRejectedValueOnce(
+            new Error('DNS lookup failed')
+         );
          const result = await probeHorizon();
 
          expect(result.name).toBe('horizon');
@@ -125,7 +133,11 @@ describe('Platform Status Service', () => {
          const originalFetch = global.fetch;
          global.fetch = jest.fn().mockResolvedValueOnce({
             ok: true,
-            json: async () => ({ jsonrpc: '2.0', id: 1, result: { status: 'healthy' } }),
+            json: async () => ({
+               jsonrpc: '2.0',
+               id: 1,
+               result: { status: 'healthy' },
+            }),
          }) as unknown as typeof fetch;
 
          try {
@@ -170,7 +182,10 @@ describe('Platform Status Service', () => {
          (getRedisClient as jest.Mock).mockReturnValue({
             ping: jest.fn().mockResolvedValue('PONG'),
          });
-         (horizonGet as jest.Mock).mockResolvedValueOnce({ ok: true, status: 200 });
+         (horizonGet as jest.Mock).mockResolvedValueOnce({
+            ok: true,
+            status: 200,
+         });
 
          const results = await runAllProbes();
          expect(results).toHaveLength(5);

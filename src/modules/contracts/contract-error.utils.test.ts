@@ -15,13 +15,15 @@ jest.mock('../../utils/logger.utils', () => ({
 
 describe('classifyContractError (#899)', () => {
    it('classifies signature failures as user errors', () => {
-      expect(classifyContractError(new Error('tx_bad_auth: bad signature')))
-         .toBe('user');
+      expect(
+         classifyContractError(new Error('tx_bad_auth: bad signature'))
+      ).toBe('user');
    });
 
    it('classifies insufficient balance as a user error', () => {
-      expect(classifyContractError(new Error('tx_insufficient_balance')))
-         .toBe('user');
+      expect(classifyContractError(new Error('tx_insufficient_balance'))).toBe(
+         'user'
+      );
    });
 
    it('classifies contract reverts as user errors', () => {
@@ -43,8 +45,9 @@ describe('classifyContractError (#899)', () => {
    });
 
    it('classifies timeouts as transient', () => {
-      expect(classifyContractError(new Error('request timed out')))
-         .toBe('transient');
+      expect(classifyContractError(new Error('request timed out'))).toBe(
+         'transient'
+      );
    });
 
    it('classifies HTTP 503 as transient', () => {
@@ -54,8 +57,9 @@ describe('classifyContractError (#899)', () => {
    });
 
    it('classifies connection resets as transient', () => {
-      expect(classifyContractError(new Error('connect ECONNRESET')))
-         .toBe('transient');
+      expect(classifyContractError(new Error('connect ECONNRESET'))).toBe(
+         'transient'
+      );
    });
 
    it('classifies abort errors (fetch timeout) as transient', () => {
@@ -75,8 +79,9 @@ describe('classifyContractError (#899)', () => {
       // is sanitized away; the remaining text has no markers so the default
       // (transient) applies.
       const blob = Buffer.from('unauthorized'.repeat(20)).toString('base64');
-      expect(classifyContractError(new Error(`submit failed: ${blob}`)))
-         .toBe('transient');
+      expect(classifyContractError(new Error(`submit failed: ${blob}`))).toBe(
+         'transient'
+      );
    });
 
    it('defaults non-Error values to transient', () => {
@@ -87,12 +92,7 @@ describe('classifyContractError (#899)', () => {
 
 describe('contract error types', () => {
    it('ContractSubmitError carries kind, attempts, and txHash', () => {
-      const err = new ContractSubmitError(
-         'user',
-         'tx_bad_auth',
-         1,
-         null
-      );
+      const err = new ContractSubmitError('user', 'tx_bad_auth', 1, null);
       expect(err.kind).toBe('user');
       expect(err.attempts).toBe(1);
       expect(err.txHash).toBeNull();

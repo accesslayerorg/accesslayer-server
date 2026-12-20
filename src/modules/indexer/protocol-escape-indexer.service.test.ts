@@ -51,10 +51,18 @@ describe('protocol escape indexer', () => {
    });
 
    it('recognises pause, unpause and escape redemption event names', () => {
-      expect(isProtocolEscapeEvent(event({ eventType: 'paused' }) as never)).toBe(true);
-      expect(isProtocolEscapeEvent(event({ eventType: 'unpaused' }) as never)).toBe(true);
-      expect(isProtocolEscapeEvent(event({ eventType: 'escape_redeemed' }) as never)).toBe(true);
-      expect(isProtocolEscapeEvent(event({ eventType: 'KEY_BOUGHT' }) as never)).toBe(false);
+      expect(
+         isProtocolEscapeEvent(event({ eventType: 'paused' }) as never)
+      ).toBe(true);
+      expect(
+         isProtocolEscapeEvent(event({ eventType: 'unpaused' }) as never)
+      ).toBe(true);
+      expect(
+         isProtocolEscapeEvent(event({ eventType: 'escape_redeemed' }) as never)
+      ).toBe(true);
+      expect(
+         isProtocolEscapeEvent(event({ eventType: 'KEY_BOUGHT' }) as never)
+      ).toBe(false);
    });
 
    it('stores pause and unpause events with their kind and ledger', async () => {
@@ -64,7 +72,11 @@ describe('protocol escape indexer', () => {
       ]);
 
       expect(db.protocolPauseEvent.create).toHaveBeenNthCalledWith(1, {
-         data: expect.objectContaining({ kind: 'paused', ledger: 1000, txHash: 'tx-1' }),
+         data: expect.objectContaining({
+            kind: 'paused',
+            ledger: 1000,
+            txHash: 'tx-1',
+         }),
       });
       expect(db.protocolPauseEvent.create).toHaveBeenNthCalledWith(2, {
          data: expect.objectContaining({ kind: 'unpaused', txHash: 'tx-2' }),

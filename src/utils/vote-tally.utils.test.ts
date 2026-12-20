@@ -38,7 +38,10 @@ describe('applyVoteWeight', () => {
          results: { yes: '1' },
       };
       applyVoteWeight(current, '4', 'yes');
-      expect(current).toEqual({ totalVotingWeight: '1', results: { yes: '1' } });
+      expect(current).toEqual({
+         totalVotingWeight: '1',
+         results: { yes: '1' },
+      });
    });
 
    it('folds several votes sequentially into total and per-option buckets', () => {

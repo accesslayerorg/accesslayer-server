@@ -35,7 +35,8 @@ const concentration = onConcentrationBalanceChanged as jest.Mock;
 beforeEach(() => {
    jest.clearAllMocks();
    (prisma.creatorProfile.findFirst as jest.Mock).mockResolvedValue({
-      id: 'key-1', circulatingSupply: 0,
+      id: 'key-1',
+      circulatingSupply: 0,
    });
    voting.mockReset().mockResolvedValue(undefined);
    concentration.mockReset().mockResolvedValue(undefined);
@@ -51,9 +52,13 @@ describe('balance changes invalidate every dependent projection', () => {
    });
 
    it('invalidates both projections even when the leaderboard refresh fails', async () => {
-      (prisma.creatorProfile.findFirst as jest.Mock).mockRejectedValueOnce(new Error('database unavailable'));
+      (prisma.creatorProfile.findFirst as jest.Mock).mockRejectedValueOnce(
+         new Error('database unavailable')
+      );
       await expect(onHolderBalanceChanged('key-1')).resolves.toBeUndefined();
-      expect(cacheInvalidate).toHaveBeenCalledWith('key:holder-leaderboard:key-1');
+      expect(cacheInvalidate).toHaveBeenCalledWith(
+         'key:holder-leaderboard:key-1'
+      );
       expect(voting).toHaveBeenCalledWith('key-1');
       expect(concentration).toHaveBeenCalledWith('key-1');
    });
@@ -65,8 +70,12 @@ describe('balance changes invalidate every dependent projection', () => {
    });
 
    it('continues invalidating subsequent keys when concentration refresh fails', async () => {
-      concentration.mockRejectedValueOnce(new Error('concentration cache unavailable'));
-      await expect(onHolderBalanceChanged('key-1', 'key-2')).resolves.toBeUndefined();
+      concentration.mockRejectedValueOnce(
+         new Error('concentration cache unavailable')
+      );
+      await expect(
+         onHolderBalanceChanged('key-1', 'key-2')
+      ).resolves.toBeUndefined();
       expect(voting).toHaveBeenCalledWith('key-2');
       expect(concentration).toHaveBeenCalledWith('key-2');
    });

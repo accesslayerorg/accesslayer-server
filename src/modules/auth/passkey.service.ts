@@ -104,13 +104,21 @@ function getSignThresholdAmount(): number {
 function getRecentAssertionTtlMs(): number {
    const raw = process.env.EMBEDDED_WALLET_ASSERTION_TTL_SECONDS;
    const secs = raw ? Number(raw) : DEFAULT_RECENT_ASSERTION_TTL_SECONDS;
-   return (Number.isFinite(secs) && secs > 0 ? secs : DEFAULT_RECENT_ASSERTION_TTL_SECONDS) * 1000;
+   return (
+      (Number.isFinite(secs) && secs > 0
+         ? secs
+         : DEFAULT_RECENT_ASSERTION_TTL_SECONDS) * 1000
+   );
 }
 
 function getFreshAssertionTtlMs(): number {
    const raw = process.env.EMBEDDED_WALLET_FRESH_ASSERTION_TTL_SECONDS;
    const secs = raw ? Number(raw) : DEFAULT_FRESH_ASSERTION_TTL_SECONDS;
-   return (Number.isFinite(secs) && secs > 0 ? secs : DEFAULT_FRESH_ASSERTION_TTL_SECONDS) * 1000;
+   return (
+      (Number.isFinite(secs) && secs > 0
+         ? secs
+         : DEFAULT_FRESH_ASSERTION_TTL_SECONDS) * 1000
+   );
 }
 
 function networkPassphrase(): string {
@@ -192,7 +200,11 @@ export async function verifyPasskeyRegistration(input: {
 
    const expectedOrigin = input.origin ?? stored.expectedOrigin;
    const allowedOrigins = getAllowedOrigins();
-   if (input.origin && !allowedOrigins.includes(input.origin) && input.origin !== stored.expectedOrigin) {
+   if (
+      input.origin &&
+      !allowedOrigins.includes(input.origin) &&
+      input.origin !== stored.expectedOrigin
+   ) {
       throw new PasskeyServiceError(
          403,
          'INVALID_ORIGIN',
@@ -220,7 +232,9 @@ export async function verifyPasskeyRegistration(input: {
    const { credential, credentialDeviceType, credentialBackedUp } =
       verification.registrationInfo;
 
-   const publicKeyBase64Url = Buffer.from(credential.publicKey).toString('base64url');
+   const publicKeyBase64Url = Buffer.from(credential.publicKey).toString(
+      'base64url'
+   );
    const now = new Date();
 
    await prisma.passkeyCredential.create({
@@ -373,7 +387,9 @@ export async function verifyPasskeyLogin(input: {
       expectedRPID: stored.expectedRPID,
       credential: {
          id: credential.credentialId,
-         publicKey: new Uint8Array(Buffer.from(credential.publicKey, 'base64url')),
+         publicKey: new Uint8Array(
+            Buffer.from(credential.publicKey, 'base64url')
+         ),
          counter: credential.counter,
          transports: credential.transports as AuthenticatorTransportFuture[],
       },
@@ -421,7 +437,10 @@ export async function verifyPasskeyLogin(input: {
       );
    }
 
-   const accessToken = signWalletAccessToken(wallet.publicKey, credential.userId);
+   const accessToken = signWalletAccessToken(
+      wallet.publicKey,
+      credential.userId
+   );
 
    return {
       verified: true,

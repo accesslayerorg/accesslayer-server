@@ -34,14 +34,16 @@ ALTER TABLE "IndexerDLQ" ADD COLUMN "replayCount" INTEGER NOT NULL DEFAULT 0;
          'alter-type',
       ]);
       expect(
-         rules(`${TIMEOUTS}ALTER TABLE "Key" ALTER COLUMN "price" SET DATA TYPE TEXT;`)
+         rules(
+            `${TIMEOUTS}ALTER TABLE "Key" ALTER COLUMN "price" SET DATA TYPE TEXT;`
+         )
       ).toEqual(['alter-type']);
    });
 
    it('flags RENAME of tables and columns', () => {
-      expect(rules(`${TIMEOUTS}ALTER TABLE "Key" RENAME COLUMN "a" TO "b";`)).toEqual([
-         'rename',
-      ]);
+      expect(
+         rules(`${TIMEOUTS}ALTER TABLE "Key" RENAME COLUMN "a" TO "b";`)
+      ).toEqual(['rename']);
       expect(rules(`${TIMEOUTS}ALTER TABLE "Key" RENAME TO "Key2";`)).toEqual([
          'rename',
       ]);

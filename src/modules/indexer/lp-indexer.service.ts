@@ -122,7 +122,9 @@ function isValidEvent(event: IndexerChainEvent): event is LpChainEvent {
 
       if (e.amount !== undefined) {
          const amt = Number(e.amount);
-         return typeof e.amount === 'string' && Number.isFinite(amt) && amt >= 0;
+         return (
+            typeof e.amount === 'string' && Number.isFinite(amt) && amt >= 0
+         );
       }
 
       return true;

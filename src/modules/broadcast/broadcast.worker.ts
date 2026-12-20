@@ -5,10 +5,7 @@
 import { prisma } from '../../utils/prisma.utils';
 import { SendMail, ISendMailOptions } from '../../utils/mail.utils';
 import { envConfig } from '../../config';
-import {
-   broadcastService,
-   signUnsubscribeToken,
-} from './broadcast.service';
+import { broadcastService, signUnsubscribeToken } from './broadcast.service';
 
 export type EmailSenderFn = (opts: ISendMailOptions) => Promise<boolean>;
 
@@ -26,9 +23,13 @@ interface WorkerDb {
    };
 }
 
-function isBounceOrComplaintError(error: unknown): 'BOUNCE' | 'COMPLAINT' | null {
+function isBounceOrComplaintError(
+   error: unknown
+): 'BOUNCE' | 'COMPLAINT' | null {
    const msg =
-      error instanceof Error ? error.message.toLowerCase() : String(error).toLowerCase();
+      error instanceof Error
+         ? error.message.toLowerCase()
+         : String(error).toLowerCase();
    if (msg.includes('complaint') || msg.includes('spam')) return 'COMPLAINT';
    if (
       msg.includes('bounce') ||

@@ -62,8 +62,7 @@ function isOrderSide(value: string): value is OrderSide {
 }
 
 function isBadSequenceError(error: unknown): boolean {
-   const message =
-      error instanceof Error ? error.message : String(error ?? '');
+   const message = error instanceof Error ? error.message : String(error ?? '');
    const code =
       typeof error === 'object' && error !== null && 'code' in error
          ? String(error.code)
@@ -71,7 +70,10 @@ function isBadSequenceError(error: unknown): boolean {
    return /tx_bad_seq|bad sequence/i.test(`${code} ${message}`);
 }
 
-function meetsPriceCondition(order: KeeperOrder, currentPrice: bigint): boolean {
+function meetsPriceCondition(
+   order: KeeperOrder,
+   currentPrice: bigint
+): boolean {
    if (!isOrderSide(order.side)) {
       return false;
    }

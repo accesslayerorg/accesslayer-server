@@ -1,8 +1,16 @@
 jest.mock('../../config', () => ({
-   envConfig: { JWT_SECRET: 'x'.repeat(48), BACKEND_URL: 'https://api.example.test' },
+   envConfig: {
+      JWT_SECRET: 'x'.repeat(48),
+      BACKEND_URL: 'https://api.example.test',
+   },
 }));
 jest.mock('../../utils/logger.utils', () => ({
-   logger: { info: jest.fn(), warn: jest.fn(), error: jest.fn(), debug: jest.fn() },
+   logger: {
+      info: jest.fn(),
+      warn: jest.fn(),
+      error: jest.fn(),
+      debug: jest.fn(),
+   },
 }));
 jest.mock('../../utils/prisma.utils', () => ({
    prisma: {
@@ -98,16 +106,24 @@ describe('findDeletionBlockers', () => {
 
 describe('requestAccountDeletion', () => {
    it('refuses while the account has outstanding obligations', async () => {
-      db.user.findUnique.mockResolvedValue({ id: 'user-1', stellarWallet: { address: WALLET } });
+      db.user.findUnique.mockResolvedValue({
+         id: 'user-1',
+         stellarWallet: { address: WALLET },
+      });
       db.deletionRequest.findFirst.mockResolvedValue(null);
       db.limitOrder.count.mockResolvedValue(1);
 
-      await expect(requestAccountDeletion('user-1', NOW)).rejects.toBeInstanceOf(DeletionBlockedError);
+      await expect(
+         requestAccountDeletion('user-1', NOW)
+      ).rejects.toBeInstanceOf(DeletionBlockedError);
       expect(db.deletionRequest.create).not.toHaveBeenCalled();
    });
 
    it('schedules deletion after the 14-day grace period', async () => {
-      db.user.findUnique.mockResolvedValue({ id: 'user-1', stellarWallet: { address: WALLET } });
+      db.user.findUnique.mockResolvedValue({
+         id: 'user-1',
+         stellarWallet: { address: WALLET },
+      });
       db.deletionRequest.findFirst.mockResolvedValue(null);
       db.deletionRequest.create.mockImplementation(async ({ data }) => ({
          id: 'req-1',
@@ -120,7 +136,9 @@ describe('requestAccountDeletion', () => {
       const view = await requestAccountDeletion('user-1', NOW);
 
       const created = db.deletionRequest.create.mock.calls[0][0].data;
-      expect(created.scheduledFor).toEqual(new Date(NOW.getTime() + DELETION_GRACE_PERIOD_MS));
+      expect(created.scheduledFor).toEqual(
+         new Date(NOW.getTime() + DELETION_GRACE_PERIOD_MS)
+      );
       expect(created.pseudonymId).toMatch(/^anon_[0-9a-f]{24}$/);
       expect(view).toMatchObject({ id: 'req-1', status: 'pending' });
    });
@@ -154,12 +172,16 @@ describe('cancelAccountDeletion', () => {
          scheduledFor: new Date(NOW.getTime() - 1),
          requestedAt: NOW,
       });
-      await expect(cancelAccountDeletion('user-1', NOW)).rejects.toBeInstanceOf(DeletionGracePeriodEndedError);
+      await expect(cancelAccountDeletion('user-1', NOW)).rejects.toBeInstanceOf(
+         DeletionGracePeriodEndedError
+      );
    });
 
    it('reports when there is nothing to cancel', async () => {
       db.deletionRequest.findFirst.mockResolvedValue(null);
-      await expect(cancelAccountDeletion('user-1', NOW)).rejects.toBeInstanceOf(NoPendingDeletionError);
+      await expect(cancelAccountDeletion('user-1', NOW)).rejects.toBeInstanceOf(
+         NoPendingDeletionError
+      );
    });
 });
 
@@ -177,14 +199,19 @@ describe('anonymizeAccount', () => {
          stellarWallet: { deleteMany: jest.fn() },
          deletionRequest: { update: jest.fn() },
       };
-      db.$transaction.mockImplementation(async (callback: (t: typeof tx) => unknown) => callback(tx));
+      db.$transaction.mockImplementation(
+         async (callback: (t: typeof tx) => unknown) => callback(tx)
+      );
       db.user.findUnique.mockResolvedValue({
          id: 'user-1',
          stellarWallet: { address: WALLET },
          creatorProfiles: [{ id: 'creator-1' }],
       });
 
-      await anonymizeAccount({ id: 'req-4', userId: 'user-1', pseudonymId: 'anon_abc' }, NOW);
+      await anonymizeAccount(
+         { id: 'req-4', userId: 'user-1', pseudonymId: 'anon_abc' },
+         NOW
+      );
 
       expect(tx.user.update).toHaveBeenCalledWith(
          expect.objectContaining({
@@ -197,7 +224,9 @@ describe('anonymizeAccount', () => {
          })
       );
       expect(tx.creatorProfile.update).toHaveBeenCalledWith(
-         expect.objectContaining({ data: expect.objectContaining({ handle: 'deleted-creator-1' }) })
+         expect.objectContaining({
+            data: expect.objectContaining({ handle: 'deleted-creator-1' }),
+         })
       );
       expect(tx.comment.updateMany).toHaveBeenCalledWith({
          where: { author: WALLET },
@@ -207,7 +236,9 @@ describe('anonymizeAccount', () => {
          where: { wallet: WALLET },
          data: { wallet: 'anon_abc' },
       });
-      expect(tx.stellarWallet.deleteMany).toHaveBeenCalledWith({ where: { userId: 'user-1' } });
+      expect(tx.stellarWallet.deleteMany).toHaveBeenCalledWith({
+         where: { userId: 'user-1' },
+      });
       expect(tx.deletionRequest.update).toHaveBeenCalledWith({
          where: { id: 'req-4' },
          data: { status: 'completed', completedAt: NOW, error: null },
@@ -217,19 +248,30 @@ describe('anonymizeAccount', () => {
 
 describe('processDueDeletions', () => {
    it('anonymizes a due account that has no obligations', async () => {
-      db.deletionRequest.findMany.mockResolvedValue([{ id: 'req-5', userId: 'user-1', pseudonymId: 'anon_x' }]);
+      db.deletionRequest.findMany.mockResolvedValue([
+         { id: 'req-5', userId: 'user-1', pseudonymId: 'anon_x' },
+      ]);
       db.deletionRequest.updateMany.mockResolvedValue({ count: 1 });
-      db.user.findUnique.mockResolvedValue({ id: 'user-1', stellarWallet: null, creatorProfiles: [] });
-      db.$transaction.mockImplementation(async (callback: (t: unknown) => unknown) =>
-         callback({
-            user: { update: jest.fn() },
-            dataExportJob: { updateMany: jest.fn() },
-            stellarWallet: { deleteMany: jest.fn() },
-            deletionRequest: { update: jest.fn() },
-         })
+      db.user.findUnique.mockResolvedValue({
+         id: 'user-1',
+         stellarWallet: null,
+         creatorProfiles: [],
+      });
+      db.$transaction.mockImplementation(
+         async (callback: (t: unknown) => unknown) =>
+            callback({
+               user: { update: jest.fn() },
+               dataExportJob: { updateMany: jest.fn() },
+               stellarWallet: { deleteMany: jest.fn() },
+               deletionRequest: { update: jest.fn() },
+            })
       );
 
-      await expect(processDueDeletions(NOW)).resolves.toEqual({ completed: 1, deferred: 0, failed: 0 });
+      await expect(processDueDeletions(NOW)).resolves.toEqual({
+         completed: 1,
+         deferred: 0,
+         failed: 0,
+      });
       expect(db.deletionRequest.updateMany).toHaveBeenCalledWith({
          where: { id: 'req-5', status: 'pending' },
          data: { status: 'processing' },
@@ -237,16 +279,28 @@ describe('processDueDeletions', () => {
    });
 
    it('defers an account that gained an obligation during the grace period', async () => {
-      db.deletionRequest.findMany.mockResolvedValue([{ id: 'req-6', userId: 'user-1', pseudonymId: 'anon_y' }]);
+      db.deletionRequest.findMany.mockResolvedValue([
+         { id: 'req-6', userId: 'user-1', pseudonymId: 'anon_y' },
+      ]);
       db.deletionRequest.updateMany.mockResolvedValue({ count: 1 });
-      db.user.findUnique.mockResolvedValue({ id: 'user-1', stellarWallet: { address: WALLET } });
+      db.user.findUnique.mockResolvedValue({
+         id: 'user-1',
+         stellarWallet: { address: WALLET },
+      });
       db.limitOrder.count.mockResolvedValue(1);
 
-      await expect(processDueDeletions(NOW)).resolves.toEqual({ completed: 0, deferred: 1, failed: 0 });
+      await expect(processDueDeletions(NOW)).resolves.toEqual({
+         completed: 0,
+         deferred: 1,
+         failed: 0,
+      });
       expect(db.$transaction).not.toHaveBeenCalled();
       expect(db.deletionRequest.update).toHaveBeenCalledWith({
          where: { id: 'req-6' },
-         data: expect.objectContaining({ status: 'pending', error: expect.stringContaining('Deferred') }),
+         data: expect.objectContaining({
+            status: 'pending',
+            error: expect.stringContaining('Deferred'),
+         }),
       });
    });
 });

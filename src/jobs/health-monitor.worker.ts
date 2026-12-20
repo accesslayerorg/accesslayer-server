@@ -49,7 +49,8 @@ async function evaluatePosition(
 ): Promise<'warned' | 'ok' | 'skipped'> {
    let pricePromise = priceCache.get(position.collateralKeyId);
    if (!pricePromise) {
-      pricePromise = priceCache.get(position.collateralKeyId) ?? Promise.resolve(null);
+      pricePromise =
+         priceCache.get(position.collateralKeyId) ?? Promise.resolve(null);
    }
 
    const price = await pricePromise;
@@ -78,7 +79,7 @@ async function evaluatePosition(
       collateralValueXlm: health.collateralValueXlm,
       debtXlm: health.debtXlm,
       liquidationPriceXlm: health.liquidationPriceXlm,
-      warningAt: isWarning ? previousWarningAt ?? now : null,
+      warningAt: isWarning ? (previousWarningAt ?? now) : null,
       computedAt: now,
    };
 

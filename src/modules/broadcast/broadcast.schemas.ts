@@ -16,7 +16,7 @@ export const CreateBroadcastBodySchema = z.object({
    minBalance: z.coerce.number().min(0).default(0),
    scheduledFor: z
       .string()
-      .refine((v) => !Number.isNaN(Date.parse(v)), 'Invalid scheduledFor date')
+      .refine(v => !Number.isNaN(Date.parse(v)), 'Invalid scheduledFor date')
       .optional(),
 });
 

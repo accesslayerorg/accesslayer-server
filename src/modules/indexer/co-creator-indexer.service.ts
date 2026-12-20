@@ -300,9 +300,7 @@ export async function processCoCreatorEvent(
          added: value.added,
          ledger: value.ledger,
       },
-      changed
-         ? 'Co-creator event indexed'
-         : 'Stale co-creator event skipped'
+      changed ? 'Co-creator event indexed' : 'Stale co-creator event skipped'
    );
    return changed;
 }

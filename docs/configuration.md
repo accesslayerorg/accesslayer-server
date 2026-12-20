@@ -160,7 +160,6 @@ domain sub-schemas under `src/config/` by `src/scripts/generate-env-docs.ts`; ru
 - **enum**: one of a specific set of allowed values
 - **URL**: valid HTTP/HTTPS URL format
 
-
 ## Startup Configuration Summary
 
 On boot, the server emits one structured log line summarizing the loaded

@@ -30,7 +30,8 @@ function balanced(text, start) {
       const ch = text[i];
       if (ch === '"') {
          i += 1;
-         while (i < text.length && text[i] !== '"') i += text[i] === '\\' ? 2 : 1;
+         while (i < text.length && text[i] !== '"')
+            i += text[i] === '\\' ? 2 : 1;
       } else if ('([{'.includes(ch)) {
          depth += 1;
       } else if (')]}'.includes(ch)) {
@@ -49,7 +50,8 @@ function splitTop(text) {
       const ch = text[i];
       if (ch === '"') {
          let j = i + 1;
-         while (j < text.length && text[j] !== '"') j += text[j] === '\\' ? 2 : 1;
+         while (j < text.length && text[j] !== '"')
+            j += text[j] === '\\' ? 2 : 1;
          current += text.slice(i, j + 1);
          i = j;
          continue;
@@ -71,7 +73,8 @@ const norm = text => text.replace(/\s+/g, ' ').trim();
 
 function tupleItems(expr) {
    const e = expr.trim();
-   if (e.startsWith('(') && balanced(e, 0) === e.length) return splitTop(e.slice(1, -1));
+   if (e.startsWith('(') && balanced(e, 0) === e.length)
+      return splitTop(e.slice(1, -1));
    return e ? [e] : [];
 }
 
@@ -101,7 +104,10 @@ function scanPublishCalls(contract, text) {
       let topicsExpr = args[0];
       if (/^\w+$/.test(topicsExpr)) {
          const before = text.slice(0, match.index);
-         const let_ = new RegExp(`let\\s+${topicsExpr}\\s*(?::[^=]+)?=\\s*\\(`, 'g');
+         const let_ = new RegExp(
+            `let\\s+${topicsExpr}\\s*(?::[^=]+)?=\\s*\\(`,
+            'g'
+         );
          let found = null;
          let m;
          while ((m = let_.exec(before))) found = m;
@@ -126,11 +132,14 @@ function scanPublishCalls(contract, text) {
 /** `#[contractevent]` structs: topic fields are marked `#[topic]`. */
 function scanEventStructs(contract, text) {
    const events = [];
-   const re = /#\[contractevent([^\]]*)\]\s*(?:#\[[^\]]*\]\s*)*pub\s+struct\s+(\w+)\s*\{([\s\S]*?)\n\s*\}/g;
+   const re =
+      /#\[contractevent([^\]]*)\]\s*(?:#\[[^\]]*\]\s*)*pub\s+struct\s+(\w+)\s*\{([\s\S]*?)\n\s*\}/g;
    let match;
    while ((match = re.exec(text))) {
       const override = /topics\s*=\s*\[\s*"([^"]+)"/.exec(match[1]);
-      const name = override ? override[1] : match[2].replace(/(?<!^)([A-Z])/g, '_$1').toLowerCase();
+      const name = override
+         ? override[1]
+         : match[2].replace(/(?<!^)([A-Z])/g, '_$1').toLowerCase();
       let topics = 1;
       let pendingTopic = false;
       const dataFields = [];
@@ -155,7 +164,8 @@ function scanEventStructs(contract, text) {
 function walk(dir, out = []) {
    for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
       if (entry.isDirectory()) {
-         if (!SKIPPED_DIRS.has(entry.name)) walk(path.join(dir, entry.name), out);
+         if (!SKIPPED_DIRS.has(entry.name))
+            walk(path.join(dir, entry.name), out);
       } else if (entry.name.endsWith('.rs') && !isTestFile(entry.name)) {
          out.push(path.join(dir, entry.name));
       }
@@ -174,7 +184,10 @@ function scanContractEvents(contractsDir) {
          ...scanPublishCalls(contract, text),
          ...scanEventStructs(contract, text),
       ]) {
-         seen.set(`${event.contract}/${event.name}/${event.topicCount}/${event.dataFields.join('|')}`, event);
+         seen.set(
+            `${event.contract}/${event.name}/${event.topicCount}/${event.dataFields.join('|')}`,
+            event
+         );
       }
    }
    return [...seen.values()].sort((a, b) =>
@@ -182,4 +195,9 @@ function scanContractEvents(contractsDir) {
    );
 }
 
-module.exports = { scanContractEvents, scanPublishCalls, scanEventStructs, tupleItems };
+module.exports = {
+   scanContractEvents,
+   scanPublishCalls,
+   scanEventStructs,
+   tupleItems,
+};

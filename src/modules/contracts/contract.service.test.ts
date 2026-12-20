@@ -1,8 +1,6 @@
 import { prisma } from '../../utils/prisma.utils';
 import { submitContractCall } from './contract.service';
-import {
-   ContractSubmitError,
-} from './contract-error.utils';
+import { ContractSubmitError } from './contract-error.utils';
 import {
    CONTRACT_EVENTS,
    onContractEvent,
@@ -156,12 +154,10 @@ describe('submitContractCall — submission retry (#899)', () => {
    });
 
    it('does not retry when the node rejects the submission envelope', async () => {
-      const sendTransaction = jest
-         .fn()
-         .mockResolvedValue({
-            status: 'ERROR',
-            errorResultXdr: 'tx_insufficient_balance',
-         });
+      const sendTransaction = jest.fn().mockResolvedValue({
+         status: 'ERROR',
+         errorResultXdr: 'tx_insufficient_balance',
+      });
       const { deps } = makeDeps(sendTransaction);
 
       await expect(submitContractCall(BASE_INPUT, deps)).rejects.toThrow(

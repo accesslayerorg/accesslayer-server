@@ -61,7 +61,11 @@ export async function horizonRequest(
       });
 
    // Skip circuit breaker in test mode unless explicitly enabled
-   if ((envConfig.MODE !== 'test' || process.env.ENABLE_HORIZON_CIRCUIT_BREAKER === '1') && !init.bypassCircuitBreaker) {
+   if (
+      (envConfig.MODE !== 'test' ||
+         process.env.ENABLE_HORIZON_CIRCUIT_BREAKER === '1') &&
+      !init.bypassCircuitBreaker
+   ) {
       horizonCircuitBreaker.checkState();
    }
 
@@ -83,7 +87,11 @@ export async function horizonRequest(
          'Horizon API call completed'
       );
 
-      if ((envConfig.MODE !== 'test' || process.env.ENABLE_HORIZON_CIRCUIT_BREAKER === '1') && !init.bypassCircuitBreaker) {
+      if (
+         (envConfig.MODE !== 'test' ||
+            process.env.ENABLE_HORIZON_CIRCUIT_BREAKER === '1') &&
+         !init.bypassCircuitBreaker
+      ) {
          if (response.status >= 500) {
             horizonCircuitBreaker.recordFailure(
                new Error(`Horizon HTTP ${response.status}`)
@@ -95,7 +103,11 @@ export async function horizonRequest(
 
       return response;
    } catch (err) {
-      if ((envConfig.MODE !== 'test' || process.env.ENABLE_HORIZON_CIRCUIT_BREAKER === '1') && !init.bypassCircuitBreaker) {
+      if (
+         (envConfig.MODE !== 'test' ||
+            process.env.ENABLE_HORIZON_CIRCUIT_BREAKER === '1') &&
+         !init.bypassCircuitBreaker
+      ) {
          horizonCircuitBreaker.recordFailure(err);
       }
 

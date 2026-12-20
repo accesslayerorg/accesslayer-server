@@ -10,14 +10,25 @@ jest.mock('../../utils/indexer-dlq.utils', () => ({ moveToDLQ: jest.fn() }));
 const ADDRESS = 'GAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA';
 const OTHER = 'GBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB';
 const scheduled = {
-   eventType: 'transfer_scheduled', transferId: 'transfer-1',
-   txHash: 'tx-schedule', eventIndex: 0, ledger: 80,
-   sender: ADDRESS, recipient: OTHER, keyId: 'key-1', amount: '10',
-   releaseLedger: 100, timestamp: '2026-11-21T00:00:00Z',
+   eventType: 'transfer_scheduled',
+   transferId: 'transfer-1',
+   txHash: 'tx-schedule',
+   eventIndex: 0,
+   ledger: 80,
+   sender: ADDRESS,
+   recipient: OTHER,
+   keyId: 'key-1',
+   amount: '10',
+   releaseLedger: 100,
+   timestamp: '2026-11-21T00:00:00Z',
 };
 const terminal = (eventType = 'transfer_claimed', ledger = 100) => ({
-   eventType, transferId: 'transfer-1', txHash: `tx-${eventType}`,
-   eventIndex: 0, ledger, timestamp: '2026-11-21T00:01:00Z',
+   eventType,
+   transferId: 'transfer-1',
+   txHash: `tx-${eventType}`,
+   eventIndex: 0,
+   ledger,
+   timestamp: '2026-11-21T00:01:00Z',
 });
 
 describe('scheduled transfer event indexing', () => {
@@ -33,17 +44,35 @@ describe('scheduled transfer event indexing', () => {
          $executeRaw: jest.fn().mockResolvedValue([]),
          scheduledTransferEvent: {
             create: jest.fn().mockImplementation(({ data }) => {
-               if (journal.some(e => e.txHash === data.txHash && e.eventIndex === data.eventIndex)) {
-                  throw Object.assign(new Error('Duplicate'), { code: 'P2002' });
+               if (
+                  journal.some(
+                     e =>
+                        e.txHash === data.txHash &&
+                        e.eventIndex === data.eventIndex
+                  )
+               ) {
+                  throw Object.assign(new Error('Duplicate'), {
+                     code: 'P2002',
+                  });
                }
                journal = [...journal, { ...data }];
                return data;
             }),
-            findFirst: jest.fn().mockImplementation(({ where }) =>
-               [...journal]
-                  .filter(e => e.transferId === where.transferId && e.status !== 'pending')
-                  .sort((a, b) => b.ledger - a.ledger || b.eventIndex - a.eventIndex)[0] ?? null
-            ),
+            findFirst: jest
+               .fn()
+               .mockImplementation(
+                  ({ where }) =>
+                     [...journal]
+                        .filter(
+                           e =>
+                              e.transferId === where.transferId &&
+                              e.status !== 'pending'
+                        )
+                        .sort(
+                           (a, b) =>
+                              b.ledger - a.ledger || b.eventIndex - a.eventIndex
+                        )[0] ?? null
+               ),
          },
          scheduledTransfer: {
             upsert: jest.fn().mockImplementation(({ where, create }) => {
@@ -54,38 +83,59 @@ describe('scheduled transfer event indexing', () => {
             }),
             updateMany: jest.fn().mockImplementation(({ where, data }) => {
                if (!transfers[where.id]) return { count: 0 };
-               transfers = { ...transfers, [where.id]: { ...transfers[where.id], ...data } };
+               transfers = {
+                  ...transfers,
+                  [where.id]: { ...transfers[where.id], ...data },
+               };
                return { count: 1 };
             }),
          },
       };
-      (prisma.$transaction as jest.Mock).mockImplementation(fn => fn(transaction));
+      (prisma.$transaction as jest.Mock).mockImplementation(fn =>
+         fn(transaction)
+      );
    });
 
    it('creates a pending transfer with exact integer amount', async () => {
       expect(await processScheduledTransferEvent(scheduled)).toBe(true);
       expect(transfers['transfer-1']).toMatchObject({
-         id: 'transfer-1', sender: ADDRESS, recipient: OTHER,
-         amount: '10', releaseLedger: 100, status: 'pending',
+         id: 'transfer-1',
+         sender: ADDRESS,
+         recipient: OTHER,
+         amount: '10',
+         releaseLedger: 100,
+         status: 'pending',
       });
    });
 
    it('canonicalizes decoded numeric identifiers without precision loss', async () => {
-      await processScheduledTransferEvent({ ...scheduled, transferId: 9007199254740993n });
+      await processScheduledTransferEvent({
+         ...scheduled,
+         transferId: 9007199254740993n,
+      });
       expect(transfers['9007199254740993']).toMatchObject({ keyId: 'key-1' });
    });
 
    it.each([
-      9007199254740993, -1, '18446744073709551616', 18446744073709551616n,
+      9007199254740993,
+      -1,
+      '18446744073709551616',
+      18446744073709551616n,
    ])('rejects unsafe or overflow transfer ID %s', async transferId => {
-      expect(await processScheduledTransferEvent({ ...scheduled, transferId })).toBe(false);
+      expect(
+         await processScheduledTransferEvent({ ...scheduled, transferId })
+      ).toBe(false);
       expect(moveToDLQ).toHaveBeenCalled();
       expect(prisma.$transaction).not.toHaveBeenCalled();
    });
 
    it('canonicalizes decimal IDs so aliases cannot create duplicate transfers', async () => {
       await processScheduledTransferEvent({ ...scheduled, transferId: '0001' });
-      await processScheduledTransferEvent({ ...scheduled, transferId: 1n, txHash: 'second-schedule' });
+      await processScheduledTransferEvent({
+         ...scheduled,
+         transferId: 1n,
+         txHash: 'second-schedule',
+      });
       expect(Object.keys(transfers)).toEqual(['1']);
    });
 
@@ -110,7 +160,10 @@ describe('scheduled transfer event indexing', () => {
    it('keeps a claimed transfer terminal when scheduling is redelivered', async () => {
       await processScheduledTransferEvent(scheduled);
       await processScheduledTransferEvent(terminal());
-      await processScheduledTransferEvent({ ...scheduled, txHash: 'late-schedule' });
+      await processScheduledTransferEvent({
+         ...scheduled,
+         txHash: 'late-schedule',
+      });
       expect(transfers['transfer-1'].status).toBe('claimed');
    });
 
@@ -133,14 +186,21 @@ describe('scheduled transfer event indexing', () => {
       { ...scheduled, amount: '1.5' },
       { ...scheduled, releaseLedger: 79 },
       { ...scheduled, sender: 'invalid' },
-   ])('moves malformed scheduling to DLQ without state changes', async event => {
-      expect(await processScheduledTransferEvent(event)).toBe(false);
-      expect(moveToDLQ).toHaveBeenCalled();
-      expect(prisma.$transaction).not.toHaveBeenCalled();
-   });
+   ])(
+      'moves malformed scheduling to DLQ without state changes',
+      async event => {
+         expect(await processScheduledTransferEvent(event)).toBe(false);
+         expect(moveToDLQ).toHaveBeenCalled();
+         expect(prisma.$transaction).not.toHaveBeenCalled();
+      }
+   );
 
    it('propagates database failure for batch redelivery', async () => {
-      (prisma.$transaction as jest.Mock).mockRejectedValue(new Error('Database unavailable'));
-      await expect(processScheduledTransferEvent(scheduled)).rejects.toThrow('Database unavailable');
+      (prisma.$transaction as jest.Mock).mockRejectedValue(
+         new Error('Database unavailable')
+      );
+      await expect(processScheduledTransferEvent(scheduled)).rejects.toThrow(
+         'Database unavailable'
+      );
    });
 });

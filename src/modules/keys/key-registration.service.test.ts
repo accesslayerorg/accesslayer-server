@@ -28,13 +28,16 @@ import { prisma } from '../../utils/prisma.utils';
 import { getLedgerEntries } from '../../utils/soroban-rpc.utils';
 import { emitAuditEvent } from '../../utils/audit.utils';
 
-const mockRegisteredKeyFindUnique = prisma.registeredKey.findUnique as jest.Mock;
+const mockRegisteredKeyFindUnique = prisma.registeredKey
+   .findUnique as jest.Mock;
 const mockRegisteredKeyCreate = prisma.registeredKey.create as jest.Mock;
 const mockGetLedgerEntries = getLedgerEntries as jest.Mock;
 const mockEmitAuditEvent = emitAuditEvent as jest.Mock;
 
-const VALID_CONTRACT = 'CCW67TSB3SSS33333333333333333333333333333333333333333333';
-const VALID_STELLAR_WALLET = 'GA5XIGA5C7GTGTW7ZKJ4YV6OEILUY2Q7YIHZQNNDJUWAVES4O7D5SUK7';
+const VALID_CONTRACT =
+   'CCW67TSB3SSS33333333333333333333333333333333333333333333';
+const VALID_STELLAR_WALLET =
+   'GA5XIGA5C7GTGTW7ZKJ4YV6OEILUY2Q7YIHZQNNDJUWAVES4O7D5SUK7';
 
 describe('Key Registration Service', () => {
    beforeEach(() => {
@@ -53,7 +56,10 @@ describe('Key Registration Service', () => {
       });
 
       it('returns false when Soroban RPC returns no entries for a contract ID', async () => {
-         mockGetLedgerEntries.mockResolvedValue({ entries: [], latestLedger: 100 });
+         mockGetLedgerEntries.mockResolvedValue({
+            entries: [],
+            latestLedger: 100,
+         });
          const valid = await validateKeyAddressOnChain(VALID_CONTRACT);
          expect(valid).toBe(false);
       });

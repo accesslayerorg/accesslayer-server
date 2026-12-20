@@ -38,4 +38,5 @@ export function makeDefaultCampaignContractClient(): CampaignContractClient {
    return new DefaultCampaignContractClient();
 }
 
-export const defaultCampaignContractClient = makeDefaultCampaignContractClient();
+export const defaultCampaignContractClient =
+   makeDefaultCampaignContractClient();

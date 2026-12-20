@@ -71,7 +71,10 @@ export async function processPaymentAssetEvents(
          return;
       }
 
-      if (typeLower.includes('rate_updated') || typeLower.includes('rateupdated')) {
+      if (
+         typeLower.includes('rate_updated') ||
+         typeLower.includes('rateupdated')
+      ) {
          const rateRaw = raw.rate7 ?? raw.rate;
          if (rateRaw !== undefined && rateRaw !== null) {
             const rate7 = BigInt(String(rateRaw));
@@ -99,8 +102,7 @@ export async function processPaymentAssetEvents(
          typeof raw.oracle === 'string' && raw.oracle.trim().length > 0
             ? raw.oracle.trim()
             : null;
-      const enabled =
-         typeof raw.enabled === 'boolean' ? raw.enabled : true;
+      const enabled = typeof raw.enabled === 'boolean' ? raw.enabled : true;
       const rate7 =
          raw.rate7 !== undefined && raw.rate7 !== null
             ? BigInt(String(raw.rate7))

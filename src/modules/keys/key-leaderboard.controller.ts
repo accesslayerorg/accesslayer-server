@@ -16,7 +16,12 @@ import {
 
 const leaderboardQuerySchema = z.object({
    sort_by: z
-      .enum(['holder_count', 'volume_24h', 'volume_7d', 'price_change'] as const)
+      .enum([
+         'holder_count',
+         'volume_24h',
+         'volume_7d',
+         'price_change',
+      ] as const)
       .optional()
       .default('holder_count'),
    limit: safeIntParam({

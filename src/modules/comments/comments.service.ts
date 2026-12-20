@@ -53,7 +53,10 @@ async function isHolder(keyId: string, wallet: string): Promise<boolean> {
    return !!ownership && Number(ownership.balance) > 0;
 }
 
-async function holderMap(keyId: string, authors: string[]): Promise<Map<string, boolean>> {
+async function holderMap(
+   keyId: string,
+   authors: string[]
+): Promise<Map<string, boolean>> {
    const unique = Array.from(new Set(authors));
    const map = new Map<string, boolean>();
    if (unique.length === 0) return map;
@@ -61,7 +64,9 @@ async function holderMap(keyId: string, authors: string[]): Promise<Map<string, 
       where: { creatorId: keyId, ownerAddress: { in: unique } },
       select: { ownerAddress: true, balance: true },
    });
-   const balanceByWallet = new Map(rows.map(r => [r.ownerAddress, Number(r.balance)]));
+   const balanceByWallet = new Map(
+      rows.map(r => [r.ownerAddress, Number(r.balance)])
+   );
    for (const a of unique) {
       map.set(a, (balanceByWallet.get(a) ?? 0) > 0);
    }
@@ -88,12 +93,19 @@ export async function listComments(
    const topIds = page.map(c => c.id);
    const replies = topIds.length
       ? await prisma.comment.findMany({
-           where: { keyId: resolvedKeyId, parentId: { in: topIds }, hidden: false },
+           where: {
+              keyId: resolvedKeyId,
+              parentId: { in: topIds },
+              hidden: false,
+           },
            orderBy: { createdAt: 'asc' },
         })
       : [];
 
-   const allAuthors = [...page.map(c => c.author), ...replies.map(r => r.author)];
+   const allAuthors = [
+      ...page.map(c => c.author),
+      ...replies.map(r => r.author),
+   ];
    const holders = await holderMap(resolvedKeyId, allAuthors);
 
    const repliesByParent = new Map<string, typeof replies>();
@@ -142,7 +154,9 @@ export async function createComment(
 
    // Validate parent: must be a top-level comment on the same key.
    if (parentId) {
-      const parent = await prisma.comment.findUnique({ where: { id: parentId } });
+      const parent = await prisma.comment.findUnique({
+         where: { id: parentId },
+      });
       if (!parent || parent.keyId !== resolvedKeyId) {
          throw new Error('INVALID_PARENT');
       }
@@ -172,7 +186,10 @@ export async function createComment(
    };
 }
 
-export async function hideComment(id: string, hidden: boolean): Promise<CommentItem | null> {
+export async function hideComment(
+   id: string,
+   hidden: boolean
+): Promise<CommentItem | null> {
    const existing = await prisma.comment.findUnique({ where: { id } });
    if (!existing) return null;
    const updated = await prisma.comment.update({
@@ -195,7 +212,9 @@ export async function getComment(id: string) {
    return prisma.comment.findUnique({ where: { id } });
 }
 
-export async function getKeyCreatorWallet(keyId: string): Promise<string | null> {
+export async function getKeyCreatorWallet(
+   keyId: string
+): Promise<string | null> {
    const resolvedKeyId = (await resolveCreatorId(keyId)) ?? keyId;
    // CreatorProfile path
    const profile = await prisma.creatorProfile.findFirst({

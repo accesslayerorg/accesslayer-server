@@ -81,9 +81,9 @@ describe('Ambassador Referral Attribution & Payout Accrual (#1316)', () => {
    describe('30-day attribution window', () => {
       it('attributes a wallet on first connection to the last valid referral within 30 days', async () => {
          const now = new Date('2026-11-24T12:00:00Z');
-         (prisma.referralAttribution.findUnique as jest.Mock).mockResolvedValueOnce(
-            null
-         );
+         (
+            prisma.referralAttribution.findUnique as jest.Mock
+         ).mockResolvedValueOnce(null);
          (prisma.referralClick.findFirst as jest.Mock).mockResolvedValueOnce({
             id: 'click-latest',
             referrerWallet: 'GAMBASSADOR_2',
@@ -91,9 +91,13 @@ describe('Ambassador Referral Attribution & Payout Accrual (#1316)', () => {
             cookieId: 'cookie-1',
             clickedAt: new Date('2026-11-20T12:00:00Z'),
          });
-         (prisma.referralHold.findFirst as jest.Mock).mockResolvedValueOnce(null);
-         (prisma.referralAttribution.create as jest.Mock).mockImplementationOnce(
-            ({ data }) => Promise.resolve({ id: 'attr-1', ...data })
+         (prisma.referralHold.findFirst as jest.Mock).mockResolvedValueOnce(
+            null
+         );
+         (
+            prisma.referralAttribution.create as jest.Mock
+         ).mockImplementationOnce(({ data }) =>
+            Promise.resolve({ id: 'attr-1', ...data })
          );
 
          const result = await AmbassadorService.attributeOnFirstConnection(
@@ -119,10 +123,12 @@ describe('Ambassador Referral Attribution & Payout Accrual (#1316)', () => {
       });
 
       it('returns null when no click exists within the 30-day window', async () => {
-         (prisma.referralAttribution.findUnique as jest.Mock).mockResolvedValueOnce(
+         (
+            prisma.referralAttribution.findUnique as jest.Mock
+         ).mockResolvedValueOnce(null);
+         (prisma.referralClick.findFirst as jest.Mock).mockResolvedValueOnce(
             null
          );
-         (prisma.referralClick.findFirst as jest.Mock).mockResolvedValueOnce(null);
 
          const result = await AmbassadorService.attributeOnFirstConnection(
             'GREFEREE_1',
@@ -140,13 +146,30 @@ describe('Ambassador Referral Attribution & Payout Accrual (#1316)', () => {
          const day = new Date('2026-11-24T15:00:00Z');
 
          // 5 active traders => Tier 2 (15% share)
-         (prisma.referralAttribution.findMany as jest.Mock).mockResolvedValueOnce([
-            { refereeWallet: 'TRADER_1', firstTradeAt: new Date('2026-11-20T00:00:00Z') },
-            { refereeWallet: 'TRADER_2', firstTradeAt: new Date('2026-11-21T00:00:00Z') },
-            { refereeWallet: 'TRADER_3', firstTradeAt: new Date('2026-11-22T00:00:00Z') },
-            { refereeWallet: 'TRADER_4', firstTradeAt: new Date('2026-11-23T00:00:00Z') },
+         (
+            prisma.referralAttribution.findMany as jest.Mock
+         ).mockResolvedValueOnce([
+            {
+               refereeWallet: 'TRADER_1',
+               firstTradeAt: new Date('2026-11-20T00:00:00Z'),
+            },
+            {
+               refereeWallet: 'TRADER_2',
+               firstTradeAt: new Date('2026-11-21T00:00:00Z'),
+            },
+            {
+               refereeWallet: 'TRADER_3',
+               firstTradeAt: new Date('2026-11-22T00:00:00Z'),
+            },
+            {
+               refereeWallet: 'TRADER_4',
+               firstTradeAt: new Date('2026-11-23T00:00:00Z'),
+            },
             { refereeWallet: 'TRADER_5', firstTradeAt: null }, // first trade happens today!
-            { refereeWallet: 'TRADER_HELD', firstTradeAt: new Date('2026-11-22T00:00:00Z') },
+            {
+               refereeWallet: 'TRADER_HELD',
+               firstTradeAt: new Date('2026-11-22T00:00:00Z'),
+            },
          ]);
          (prisma.referralHold.findMany as jest.Mock).mockResolvedValueOnce([
             { refereeAddress: 'TRADER_HELD' },
@@ -180,7 +203,9 @@ describe('Ambassador Referral Attribution & Payout Accrual (#1316)', () => {
    describe('GET /v1/ambassador/stats & GET /v1/ambassador/payouts', () => {
       it('returns consistent funnel stats', async () => {
          (prisma.referralClick.count as jest.Mock).mockResolvedValueOnce(42);
-         (prisma.referralAttribution.findMany as jest.Mock).mockResolvedValueOnce([
+         (
+            prisma.referralAttribution.findMany as jest.Mock
+         ).mockResolvedValueOnce([
             { firstTradeAt: new Date(), tradeCount: 3, totalVolume: 500 },
             { firstTradeAt: new Date(), tradeCount: 1, totalVolume: 200 },
             { firstTradeAt: null, tradeCount: 0, totalVolume: 0 },
@@ -189,7 +214,9 @@ describe('Ambassador Referral Attribution & Payout Accrual (#1316)', () => {
             { accruedAmount: 15 },
             { accruedAmount: 5 },
          ]);
-         (prisma.referralAttribution.count as jest.Mock).mockResolvedValueOnce(2);
+         (prisma.referralAttribution.count as jest.Mock).mockResolvedValueOnce(
+            2
+         );
 
          const res = await request(app).get('/v1/ambassador/stats?range=30d');
 

@@ -9,13 +9,15 @@ const mockAnnouncementUpdate = jest.fn();
 jest.mock('../../utils/prisma.utils', () => ({
    prisma: {
       creatorProfile: {
-         findFirst: (...args: unknown[]) => mockCreatorProfileFindFirst(...args),
+         findFirst: (...args: unknown[]) =>
+            mockCreatorProfileFindFirst(...args),
       },
       stellarWallet: {
          findUnique: jest.fn(),
       },
       announcement: {
-         findUnique: (...args: unknown[]) => mockAnnouncementFindUnique(...args),
+         findUnique: (...args: unknown[]) =>
+            mockAnnouncementFindUnique(...args),
          findMany: (...args: unknown[]) => mockAnnouncementFindMany(...args),
          create: (...args: unknown[]) => mockAnnouncementCreate(...args),
          update: (...args: unknown[]) => mockAnnouncementUpdate(...args),
@@ -34,11 +36,16 @@ import { announcementEventEmitter } from './announcements.service';
 import { AnnouncementStatus } from './announcements.types';
 
 describe('Announcements API Endpoints', () => {
-   const creatorWallet = 'GCREATORWALLET1111111111111111111111111111111111111111';
-   const contentCoCreatorWallet = 'GCONTENTCOCREATOR1111111111111111111111111111111111111';
-   const adminCoCreatorWallet = 'GADMINCOCREATOR111111111111111111111111111111111111111';
-   const revenueCoCreatorWallet = 'GREVENUECOCREATOR1111111111111111111111111111111111111';
-   const nonCreatorWallet = 'GNONCREATORWALLET1111111111111111111111111111111111111';
+   const creatorWallet =
+      'GCREATORWALLET1111111111111111111111111111111111111111';
+   const contentCoCreatorWallet =
+      'GCONTENTCOCREATOR1111111111111111111111111111111111111';
+   const adminCoCreatorWallet =
+      'GADMINCOCREATOR111111111111111111111111111111111111111';
+   const revenueCoCreatorWallet =
+      'GREVENUECOCREATOR1111111111111111111111111111111111111';
+   const nonCreatorWallet =
+      'GNONCREATORWALLET1111111111111111111111111111111111111';
    const keyId = 'key-test-123';
 
    beforeEach(() => {
@@ -113,7 +120,9 @@ describe('Announcements API Endpoints', () => {
 
    describe('POST /v1/keys/:keyId/announcements', () => {
       it('returns 403 when called by a non-creator', async () => {
-         const scheduledAt = new Date(Date.now() + 10 * 60 * 1000).toISOString();
+         const scheduledAt = new Date(
+            Date.now() + 10 * 60 * 1000
+         ).toISOString();
          const res = await request(app)
             .post(`/v1/keys/${keyId}/announcements`)
             .set('x-wallet-address', nonCreatorWallet)
@@ -127,7 +136,9 @@ describe('Announcements API Endpoints', () => {
       });
 
       it('returns 403 when called by a co-creator with REVENUE role (only CONTENT / ADMIN allowed)', async () => {
-         const scheduledAt = new Date(Date.now() + 10 * 60 * 1000).toISOString();
+         const scheduledAt = new Date(
+            Date.now() + 10 * 60 * 1000
+         ).toISOString();
          const res = await request(app)
             .post(`/v1/keys/${keyId}/announcements`)
             .set('x-wallet-address', revenueCoCreatorWallet)
@@ -333,7 +344,9 @@ describe('Announcements API Endpoints', () => {
       };
 
       it('returns 403 when called by a non-creator', async () => {
-         mockAnnouncementFindUnique.mockResolvedValueOnce(scheduledAnnouncement);
+         mockAnnouncementFindUnique.mockResolvedValueOnce(
+            scheduledAnnouncement
+         );
 
          const res = await request(app)
             .patch('/v1/announcements/ann-scheduled-100')
@@ -361,7 +374,9 @@ describe('Announcements API Endpoints', () => {
       });
 
       it('allows key creator to edit content while status is scheduled', async () => {
-         mockAnnouncementFindUnique.mockResolvedValueOnce(scheduledAnnouncement);
+         mockAnnouncementFindUnique.mockResolvedValueOnce(
+            scheduledAnnouncement
+         );
          mockAnnouncementUpdate.mockResolvedValueOnce({
             ...scheduledAnnouncement,
             content: 'Updated content',
@@ -380,7 +395,9 @@ describe('Announcements API Endpoints', () => {
       });
 
       it('allows key creator to cancel announcement while status is scheduled', async () => {
-         mockAnnouncementFindUnique.mockResolvedValueOnce(scheduledAnnouncement);
+         mockAnnouncementFindUnique.mockResolvedValueOnce(
+            scheduledAnnouncement
+         );
          mockAnnouncementUpdate.mockResolvedValueOnce({
             ...scheduledAnnouncement,
             status: AnnouncementStatus.cancelled,
@@ -399,10 +416,14 @@ describe('Announcements API Endpoints', () => {
       });
 
       it('allows rescheduling while status is scheduled and validates 5m-90d range', async () => {
-         mockAnnouncementFindUnique.mockResolvedValueOnce(scheduledAnnouncement);
+         mockAnnouncementFindUnique.mockResolvedValueOnce(
+            scheduledAnnouncement
+         );
 
          // Try invalid reschedule (1 minute ahead -> outside allowed range)
-         const invalidReschedule = new Date(Date.now() + 60 * 1000).toISOString();
+         const invalidReschedule = new Date(
+            Date.now() + 60 * 1000
+         ).toISOString();
          const res = await request(app)
             .patch('/v1/announcements/ann-scheduled-100')
             .set('x-wallet-address', creatorWallet)
@@ -415,7 +436,9 @@ describe('Announcements API Endpoints', () => {
 
          // Valid reschedule (30 minutes ahead)
          const validReschedule = new Date(Date.now() + 30 * 60 * 1000);
-         mockAnnouncementFindUnique.mockResolvedValueOnce(scheduledAnnouncement);
+         mockAnnouncementFindUnique.mockResolvedValueOnce(
+            scheduledAnnouncement
+         );
          mockAnnouncementUpdate.mockResolvedValueOnce({
             ...scheduledAnnouncement,
             scheduledAt: validReschedule,
@@ -438,7 +461,9 @@ describe('Announcements API Endpoints', () => {
             status: AnnouncementStatus.published,
             publishedAt: new Date(),
          };
-         mockAnnouncementFindUnique.mockResolvedValueOnce(publishedAnnouncement);
+         mockAnnouncementFindUnique.mockResolvedValueOnce(
+            publishedAnnouncement
+         );
 
          const res = await request(app)
             .patch('/v1/announcements/ann-scheduled-100')
@@ -449,7 +474,9 @@ describe('Announcements API Endpoints', () => {
 
          expect(res.status).toBe(400);
          expect(res.body.success).toBe(false);
-         expect(res.body.error.message).toContain('only be edited or cancelled while scheduled');
+         expect(res.body.error.message).toContain(
+            'only be edited or cancelled while scheduled'
+         );
       });
 
       it('returns 400 when attempting to edit or cancel an announcement that is already cancelled', async () => {
@@ -468,7 +495,9 @@ describe('Announcements API Endpoints', () => {
 
          expect(res.status).toBe(400);
          expect(res.body.success).toBe(false);
-         expect(res.body.error.message).toContain('only be edited or cancelled while scheduled');
+         expect(res.body.error.message).toContain(
+            'only be edited or cancelled while scheduled'
+         );
       });
    });
 });

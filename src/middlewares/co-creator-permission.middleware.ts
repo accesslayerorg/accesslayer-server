@@ -130,7 +130,9 @@ export function requireCoCreatorPermission(
          // 2. Fetch co-creator detail with 60s cache
          const detail = await getCoCreatorDetail(keyId, wallet);
          const currentRole = detail && detail.active ? detail.role : null;
-         const upperCurrentRole = currentRole ? currentRole.toUpperCase() : null;
+         const upperCurrentRole = currentRole
+            ? currentRole.toUpperCase()
+            : null;
 
          // ADMIN role passes all creator-action endpoints
          if (upperCurrentRole === 'ADMIN') {

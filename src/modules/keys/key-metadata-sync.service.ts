@@ -13,7 +13,10 @@
 import { prisma } from '../../utils/prisma.utils';
 import { logger } from '../../utils/logger.utils';
 import { envConfig } from '../../config';
-import { keyEventEmitter, KeyRegisteredEventPayload } from './key-registration.service';
+import {
+   keyEventEmitter,
+   KeyRegisteredEventPayload,
+} from './key-registration.service';
 import { cacheGetJson, cacheSetJson } from '../../utils/redis.utils';
 
 // ── Types ─────────────────────────────────────────────────────────────────────
@@ -89,20 +92,27 @@ export function resolvePinataGatewayUrl(
       .replace(/^\/?ipfs\//i, '')
       .replace(/^\/+/, '');
 
-   const base = (gatewayBaseUrl || 'https://gateway.pinata.cloud/ipfs').replace(/\/+$/, '');
+   const base = (gatewayBaseUrl || 'https://gateway.pinata.cloud/ipfs').replace(
+      /\/+$/,
+      ''
+   );
    return `${base}/${cleanCid}`;
 }
 
 // ── Pluggable On-Chain Fetcher ────────────────────────────────────────────────
 
-export type OnChainMetadataFetcher = (keyAddress: string) => Promise<OnChainKeyMetadata | null>;
+export type OnChainMetadataFetcher = (
+   keyAddress: string
+) => Promise<OnChainKeyMetadata | null>;
 
 let customFetcher: OnChainMetadataFetcher | null = null;
 
 /**
  * Configure a custom on-chain metadata fetcher (e.g. for unit testing or specific RPC integration).
  */
-export function setOnChainMetadataFetcher(fetcher: OnChainMetadataFetcher | null): void {
+export function setOnChainMetadataFetcher(
+   fetcher: OnChainMetadataFetcher | null
+): void {
    customFetcher = fetcher;
 }
 
@@ -127,8 +137,11 @@ export async function fetchOnChainMetadata(
    if (regKey) {
       const meta = (regKey.metadata as Record<string, any>) || {};
       return {
-         name: meta.name || regKey.displayName || regKey.handle || 'Creator Key',
-         symbol: meta.symbol || (regKey.handle ? regKey.handle.toUpperCase().slice(0, 6) : 'KEY'),
+         name:
+            meta.name || regKey.displayName || regKey.handle || 'Creator Key',
+         symbol:
+            meta.symbol ||
+            (regKey.handle ? regKey.handle.toUpperCase().slice(0, 6) : 'KEY'),
          description: meta.description || null,
          image_cid: meta.image_cid || meta.imageCid || null,
       };
@@ -166,7 +179,11 @@ async function resolveKeyIdentifiers(
    // 1. Try RegisteredKey
    const regKey = await prisma.registeredKey.findFirst({
       where: {
-         OR: [{ id: identifier }, { keyAddress: identifier }, { handle: identifier }],
+         OR: [
+            { id: identifier },
+            { keyAddress: identifier },
+            { handle: identifier },
+         ],
       },
    });
 
@@ -196,7 +213,13 @@ async function resolveKeyIdentifiers(
       return { keyId: existingMeta.keyId, keyAddress: existingMeta.keyAddress };
    }
 
-   return { keyId: identifier, keyAddress: identifier.startsWith('C') || identifier.startsWith('G') ? identifier : null };
+   return {
+      keyId: identifier,
+      keyAddress:
+         identifier.startsWith('C') || identifier.startsWith('G')
+            ? identifier
+            : null,
+   };
 }
 
 /**
@@ -219,11 +242,7 @@ export async function syncKeyMetadata(
 
    // Fetch on-chain contract state if not provided
    let metadata: OnChainKeyMetadata;
-   if (
-      onChainData &&
-      onChainData.name &&
-      onChainData.symbol
-   ) {
+   if (onChainData && onChainData.name && onChainData.symbol) {
       metadata = {
          name: onChainData.name,
          symbol: onChainData.symbol,
@@ -254,13 +273,19 @@ export async function syncKeyMetadata(
          imageCid: metadata.image_cid ?? null,
          imageUrl: resolvedImageUrl,
          lastSyncedAt: now,
-         ...(eventContext?.contractUpdatedAt ? { contractUpdatedAt: eventContext.contractUpdatedAt } : {}),
+         ...(eventContext?.contractUpdatedAt
+            ? { contractUpdatedAt: eventContext.contractUpdatedAt }
+            : {}),
          ...(eventContext?.txHash ? { txHash: eventContext.txHash } : {}),
-         ...(eventContext?.ledger !== undefined ? { ledger: eventContext.ledger } : {}),
+         ...(eventContext?.ledger !== undefined
+            ? { ledger: eventContext.ledger }
+            : {}),
       },
       create: {
          keyId,
-         keyAddress: keyAddress ?? (keyIdentifier.startsWith('C') ? keyIdentifier : null),
+         keyAddress:
+            keyAddress ??
+            (keyIdentifier.startsWith('C') ? keyIdentifier : null),
          name: metadata.name,
          symbol: metadata.symbol,
          description: metadata.description ?? null,
@@ -284,7 +309,9 @@ export async function syncKeyMetadata(
       imageCid: record.imageCid,
       imageUrl: record.imageUrl,
       lastSyncedAt: record.lastSyncedAt.toISOString(),
-      contractUpdatedAt: record.contractUpdatedAt ? record.contractUpdatedAt.toISOString() : null,
+      contractUpdatedAt: record.contractUpdatedAt
+         ? record.contractUpdatedAt.toISOString()
+         : null,
       stale: false,
    };
 
@@ -338,7 +365,13 @@ export async function getKeyMetadata(
    if (!record) {
       const keyExists =
          (await prisma.registeredKey.findFirst({
-            where: { OR: [{ id: keyIdentifier }, { keyAddress: keyIdentifier }, { handle: keyIdentifier }] },
+            where: {
+               OR: [
+                  { id: keyIdentifier },
+                  { keyAddress: keyIdentifier },
+                  { handle: keyIdentifier },
+               ],
+            },
          })) ||
          (await prisma.creatorProfile.findFirst({
             where: { OR: [{ id: keyIdentifier }, { handle: keyIdentifier }] },
@@ -363,7 +396,9 @@ export async function getKeyMetadata(
       imageCid: record.imageCid,
       imageUrl: record.imageUrl,
       lastSyncedAt: record.lastSyncedAt.toISOString(),
-      contractUpdatedAt: record.contractUpdatedAt ? record.contractUpdatedAt.toISOString() : null,
+      contractUpdatedAt: record.contractUpdatedAt
+         ? record.contractUpdatedAt.toISOString()
+         : null,
       stale: isStale,
    };
 
@@ -403,13 +438,16 @@ export function scheduleMetadataReSync(
       clearTimeout(pendingResyncTimers.get(keyIdentifier)!);
    }
 
-   return new Promise<void>((resolve) => {
+   return new Promise<void>(resolve => {
       const timer = setTimeout(async () => {
          pendingResyncTimers.delete(keyIdentifier);
          try {
             await syncKeyMetadata(keyIdentifier, onChainData, eventContext);
          } catch (error) {
-            logger.error({ error, keyIdentifier }, 'Scheduled metadata re-sync failed');
+            logger.error(
+               { error, keyIdentifier },
+               'Scheduled metadata re-sync failed'
+            );
          }
          resolve();
       }, effectiveDelay);
@@ -439,7 +477,9 @@ export async function handleMetadataUpdatedChainEvent(
    const eventContext = {
       txHash: event.txHash,
       ledger: event.ledger,
-      contractUpdatedAt: event.timestamp ? new Date(event.timestamp) : new Date(),
+      contractUpdatedAt: event.timestamp
+         ? new Date(event.timestamp)
+         : new Date(),
    };
 
    logger.info(
@@ -457,10 +497,14 @@ export async function handleMetadataUpdatedChainEvent(
 export function initKeyCreationMetadataSync(): () => void {
    const onKeyRegistered = async (payload: KeyRegisteredEventPayload) => {
       try {
-         const initialMeta = payload.metadata as Record<string, any> | undefined;
+         const initialMeta = payload.metadata as
+            | Record<string, any>
+            | undefined;
          await syncKeyMetadata(payload.keyAddress, {
             name: payload.displayName || payload.handle,
-            symbol: payload.handle ? payload.handle.toUpperCase().slice(0, 6) : undefined,
+            symbol: payload.handle
+               ? payload.handle.toUpperCase().slice(0, 6)
+               : undefined,
             description: initialMeta?.description,
             image_cid: initialMeta?.image_cid || initialMeta?.imageCid,
          });

@@ -16,7 +16,10 @@ import {
 const router = Router();
 
 const keyLeaderboardQuerySchema = z.object({
-   metric: z.enum(KEY_ANALYTICS_LEADERBOARD_METRICS).optional().default('volume'),
+   metric: z
+      .enum(KEY_ANALYTICS_LEADERBOARD_METRICS)
+      .optional()
+      .default('volume'),
    limit: z.coerce
       .number()
       .int()

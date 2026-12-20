@@ -57,15 +57,13 @@ function rollbackFixture() {
       },
       activity: {
          deleteMany: jest.fn(),
-         findMany: jest
-            .fn()
-            .mockResolvedValue([
-               {
-                  type: 'KEY_BOUGHT',
-                  payload: { amount: 2, price_at_trade: '30000000' },
-                  createdAt: survivorAt,
-               },
-            ]),
+         findMany: jest.fn().mockResolvedValue([
+            {
+               type: 'KEY_BOUGHT',
+               payload: { amount: 2, price_at_trade: '30000000' },
+               createdAt: survivorAt,
+            },
+         ]),
       },
       trade: { deleteMany: jest.fn() },
       creatorPriceHistory: {

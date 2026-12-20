@@ -22,7 +22,11 @@ export interface WebPushSubscriptionInput {
 }
 
 export interface WebPushClient {
-   setVapidDetails(subject: string, publicKey: string, privateKey: string): void;
+   setVapidDetails(
+      subject: string,
+      publicKey: string,
+      privateKey: string
+   ): void;
    sendNotification(
       subscription: WebPushSubscriptionInput,
       payload: string
@@ -54,7 +58,9 @@ export function setWebPushClient(client: WebPushClient | null): void {
    customWebPushClient = client;
 }
 
-export function setVapidConfigLoader(loader: (() => VapidConfig | null) | null): void {
+export function setVapidConfigLoader(
+   loader: (() => VapidConfig | null) | null
+): void {
    customVapidLoader = loader;
 }
 
@@ -86,7 +92,7 @@ function resolveWebPushClient(): WebPushClient {
    }
    // Load web-push dynamically so environments without the optional package
    // still compile cleanly and can inject a mock in tests.
-    
+
    return require('web-push') as WebPushClient;
 }
 
@@ -98,9 +104,10 @@ export function buildSanitizedPushPayload(
    event: PushEventType,
    payload: Record<string, unknown> = {}
 ): SanitizedPushPayload {
-   let deepLink = typeof payload.deepLink === 'string' && payload.deepLink.startsWith('/')
-      ? payload.deepLink
-      : '';
+   let deepLink =
+      typeof payload.deepLink === 'string' && payload.deepLink.startsWith('/')
+         ? payload.deepLink
+         : '';
 
    if (!deepLink) {
       if (event === 'order.executable') {
@@ -112,9 +119,7 @@ export function buildSanitizedPushPayload(
             ? `/gifts/${String(payload.giftId)}`
             : '/gifts';
       } else {
-         deepLink = payload.keyId
-            ? `/keys/${String(payload.keyId)}`
-            : '/keys';
+         deepLink = payload.keyId ? `/keys/${String(payload.keyId)}` : '/keys';
       }
    }
 
@@ -158,7 +163,10 @@ export class PushService {
       });
    }
 
-   static async unsubscribe(wallet: string, endpoint: string): Promise<boolean> {
+   static async unsubscribe(
+      wallet: string,
+      endpoint: string
+   ): Promise<boolean> {
       const res = await prisma.pushSubscription.deleteMany({
          where: { wallet, endpoint },
       });
@@ -192,7 +200,9 @@ export class PushService {
       const client = resolveWebPushClient();
       client.setVapidDetails(vapid.subject, vapid.publicKey, vapid.privateKey);
 
-      const sanitized = JSON.stringify(buildSanitizedPushPayload(event, payload));
+      const sanitized = JSON.stringify(
+         buildSanitizedPushPayload(event, payload)
+      );
       let sent = 0;
       let removed = 0;
       let failed = 0;

@@ -99,10 +99,17 @@ async function requireKey(keyId: string): Promise<void> {
  */
 export async function recordKeyLpDeposit(
    db: Db,
-   input: { keyId: string; wallet: string; lpTokens: string; price?: string; at?: Date }
+   input: {
+      keyId: string;
+      wallet: string;
+      lpTokens: string;
+      price?: string;
+      at?: Date;
+   }
 ) {
    const added = parseScaled(input.lpTokens);
-   const price = input.price !== undefined ? parseScaled(input.price) : undefined;
+   const price =
+      input.price !== undefined ? parseScaled(input.price) : undefined;
    const at = input.at ?? new Date();
 
    const existing = await db.keyLpPosition.findUnique({
@@ -157,7 +164,8 @@ export async function recordKeyLpWithdrawal(
    if (!existing) return null;
 
    const current = parseScaled(existing.lpTokens);
-   const removed = input.lpTokens === undefined ? current : parseScaled(input.lpTokens);
+   const removed =
+      input.lpTokens === undefined ? current : parseScaled(input.lpTokens);
    const next = removed >= current ? 0n : current - removed;
    const eligible = minBigInt(parseScaled(existing.eligibleLpTokens), next);
 
@@ -171,7 +179,10 @@ export async function recordKeyLpWithdrawal(
 }
 
 /** GET /keys/:keyId/lp/:wallet — position, pool share and claimable rewards. */
-export async function getKeyLpPosition(keyId: string, wallet: string): Promise<KeyLpPositionView> {
+export async function getKeyLpPosition(
+   keyId: string,
+   wallet: string
+): Promise<KeyLpPositionView> {
    await requireKey(keyId);
 
    const position = await prisma.keyLpPosition.findUnique({
@@ -185,7 +196,9 @@ export async function getKeyLpPosition(keyId: string, wallet: string): Promise<K
    });
 
    const lpTokens = parseScaled(position.lpTokens);
-   const totalLpTokens = totals._sum.lpTokens ? parseScaled(totals._sum.lpTokens) : 0n;
+   const totalLpTokens = totals._sum.lpTokens
+      ? parseScaled(totals._sum.lpTokens)
+      : 0n;
    const accrued = parseUnits(position.accruedRewards);
    const claimed = parseUnits(position.claimedRewards);
    const claimable = accrued > claimed ? accrued - claimed : 0n;
@@ -213,7 +226,10 @@ export async function getKeyLpPosition(keyId: string, wallet: string): Promise<K
  * claims can never pay twice) and records a pending payout in
  * key_lp_reward_claims for settlement. Claimable is zero afterwards.
  */
-export async function claimKeyLpRewards(keyId: string, wallet: string): Promise<KeyLpClaimResult> {
+export async function claimKeyLpRewards(
+   keyId: string,
+   wallet: string
+): Promise<KeyLpClaimResult> {
    await requireKey(keyId);
 
    return prisma.$transaction(async tx => {

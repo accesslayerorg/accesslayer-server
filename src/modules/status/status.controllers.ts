@@ -33,9 +33,13 @@ export async function getStatus(_req: Request, res: Response): Promise<void> {
          data: result,
       });
    } catch (error) {
-      sendError(res, 500, ErrorCode.INTERNAL_ERROR, 'Failed to fetch platform status', [
-         { message: error instanceof Error ? error.message : 'Unknown error' },
-      ]);
+      sendError(
+         res,
+         500,
+         ErrorCode.INTERNAL_ERROR,
+         'Failed to fetch platform status',
+         [{ message: error instanceof Error ? error.message : 'Unknown error' }]
+      );
    }
 }
 
@@ -43,7 +47,10 @@ export async function getStatus(_req: Request, res: Response): Promise<void> {
  * GET /status/history
  * Returns 30-day uptime percentage per service.
  */
-export async function getStatusHistory(req: Request, res: Response): Promise<void> {
+export async function getStatusHistory(
+   req: Request,
+   res: Response
+): Promise<void> {
    try {
       const parsedQuery = historyQuerySchema.safeParse(req.query);
       const windowDays = parsedQuery.success ? parsedQuery.data.windowDays : 30;
@@ -54,9 +61,13 @@ export async function getStatusHistory(req: Request, res: Response): Promise<voi
          data: result,
       });
    } catch (error) {
-      sendError(res, 500, ErrorCode.INTERNAL_ERROR, 'Failed to fetch status history', [
-         { message: error instanceof Error ? error.message : 'Unknown error' },
-      ]);
+      sendError(
+         res,
+         500,
+         ErrorCode.INTERNAL_ERROR,
+         'Failed to fetch status history',
+         [{ message: error instanceof Error ? error.message : 'Unknown error' }]
+      );
    }
 }
 
@@ -64,7 +75,10 @@ export async function getStatusHistory(req: Request, res: Response): Promise<voi
  * GET /status/incidents
  * Returns paginated incident log with title, services, start, and resolution.
  */
-export async function getStatusIncidents(req: Request, res: Response): Promise<void> {
+export async function getStatusIncidents(
+   req: Request,
+   res: Response
+): Promise<void> {
    try {
       const parsedQuery = incidentsQuerySchema.safeParse(req.query);
       if (!parsedQuery.success) {
@@ -89,9 +103,13 @@ export async function getStatusIncidents(req: Request, res: Response): Promise<v
          },
       });
    } catch (error) {
-      sendError(res, 500, ErrorCode.INTERNAL_ERROR, 'Failed to fetch incidents', [
-         { message: error instanceof Error ? error.message : 'Unknown error' },
-      ]);
+      sendError(
+         res,
+         500,
+         ErrorCode.INTERNAL_ERROR,
+         'Failed to fetch incidents',
+         [{ message: error instanceof Error ? error.message : 'Unknown error' }]
+      );
    }
 }
 
@@ -124,8 +142,12 @@ export async function postStatusIncident(
          message: 'Incident created successfully',
       });
    } catch (error) {
-      sendError(res, 500, ErrorCode.INTERNAL_ERROR, 'Failed to create incident', [
-         { message: error instanceof Error ? error.message : 'Unknown error' },
-      ]);
+      sendError(
+         res,
+         500,
+         ErrorCode.INTERNAL_ERROR,
+         'Failed to create incident',
+         [{ message: error instanceof Error ? error.message : 'Unknown error' }]
+      );
    }
 }

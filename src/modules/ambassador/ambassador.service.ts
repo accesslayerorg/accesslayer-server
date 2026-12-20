@@ -54,7 +54,10 @@ interface PayoutCursor {
    payoutDate: string;
 }
 
-function getRangeStart(range: AmbassadorStatsRange, now = new Date()): Date | null {
+function getRangeStart(
+   range: AmbassadorStatsRange,
+   now = new Date()
+): Date | null {
    if (range === 'all') return null;
    const days = range === '7d' ? 7 : range === '90d' ? 90 : 30;
    return new Date(now.getTime() - days * 24 * 60 * 60 * 1000);
@@ -202,7 +205,9 @@ export class AmbassadorService {
          prisma.ambassadorPayout.findMany({
             where: {
                ambassadorWallet: wallet,
-               ...(rangeStart ? { payoutDate: { gte: toUtcDateOnly(rangeStart) } } : {}),
+               ...(rangeStart
+                  ? { payoutDate: { gte: toUtcDateOnly(rangeStart) } }
+                  : {}),
             },
             select: { accruedAmount: true },
          }),
@@ -360,10 +365,7 @@ export class AmbassadorService {
    /**
     * Lists daily ambassador payout accruals with stable cursor pagination.
     */
-   static async listPayouts(
-      wallet: string,
-      query: AmbassadorPayoutsQuery
-   ) {
+   static async listPayouts(wallet: string, query: AmbassadorPayoutsQuery) {
       const limit = query.limit ?? 20;
       let decoded: PayoutCursor | null = null;
       if (query.cursor) {

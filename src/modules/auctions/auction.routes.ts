@@ -36,7 +36,11 @@ router.post('/:id/bid', async (req, res, next) => {
    }
 
    try {
-      const result = await submitBid(req.params.id, parsed.data.bidderId, parsed.data.amount);
+      const result = await submitBid(
+         req.params.id,
+         parsed.data.bidderId,
+         parsed.data.amount
+      );
       sendSuccess(res, result, 200, 'Bid accepted');
    } catch (error) {
       if (error instanceof AuctionNotFoundError) {
@@ -44,12 +48,7 @@ router.post('/:id/bid', async (req, res, next) => {
          return;
       }
       if (error instanceof AuctionClosedError) {
-         sendError(
-            res,
-            409,
-            ErrorCode.CONFLICT,
-            error.message
-         );
+         sendError(res, 409, ErrorCode.CONFLICT, error.message);
          return;
       }
       if (error instanceof BidValidationError) {

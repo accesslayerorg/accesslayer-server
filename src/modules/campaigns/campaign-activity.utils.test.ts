@@ -38,14 +38,11 @@ describe('campaign-activity.utils', () => {
 
       // 1. distinct buyers
       mockPrisma.trade.findMany
-         .mockResolvedValueOnce([
-            { buyer: 'WALLET_A' },
-            { buyer: 'WALLET_B' },
-         ])
+         .mockResolvedValueOnce([{ buyer: 'WALLET_A' }, { buyer: 'WALLET_B' }])
          // 2. trades for those buyers
          .mockResolvedValueOnce([
             { buyer: 'WALLET_A', price: '10', quantity: '15' }, // 150 -> meets >= 100
-            { buyer: 'WALLET_B', price: '10', quantity: '5' },  // 50 -> below 100
+            { buyer: 'WALLET_B', price: '10', quantity: '5' }, // 50 -> below 100
          ]);
 
       const result = await fetchCandidateWalletsBatch({
@@ -81,10 +78,7 @@ describe('campaign-activity.utils', () => {
       } as any;
 
       mockPrisma.trade.findMany
-         .mockResolvedValueOnce([
-            { buyer: 'WALLET_A' },
-            { buyer: 'WALLET_B' },
-         ])
+         .mockResolvedValueOnce([{ buyer: 'WALLET_A' }, { buyer: 'WALLET_B' }])
          .mockResolvedValueOnce([
             { buyer: 'WALLET_A', price: '1', quantity: '1' },
             { buyer: 'WALLET_A', price: '1', quantity: '1' }, // 2 trades -> meets >= 2

@@ -44,7 +44,9 @@ export const httpGetActionDetail: AsyncController = async (
 ): Promise<void> => {
    try {
       const rawActionId = req.params.actionId || req.params.action_id;
-      const actionId = Array.isArray(rawActionId) ? rawActionId[0] : rawActionId;
+      const actionId = Array.isArray(rawActionId)
+         ? rawActionId[0]
+         : rawActionId;
 
       if (!actionId || typeof actionId !== 'string' || !actionId.trim()) {
          sendValidationError(res, 'actionId parameter is required');
@@ -71,7 +73,11 @@ export const httpGetActionHistory: AsyncController = async (
    try {
       const parsed = historyQuerySchema.safeParse(req.query);
       if (!parsed.success) {
-         sendValidationError(res, 'Invalid query parameters', zodIssuesToDetails(parsed.error.issues));
+         sendValidationError(
+            res,
+            'Invalid query parameters',
+            zodIssuesToDetails(parsed.error.issues)
+         );
          return;
       }
 

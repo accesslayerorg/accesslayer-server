@@ -15,7 +15,9 @@ jest.mock('../buy.service', () => ({
 
 jest.mock('../creator-deprecate.service', () => ({
    deprecateGateway: {
-      deprecateKey: jest.fn().mockResolvedValue({ transactionHash: 'mock-tx-hash' }),
+      deprecateKey: jest
+         .fn()
+         .mockResolvedValue({ transactionHash: 'mock-tx-hash' }),
    },
 }));
 
@@ -59,8 +61,10 @@ app.use(express.json());
 app.use('/api/v1/creator', creatorRouter);
 
 describe('Key Deprecation Endpoint (#872)', () => {
-   const creatorWallet = 'GCREATORWALLETAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA';
-   const otherWallet = 'GOTHERWALLETAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA';
+   const creatorWallet =
+      'GCREATORWALLETAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA';
+   const otherWallet =
+      'GOTHERWALLETAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA';
    const creatorUserId = 'user-creator-1';
    const otherUserId = 'user-other-2';
    const keyId = 'creator-1';
@@ -170,7 +174,9 @@ describe('Key Deprecation Endpoint (#872)', () => {
          .send({ buybackPricePerKey: 5 });
 
       expect(res.status).toBe(400);
-      expect(res.body.error.message).toContain('Insufficient creator XLM balance');
+      expect(res.body.error.message).toContain(
+         'Insufficient creator XLM balance'
+      );
    });
 
    it('submits contract call, updates status to Deprecated, pauses trading, and enqueues holder notifications', async () => {
@@ -193,8 +199,16 @@ describe('Key Deprecation Endpoint (#872)', () => {
       });
 
       const holders = [
-         { ownerAddress: 'GHOLDER1AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA', balance: 30 },
-         { ownerAddress: 'GHOLDER2AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA', balance: 20 },
+         {
+            ownerAddress:
+               'GHOLDER1AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA',
+            balance: 30,
+         },
+         {
+            ownerAddress:
+               'GHOLDER2AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA',
+            balance: 20,
+         },
       ];
       (prisma.keyOwnership.findMany as jest.Mock).mockResolvedValue(holders);
 

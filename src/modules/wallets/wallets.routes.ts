@@ -1,22 +1,22 @@
-import { Router } from "express";
-import { httpGetWalletActivity } from "./wallet-activity.controllers";
-import { httpGetWalletHoldings } from "./wallet-holdings.controllers";
-import { httpGetWalletFollowing } from "./wallet-following.controllers";
-import { httpGetWalletVaultHealth } from "./wallet-vault-health.controllers";
+import { Router } from 'express';
+import { httpGetWalletActivity } from './wallet-activity.controllers';
+import { httpGetWalletHoldings } from './wallet-holdings.controllers';
+import { httpGetWalletFollowing } from './wallet-following.controllers';
+import { httpGetWalletVaultHealth } from './wallet-vault-health.controllers';
 import {
    httpGetWalletGains,
    httpGetWalletGainsCsv,
-} from "./wallet-gains.controllers";
-import { httpGetWalletReferrals } from "../referrals/referrals.controller";
+} from './wallet-gains.controllers';
+import { httpGetWalletReferrals } from '../referrals/referrals.controller';
 import {
    httpGetWalletBalanceHistory,
    httpGetWalletPortfolioAsOf,
-} from "./balance-history.controllers";
-import { httpGetWalletPerformance } from "./wallet-performance.controllers";
-import { cacheControl } from "../../middlewares/cache-control.middleware";
-import { ACTIVITY_FEED_CACHE_PRESET } from "../../constants/activity-feed-cache.constants";
-import { requireWalletParamMatch } from "../../middlewares/jwt-auth.middleware";
-import { jwtAuth } from "../../middlewares/jwt.middleware";
+} from './balance-history.controllers';
+import { httpGetWalletPerformance } from './wallet-performance.controllers';
+import { cacheControl } from '../../middlewares/cache-control.middleware';
+import { ACTIVITY_FEED_CACHE_PRESET } from '../../constants/activity-feed-cache.constants';
+import { requireWalletParamMatch } from '../../middlewares/jwt-auth.middleware';
+import { jwtAuth } from '../../middlewares/jwt.middleware';
 
 const walletsRouter = Router();
 
@@ -28,8 +28,8 @@ const walletsRouter = Router();
  * Requires a valid JWT matching the address parameter.
  */
 walletsRouter.get(
-   "/:address/activity",
-   requireWalletParamMatch("address"),
+   '/:address/activity',
+   requireWalletParamMatch('address'),
    cacheControl(ACTIVITY_FEED_CACHE_PRESET),
    httpGetWalletActivity
 );
@@ -39,7 +39,7 @@ walletsRouter.get(
  *
  * Returns all creator key holdings for a given Stellar wallet address.
  */
-walletsRouter.get("/:address/holdings", httpGetWalletHoldings);
+walletsRouter.get('/:address/holdings', httpGetWalletHoldings);
 
 /**
  * GET /api/v1/wallets/:address/vault/health
@@ -47,7 +47,7 @@ walletsRouter.get("/:address/holdings", httpGetWalletHoldings);
  * Returns the health factor and liquidation price for the wallet's open
  * lending-vault position. 404 when the wallet has no open position.
  */
-walletsRouter.get("/:address/vault/health", httpGetWalletVaultHealth);
+walletsRouter.get('/:address/vault/health', httpGetWalletVaultHealth);
 
 /**
  * GET /api/v1/wallets/:address/gains?year=YYYY
@@ -56,7 +56,7 @@ walletsRouter.get("/:address/vault/health", httpGetWalletVaultHealth);
  * with totals. Returns an empty rows array and zero totals when the wallet
  * has no sells in that year.
  */
-walletsRouter.get("/:address/gains", httpGetWalletGains);
+walletsRouter.get('/:address/gains', httpGetWalletGains);
 
 /**
  * GET /api/v1/wallets/:address/gains.csv?year=YYYY
@@ -64,7 +64,7 @@ walletsRouter.get("/:address/gains", httpGetWalletGains);
  * Same data as /gains, streamed as a CSV attachment with columns
  * date, key, quantity, proceeds, cost_basis, gain.
  */
-walletsRouter.get("/:address/gains.csv", httpGetWalletGainsCsv);
+walletsRouter.get('/:address/gains.csv', httpGetWalletGainsCsv);
 
 /**
  * GET /api/v1/wallets/:address/following

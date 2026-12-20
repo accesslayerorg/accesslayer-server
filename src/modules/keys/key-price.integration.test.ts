@@ -56,27 +56,37 @@ describe('GET /api/v1/keys/:keyId/price', () => {
    // ── Validation ──────────────────────────────────────────────────────────
 
    it('returns 400 when quantity is 0', async () => {
-      const res = await supertest(app).get('/api/v1/keys/creator-abc/price?quantity=0');
+      const res = await supertest(app).get(
+         '/api/v1/keys/creator-abc/price?quantity=0'
+      );
       expect(res.status).toBe(400);
    });
 
    it('returns 400 when quantity is negative', async () => {
-      const res = await supertest(app).get('/api/v1/keys/creator-abc/price?quantity=-1');
+      const res = await supertest(app).get(
+         '/api/v1/keys/creator-abc/price?quantity=-1'
+      );
       expect(res.status).toBe(400);
    });
 
    it('returns 400 when quantity exceeds 1_000_000', async () => {
-      const res = await supertest(app).get('/api/v1/keys/creator-abc/price?quantity=1000001');
+      const res = await supertest(app).get(
+         '/api/v1/keys/creator-abc/price?quantity=1000001'
+      );
       expect(res.status).toBe(400);
    });
 
    it('returns 400 when quantity is not an integer', async () => {
-      const res = await supertest(app).get('/api/v1/keys/creator-abc/price?quantity=1.5');
+      const res = await supertest(app).get(
+         '/api/v1/keys/creator-abc/price?quantity=1.5'
+      );
       expect(res.status).toBe(400);
    });
 
    it('returns 400 when quantity is non-numeric', async () => {
-      const res = await supertest(app).get('/api/v1/keys/creator-abc/price?quantity=abc');
+      const res = await supertest(app).get(
+         '/api/v1/keys/creator-abc/price?quantity=abc'
+      );
       expect(res.status).toBe(400);
    });
 
@@ -113,7 +123,9 @@ describe('GET /api/v1/keys/:keyId/price', () => {
    it('resolves key by handle', async () => {
       mockPrisma.creatorProfile.findFirst.mockResolvedValue(BASE_CREATOR);
 
-      const res = await supertest(app).get('/api/v1/keys/myhandle/price?quantity=5');
+      const res = await supertest(app).get(
+         '/api/v1/keys/myhandle/price?quantity=5'
+      );
       expect(res.status).toBe(200);
       expect(res.body.data.keyId).toBe('creator-abc');
       expect(res.body.data.quantity).toBe(5);
@@ -125,7 +137,9 @@ describe('GET /api/v1/keys/:keyId/price', () => {
          circulatingSupply: 3,
       });
 
-      const res = await supertest(app).get('/api/v1/keys/creator-abc/price?quantity=10');
+      const res = await supertest(app).get(
+         '/api/v1/keys/creator-abc/price?quantity=10'
+      );
       expect(res.status).toBe(200);
       expect(res.body.data.sell).toBeNull();
    });
@@ -133,7 +147,9 @@ describe('GET /api/v1/keys/:keyId/price', () => {
    it('buy.totalCost equals buy.unitPrice * quantity for qty 1', async () => {
       mockPrisma.creatorProfile.findFirst.mockResolvedValue(BASE_CREATOR);
 
-      const res = await supertest(app).get('/api/v1/keys/creator-abc/price?quantity=1');
+      const res = await supertest(app).get(
+         '/api/v1/keys/creator-abc/price?quantity=1'
+      );
       expect(res.status).toBe(200);
       const { unitPrice, totalCost } = res.body.data.buy;
       // For qty=1, totalCost / 1 = unitPrice
@@ -143,7 +159,9 @@ describe('GET /api/v1/keys/:keyId/price', () => {
    it('buy totalCost is positive (greater than 0)', async () => {
       mockPrisma.creatorProfile.findFirst.mockResolvedValue(BASE_CREATOR);
 
-      const res = await supertest(app).get('/api/v1/keys/creator-abc/price?quantity=5');
+      const res = await supertest(app).get(
+         '/api/v1/keys/creator-abc/price?quantity=5'
+      );
       expect(res.status).toBe(200);
       expect(BigInt(res.body.data.buy.totalCost)).toBeGreaterThan(0n);
    });
@@ -151,7 +169,9 @@ describe('GET /api/v1/keys/:keyId/price', () => {
    it('accepts quantity = 1_000_000 (max boundary)', async () => {
       mockPrisma.creatorProfile.findFirst.mockResolvedValue(BASE_CREATOR);
 
-      const res = await supertest(app).get('/api/v1/keys/creator-abc/price?quantity=1000000');
+      const res = await supertest(app).get(
+         '/api/v1/keys/creator-abc/price?quantity=1000000'
+      );
       expect(res.status).toBe(200);
    });
 
@@ -178,10 +198,14 @@ describe('GET /api/v1/keys/:keyId/price', () => {
    });
 
    it('still responds 200 when cache write fails (graceful degradation)', async () => {
-      (cacheSetJson as jest.Mock).mockRejectedValueOnce(new Error('Redis down'));
+      (cacheSetJson as jest.Mock).mockRejectedValueOnce(
+         new Error('Redis down')
+      );
       mockPrisma.creatorProfile.findFirst.mockResolvedValue(BASE_CREATOR);
 
-      const res = await supertest(app).get('/api/v1/keys/creator-abc/price?quantity=1');
+      const res = await supertest(app).get(
+         '/api/v1/keys/creator-abc/price?quantity=1'
+      );
       expect(res.status).toBe(200);
    });
 
@@ -193,7 +217,9 @@ describe('GET /api/v1/keys/:keyId/price', () => {
          circulatingSupply: 0,
       });
 
-      const res = await supertest(app).get('/api/v1/keys/creator-abc/price?quantity=1');
+      const res = await supertest(app).get(
+         '/api/v1/keys/creator-abc/price?quantity=1'
+      );
       expect(res.status).toBe(200);
       // At supply 0, spot = 1_000_000; buying 1 unit, avg unit price is the
       // integral [0,1] which for exp=1 = 1_000_000 * 1 + 100_000 * (1^2 - 0^2)/2 = 1_050_000.
@@ -206,7 +232,9 @@ describe('GET /api/v1/keys/:keyId/price', () => {
    it('returns exact computed values for supply 100, qty 5, exp 1', async () => {
       mockPrisma.creatorProfile.findFirst.mockResolvedValue(BASE_CREATOR);
 
-      const res = await supertest(app).get('/api/v1/keys/creator-abc/price?quantity=5');
+      const res = await supertest(app).get(
+         '/api/v1/keys/creator-abc/price?quantity=5'
+      );
       expect(res.status).toBe(200);
       const data = res.body.data;
 

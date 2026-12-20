@@ -28,7 +28,7 @@ export type PriceSnapshotWriterDeps = {
 };
 
 const defaultDeps: PriceSnapshotWriterDeps = {
-   findLatest: (creatorId) =>
+   findLatest: creatorId =>
       prisma.creatorPriceHistory.findFirst({
          where: { creatorId },
          orderBy: { recordedAt: 'desc' },

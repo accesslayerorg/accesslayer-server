@@ -98,7 +98,9 @@ export async function processDividendEvents(
             typedEvent.amount_xlm ??
             typedEvent.claimedAmount;
          const claimedAt =
-            typedEvent.claimedAt || typedEvent.claimed_at || typedEvent.timestamp;
+            typedEvent.claimedAt ||
+            typedEvent.claimed_at ||
+            typedEvent.timestamp;
          const snapshotReference =
             typedEvent.distributionId ||
             typedEvent.distribution_id ||
@@ -237,9 +239,8 @@ export async function processDividendEvents(
          }
 
          try {
-            const { invalidateDividendCache } = await import(
-               '../dividends/dividend.service'
-            );
+            const { invalidateDividendCache } =
+               await import('../dividends/dividend.service');
             await invalidateDividendCache(creatorId, claimantAddress);
          } catch (error) {
             logger.warn(
@@ -366,25 +367,22 @@ export async function processDividendEvents(
       let distribution;
       try {
          distribution = await prisma.$transaction(async tx => {
-            const createdDistribution =
-               await tx.dividendDistribution.create({
-                  data: {
-                     creatorId,
-                     distributionDate,
-                     totalAmountXlm: totalAsDecimal,
-                     holderCount: effectiveHolderCount,
-                     perKeyAmountXlm: parseFloat(perKeyAmountXlm),
-                     claimWindowStart,
-                     claimWindowEnd,
-                     chainSnapshotId:
-                        typedEvent.snapshotId ??
-                        typedEvent.snapshot_id ??
-                        null,
-                     ledger,
-                     txHash,
-                     eventIndex: event.eventIndex,
-                  },
-               });
+            const createdDistribution = await tx.dividendDistribution.create({
+               data: {
+                  creatorId,
+                  distributionDate,
+                  totalAmountXlm: totalAsDecimal,
+                  holderCount: effectiveHolderCount,
+                  perKeyAmountXlm: parseFloat(perKeyAmountXlm),
+                  claimWindowStart,
+                  claimWindowEnd,
+                  chainSnapshotId:
+                     typedEvent.snapshotId ?? typedEvent.snapshot_id ?? null,
+                  ledger,
+                  txHash,
+                  eventIndex: event.eventIndex,
+               },
+            });
 
             if (holders.length > 0) {
                const claims = holders.map(holder => {
@@ -476,9 +474,8 @@ export async function processDividendEvents(
       }
 
       try {
-         const { invalidateDividendCache } = await import(
-            '../dividends/dividend.service'
-         );
+         const { invalidateDividendCache } =
+            await import('../dividends/dividend.service');
          await invalidateDividendCache(creatorId);
       } catch (error) {
          logger.warn(
@@ -624,29 +621,28 @@ export function parseDividendContractLog(
       const creatorId =
          log.data?.creatorId ||
          log.data?.keyId ||
-            log.data?.key_id ||
-            log.topics[1] ||
-            log.contractId;
+         log.data?.key_id ||
+         log.topics[1] ||
+         log.contractId;
       const claimantAddress = String(
-            log.data?.claimantAddress ||
-               log.data?.claimant_address ||
-               log.data?.claimant ||
-               log.data?.wallet ||
-               log.data?.walletAddress ||
-               log.data?.wallet_address ||
-               log.topics[2] ||
-               ''
+         log.data?.claimantAddress ||
+            log.data?.claimant_address ||
+            log.data?.claimant ||
+            log.data?.wallet ||
+            log.data?.walletAddress ||
+            log.data?.wallet_address ||
+            log.topics[2] ||
+            ''
       );
       const rawAmount =
-            log.data?.amountXlm ??
-            log.data?.amount_xlm ??
-            log.data?.amount ??
-            log.data?.claimedAmount ??
-            log.data?.claimed_amount ??
-            log.topics[3] ??
-            undefined;
-      const amountXlm =
-            rawAmount === undefined ? undefined : String(rawAmount);
+         log.data?.amountXlm ??
+         log.data?.amount_xlm ??
+         log.data?.amount ??
+         log.data?.claimedAmount ??
+         log.data?.claimed_amount ??
+         log.topics[3] ??
+         undefined;
+      const amountXlm = rawAmount === undefined ? undefined : String(rawAmount);
       const distributionId =
          log.data?.distributionId ||
          log.data?.distribution_id ||

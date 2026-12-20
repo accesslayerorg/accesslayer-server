@@ -73,7 +73,8 @@ export async function getTreasurySummary(): Promise<TreasurySummary> {
    );
    const spent = BigInt(allocated._sum.amount?.toFixed(0) ?? '0');
    const lastUpdated = balances.reduce<Date | null>(
-      (latest, row) => (!latest || row.updatedAt > latest ? row.updatedAt : latest),
+      (latest, row) =>
+         !latest || row.updatedAt > latest ? row.updatedAt : latest,
       null
    );
 
@@ -93,7 +94,8 @@ export async function listTreasuryAllocations(
    params: TreasuryPageParams
 ): Promise<TreasuryPage<TreasuryAllocationView>> {
    const cacheKey = `treasury:allocations:${params.page}:${params.limit}`;
-   const cached = await cacheGetJson<TreasuryPage<TreasuryAllocationView>>(cacheKey);
+   const cached =
+      await cacheGetJson<TreasuryPage<TreasuryAllocationView>>(cacheKey);
    if (cached) return cached;
 
    const [rows, totalCount] = await prisma.$transaction([
@@ -124,7 +126,8 @@ export async function listTreasuryInflows(
    params: TreasuryPageParams
 ): Promise<TreasuryPage<TreasuryInflowView>> {
    const cacheKey = `treasury:inflows:${params.page}:${params.limit}`;
-   const cached = await cacheGetJson<TreasuryPage<TreasuryInflowView>>(cacheKey);
+   const cached =
+      await cacheGetJson<TreasuryPage<TreasuryInflowView>>(cacheKey);
    if (cached) return cached;
 
    const [rows, totalCount] = await prisma.$transaction([
