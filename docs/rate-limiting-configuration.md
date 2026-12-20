@@ -4,6 +4,12 @@ This document describes how the Access Layer server applies rate limiting, what 
 
 > Note: This codebase currently uses **one global limiter** (no per-endpoint limit overrides via configuration).
 
+## Shared counters (Redis)
+
+Counters are stored in Redis through `src/utils/redis-rate-limit-store.ts`, so several API instances share one limit and counters survive a restart. Each limiter uses its own key prefix (`rl:app:`, `rl:embed:`, `rl:fiat-rates:`). Limits, windows and response headers are unchanged.
+
+When Redis is disabled (`ENABLE_REDIS_CACHE=false`), unreachable, or a command fails, the limiter falls back to per-process memory counters and logs a warning once per outage; it returns to Redis automatically when it recovers. A Redis outage never takes the API down, but while it lasts each instance enforces the limit on its own. The test-mode skip (`NODE_ENV=test`, `MODE=test`, `DISABLE_RATE_LIMIT`) is unchanged.
+
 ---
 
 ## Where rate limiting is applied
