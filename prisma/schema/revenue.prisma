@@ -1,6 +1,23 @@
 // prisma/schema/revenue.prisma
 // Protocol revenue distribution pool and claim-based dividends (#883).
 
+/// Idempotent creator revenue ledger populated by indexers and confirmed claims.
+model CreatorRevenueEvent {
+  id        String   @id @default(cuid())
+  wallet    String
+  type      String
+  amount    Decimal  @db.Decimal(30, 0)
+  timestamp DateTime
+  txHash    String
+  eventIndex Int     @default(0)
+  sources   Json?
+  createdAt DateTime @default(now())
+
+  @@unique([txHash, eventIndex])
+  @@index([wallet, timestamp(sort: Desc), id(sort: Desc)])
+  @@map("creator_revenue_events")
+}
+
 /// One distribution cycle of the protocol revenue pool. Finalized (snapshot)
 /// when the cycle first ends and is read/claimed — kept as an audit trail of
 /// the fees aggregated into the pool for that window.
