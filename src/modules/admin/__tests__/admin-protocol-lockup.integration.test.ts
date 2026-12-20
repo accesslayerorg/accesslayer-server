@@ -45,8 +45,8 @@ describe('Admin Protocol Lockup Duration Endpoint (Issue #838) - POST /admin/pro
       const secret =
          process.env.JWT_SECRET ||
          'accesslayer_default_development_jwt_secret_key_32_bytes';
-      adminToken = jwt.sign({ sub: ADMIN_WALLET, role: 'admin' }, secret);
-      nonAdminToken = jwt.sign({ sub: NON_ADMIN_WALLET, role: 'user' }, secret);
+      adminToken = jwt.sign({ sub: ADMIN_WALLET, role: 'admin' }, secret, { algorithm: 'HS256', issuer: (process.env.JWT_ISSUER || 'accesslayer-server'), audience: (process.env.JWT_AUDIENCE || 'accesslayer-server') });
+      nonAdminToken = jwt.sign({ sub: NON_ADMIN_WALLET, role: 'user' }, secret, { algorithm: 'HS256', issuer: (process.env.JWT_ISSUER || 'accesslayer-server'), audience: (process.env.JWT_AUDIENCE || 'accesslayer-server') });
    });
 
    beforeEach(() => {

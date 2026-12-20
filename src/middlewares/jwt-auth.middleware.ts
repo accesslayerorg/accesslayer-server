@@ -1,8 +1,14 @@
 // src/middlewares/jwt-auth.middleware.ts
-// Express middleware for wallet-scoped JWT authentication.
+// The single Express middleware for wallet-scoped JWT authentication (#1402).
 //
 // Tokens are issued by `utils/jwt.utils.ts` and carry the caller's Stellar
-// wallet address. Two specialised guards build on `requireJwtAuth`:
+// wallet address (`wallet` claim) plus `sub`, `iss`, `aud` and `exp`. Every
+// wallet-authenticated route uses `requireJwtAuth` (directly or through the
+// guards below), so validation rules, the pinned HS256 algorithm, required
+// claims, rejection logging, and the 401 response envelope are identical
+// across the API.
+//
+// Two specialised guards build on `requireJwtAuth`:
 //
 // - `requireKeyCreator` — caller's wallet must own the creator profile that
 //   maps to the `:keyId` path param (403 otherwise).
@@ -16,14 +22,27 @@ import {
    JwtVerifyError,
    verifyWalletAccessToken,
 } from '../utils/jwt.utils';
-import { ErrorCode, sendError } from '../utils/api-response.utils';
+import { ErrorCode, sendError, sendUnauthorized } from '../utils/api-response.utils';
 import { logger } from '../utils/logger.utils';
+import { getClientIp } from '../utils/client-ip.utils';
+import { logExpiredTokenRejection } from '../utils/expired-token-log.utils';
+
+export interface AuthenticatedUser {
+   wallet: string;
+   userId?: string;
+}
 
 export interface AuthenticatedRequest extends Request {
-   user?: {
-      wallet: string;
-      userId?: string;
-   };
+   user?: AuthenticatedUser;
+}
+
+declare global {
+   // eslint-disable-next-line @typescript-eslint/no-namespace
+   namespace Express {
+      interface Request {
+         user?: AuthenticatedUser;
+      }
+   }
 }
 
 /**
@@ -37,12 +56,16 @@ export function requireJwtAuth(
 ): void {
    const token = extractBearerToken(req.headers.authorization);
    if (!token) {
-      sendError(
-         res,
-         401,
-         ErrorCode.UNAUTHORIZED,
-         'Authentication required. Send an Authorization: Bearer <token> header.'
+      logger.warn(
+         {
+            type: 'auth_rejection',
+            reason: 'missing_token',
+            endpoint: req.path,
+            ip_address: getClientIp(req),
+         },
+         'Authentication rejected: missing token'
       );
+      sendUnauthorized(res, 'Missing or invalid authorization header');
       return;
    }
 
@@ -52,7 +75,22 @@ export function requireJwtAuth(
       next();
    } catch (error) {
       if (error instanceof JwtVerifyError) {
-         sendError(res, 401, ErrorCode.JWT_ERROR, error.message);
+         if (error.kind === 'expired_token' && error.expiredAt) {
+            logExpiredTokenRejection(req, token, {
+               expiredAt: error.expiredAt,
+            });
+         } else if (error.kind !== 'invalid_payload') {
+            logger.warn(
+               {
+                  type: 'auth_rejection',
+                  reason: 'invalid_signature',
+                  endpoint: req.path,
+                  ip_address: getClientIp(req),
+               },
+               'Authentication rejected: invalid signature'
+            );
+         }
+         sendError(res, 401, ErrorCode.JWT_ERROR, 'Invalid or expired token');
          return;
       }
       logger.error(
