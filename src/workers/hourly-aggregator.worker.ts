@@ -1,3 +1,4 @@
+import { Prisma } from '@prisma/client';
 import { prisma } from '../utils/prisma.utils';
 import { logger } from '../utils/logger.utils';
 
@@ -17,18 +18,93 @@ export function floorToUtcHour(date: Date): Date {
    );
 }
 
-function round7(value: number): number {
-   return Math.round(value * 10_000_000) / 10_000_000;
+const DECIMAL_PATTERN = /^[0-9]+(\.[0-9]+)?$/;
+
+/**
+ * Exact value of a trade: quantity * price as a decimal, never a float.
+ * Non-numeric values contribute zero, as the previous implementation did.
+ */
+export function exactTradeValue(quantity: unknown, price: unknown): Prisma.Decimal {
+   const q = String(quantity);
+   const p = String(price);
+   if (!DECIMAL_PATTERN.test(q) || !DECIMAL_PATTERN.test(p)) {
+      return new Prisma.Decimal(0);
+   }
+   return new Prisma.Decimal(q).mul(new Prisma.Decimal(p));
+}
+
+/** Volume as stored: exact sum rounded once to the column's 7 decimal places. */
+function toStoredVolume(total: Prisma.Decimal): Prisma.Decimal {
+   return total.toDecimalPlaces(7, Prisma.Decimal.ROUND_HALF_UP);
 }
 
 export interface HourlyBucketAggregate {
    keyId: string;
    bucketStart: Date;
    trades: number;
+   /** Volume as a number, for existing callers. Use `volumeExact` for exact amounts. */
    volume: number;
+   /** Exact decimal volume string with 7 decimal places. */
+   volumeExact: string;
 }
 
 export class HourlyAggregator {
+   /**
+    * Backfill check: recomputes `[from, to]` exactly from trades and compares
+    * with the stored buckets. Returns the buckets whose stored trades or volume
+    * differ (including missing ones); empty means the stored totals are exact.
+    * Nothing is written.
+    */
+   static async verifyRange(
+      from: Date,
+      to: Date
+   ): Promise<{ keyId: string; bucketStart: Date; expected: string; stored: string | null }[]> {
+      const start = floorToUtcHour(from);
+      const endExclusive = new Date(floorToUtcHour(to).getTime() + HOUR_MS);
+      const trades = await prisma.trade.findMany({
+         where: { timestamp: { gte: start, lt: endExclusive } },
+         select: { creatorId: true, quantity: true, price: true, timestamp: true },
+      });
+      const expected = new Map<string, { keyId: string; bucketStart: Date; trades: number; volume: Prisma.Decimal }>();
+      for (const trade of trades) {
+         const bucketStart = floorToUtcHour(trade.timestamp);
+         const key = `${trade.creatorId}::${bucketStart.toISOString()}`;
+         const value = exactTradeValue(trade.quantity, trade.price);
+         const current = expected.get(key);
+         if (current) {
+            current.trades += 1;
+            current.volume = current.volume.add(value);
+         } else {
+            expected.set(key, { keyId: trade.creatorId, bucketStart, trades: 1, volume: value });
+         }
+      }
+      const stored = await prisma.tradeHourlyStat.findMany({
+         where: { bucketStart: { gte: start, lt: endExclusive } },
+         select: { keyId: true, bucketStart: true, trades: true, volume: true },
+      });
+      const storedByKey = new Map(
+         stored.map(row => [`${row.keyId}::${row.bucketStart.toISOString()}`, row])
+      );
+      const mismatches: { keyId: string; bucketStart: Date; expected: string; stored: string | null }[] = [];
+      for (const [key, bucket] of expected) {
+         const row = storedByKey.get(key);
+         const expectedVolume = toStoredVolume(bucket.volume);
+         const same =
+            row !== undefined &&
+            row.trades === bucket.trades &&
+            new Prisma.Decimal(String(row.volume)).equals(expectedVolume);
+         if (!same) {
+            mismatches.push({
+               keyId: bucket.keyId,
+               bucketStart: bucket.bucketStart,
+               expected: expectedVolume.toFixed(7),
+               stored: row ? new Prisma.Decimal(String(row.volume)).toFixed(7) : null,
+            });
+         }
+      }
+      return mismatches;
+   }
+
    /**
     * Aggregates trades in `[fromInclusive, toExclusive)` into hourly buckets
     * per key and upserts them idempotently into `TradeHourlyStat`.
@@ -52,31 +128,42 @@ export class HourlyAggregator {
          },
       });
 
-      const buckets = new Map<string, HourlyBucketAggregate>();
+      const totals = new Map<
+         string,
+         { keyId: string; bucketStart: Date; trades: number; volume: Prisma.Decimal }
+      >();
 
       for (const trade of trades) {
          const bucketStart = floorToUtcHour(trade.timestamp);
          const mapKey = `${trade.creatorId}::${bucketStart.toISOString()}`;
-         const qty = Number(trade.quantity);
-         const price = Number(trade.price);
-         const tradeVolume =
-            Number.isFinite(qty) && Number.isFinite(price) ? qty * price : 0;
+         const tradeVolume = exactTradeValue(trade.quantity, trade.price);
 
-         const existing = buckets.get(mapKey);
+         const existing = totals.get(mapKey);
          if (existing) {
             existing.trades += 1;
-            existing.volume = round7(existing.volume + tradeVolume);
+            existing.volume = existing.volume.add(tradeVolume);
          } else {
-            buckets.set(mapKey, {
+            totals.set(mapKey, {
                keyId: trade.creatorId,
                bucketStart,
                trades: 1,
-               volume: round7(tradeVolume),
+               volume: tradeVolume,
             });
          }
       }
 
-      const results = Array.from(buckets.values());
+      const results: HourlyBucketAggregate[] = Array.from(totals.values()).map(
+         bucket => {
+            const stored = toStoredVolume(bucket.volume);
+            return {
+               keyId: bucket.keyId,
+               bucketStart: bucket.bucketStart,
+               trades: bucket.trades,
+               volume: stored.toNumber(),
+               volumeExact: stored.toFixed(7),
+            };
+         }
+      );
 
       for (const bucket of results) {
          await prisma.tradeHourlyStat.upsert({
@@ -90,12 +177,9 @@ export class HourlyAggregator {
                keyId: bucket.keyId,
                bucketStart: bucket.bucketStart,
                trades: bucket.trades,
-               volume: bucket.volume,
+               volume: bucket.volumeExact,
             },
-            update: {
-               trades: bucket.trades,
-               volume: bucket.volume,
-            },
+            update: { trades: bucket.trades, volume: bucket.volumeExact },
          });
       }
 
