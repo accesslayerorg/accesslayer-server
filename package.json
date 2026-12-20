@@ -33,6 +33,8 @@
       "lint-staged": "lint-staged",
       "db:up": "docker compose up -d postgres",
       "db:down": "docker compose down",
+      "db:reset": "docker compose down -v && docker compose up -d postgres",
+      "db:test:up": "docker compose --profile test up -d postgres-test",
       "db:logs": "docker compose logs -f postgres",
       "generate": "pnpm exec prisma generate",
       "migrate": "pnpm exec prisma migrate dev",
