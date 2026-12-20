@@ -5,7 +5,12 @@ jest.mock('../../config', () => ({
    envConfig: { LP_FEE_BPS: 100, LP_REWARD_ACCRUAL_MAX_CATCHUP_EPOCHS: 24 },
 }));
 jest.mock('../../utils/logger.utils', () => ({
-   logger: { info: jest.fn(), warn: jest.fn(), error: jest.fn(), debug: jest.fn() },
+   logger: {
+      info: jest.fn(),
+      warn: jest.fn(),
+      error: jest.fn(),
+      debug: jest.fn(),
+   },
 }));
 jest.mock('../../utils/prisma.utils', () => {
    const { createFakeLpDb } = jest.requireActual('./lp-rewards.fake-db');
@@ -26,6 +31,7 @@ import {
    claimKeyLpRewards,
    KeyLpDb,
    getKeyLpPosition,
+   registerKeyLpPosition,
    recordKeyLpDeposit,
    recordKeyLpWithdrawal,
 } from './lp-rewards.service';
@@ -39,11 +45,17 @@ const CAROL = 'GCAROLAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA';
 
 const H = LP_REWARD_EPOCH_MS;
 const T0 = new Date('2026-11-22T10:00:00.000Z');
-const at = (hours: number, minutes = 0) => new Date(T0.getTime() + hours * H + minutes * 60_000);
+const at = (hours: number, minutes = 0) =>
+   new Date(T0.getTime() + hours * H + minutes * 60_000);
 /** A run time just after the settle delay for the epoch ending at `hours`. */
 const runAt = (hours: number) => at(hours, 2);
 
-function addTrade(createdAt: Date, price: string, quantity: string, creatorId = KEY) {
+function addTrade(
+   createdAt: Date,
+   price: string,
+   quantity: string,
+   creatorId = KEY
+) {
    db.state.trades.push({ creatorId, price, quantity, createdAt });
 }
 
@@ -53,7 +65,13 @@ function position(wallet: string) {
 
 /** Seeds a pool cursor so the first processed epoch is [T0, T0+1h). */
 function seedPool(keyId = KEY, lastEpochEnd = T0) {
-   db.state.pools.push({ keyId, balance: '0', totalFunded: '0', totalDistributed: '0', lastEpochEnd });
+   db.state.pools.push({
+      keyId,
+      balance: '0',
+      totalFunded: '0',
+      totalDistributed: '0',
+      lastEpochEnd,
+   });
 }
 
 beforeEach(() => {
@@ -64,16 +82,30 @@ beforeEach(() => {
 describe('epoch helpers', () => {
    it('floors to the UTC hour and waits out the settle delay', () => {
       expect(epochFloor(new Date('2026-11-22T10:59:59.999Z'))).toEqual(T0);
-      expect(latestSettledEpochEnd(new Date('2026-11-22T11:00:30.000Z'))).toEqual(T0);
-      expect(latestSettledEpochEnd(new Date('2026-11-22T11:01:00.000Z'))).toEqual(at(1));
+      expect(
+         latestSettledEpochEnd(new Date('2026-11-22T11:00:30.000Z'))
+      ).toEqual(T0);
+      expect(
+         latestSettledEpochEnd(new Date('2026-11-22T11:01:00.000Z'))
+      ).toEqual(at(1));
    });
 });
 
 describe('pro-rata distribution per epoch', () => {
    it('funds the pool from LP_FEE_BPS of trade volume and splits it by eligible lp_tokens', async () => {
       seedPool();
-      await recordKeyLpDeposit(tx, { keyId: KEY, wallet: ALICE, lpTokens: '100', at: at(-1) });
-      await recordKeyLpDeposit(tx, { keyId: KEY, wallet: BOB, lpTokens: '300', at: at(-1) });
+      await recordKeyLpDeposit(tx, {
+         keyId: KEY,
+         wallet: ALICE,
+         lpTokens: '100',
+         at: at(-1),
+      });
+      await recordKeyLpDeposit(tx, {
+         keyId: KEY,
+         wallet: BOB,
+         lpTokens: '300',
+         at: at(-1),
+      });
       // Both deposited before T0 and have already been rolled once.
       position(ALICE).eligibleLpTokens = '100.0000000';
       position(BOB).eligibleLpTokens = '300.0000000';
@@ -96,7 +128,10 @@ describe('pro-rata distribution per epoch', () => {
       });
       expect(position(ALICE).accruedRewards).toBe('5000');
       expect(position(BOB).accruedRewards).toBe('15000');
-      expect(db.state.accruals.map(a => a.amount).sort()).toEqual(['15000', '5000']);
+      expect(db.state.accruals.map(a => a.amount).sort()).toEqual([
+         '15000',
+         '5000',
+      ]);
       expect(db.state.pools[0]).toMatchObject({
          balance: '0',
          totalFunded: '20000',
@@ -108,14 +143,21 @@ describe('pro-rata distribution per epoch', () => {
    it('conserves the pool exactly when shares do not divide evenly', async () => {
       seedPool();
       for (const wallet of [ALICE, BOB, CAROL]) {
-         await recordKeyLpDeposit(tx, { keyId: KEY, wallet, lpTokens: '1', at: at(-1) });
+         await recordKeyLpDeposit(tx, {
+            keyId: KEY,
+            wallet,
+            lpTokens: '1',
+            at: at(-1),
+         });
          position(wallet).eligibleLpTokens = '1.0000000';
       }
       addTrade(at(0, 1), '10000', '1'); // 100 bps -> 100 units
 
       const result = await processKeyLpRewardEpoch(KEY, T0, 100);
 
-      const credited = [ALICE, BOB, CAROL].map(w => BigInt(position(w).accruedRewards));
+      const credited = [ALICE, BOB, CAROL].map(w =>
+         BigInt(position(w).accruedRewards)
+      );
       expect(credited.reduce((a, b) => a + b, 0n)).toBe(100n);
       expect(credited.every(c => c === 33n || c === 34n)).toBe(true);
       expect(result.carriedOverAmount).toBe('0');
@@ -127,28 +169,67 @@ describe('pro-rata distribution per epoch', () => {
 
       const result = await processKeyLpRewardEpoch(KEY, T0, 100);
 
-      expect(result).toMatchObject({ fundedAmount: '100', distributedAmount: '0', carriedOverAmount: '100' });
+      expect(result).toMatchObject({
+         fundedAmount: '100',
+         distributedAmount: '0',
+         carriedOverAmount: '100',
+      });
       expect(db.state.pools[0].balance).toBe('100');
    });
 
    it('refuses to process the same epoch twice', async () => {
       seedPool();
       await processKeyLpRewardEpoch(KEY, T0, 100);
-      await expect(processKeyLpRewardEpoch(KEY, T0, 100)).rejects.toBeInstanceOf(
-         EpochAlreadyProcessedError
-      );
+      await expect(
+         processKeyLpRewardEpoch(KEY, T0, 100)
+      ).rejects.toBeInstanceOf(EpochAlreadyProcessedError);
       expect(db.state.epochs).toHaveLength(1);
    });
 });
 
 describe('new positions join the next epoch', () => {
-   it('excludes a mid-epoch deposit from that epoch and includes it in the next', async () => {
+   it('registers the exact token balance with no current-epoch eligibility', async () => {
+      const registered = await registerKeyLpPosition({
+         keyId: KEY,
+         wallet: CAROL,
+         lpTokens: '12.3456789',
+      });
+
+      expect(registered).toMatchObject({
+         keyId: KEY,
+         wallet: CAROL,
+         lpTokens: '12.3456789',
+         eligibleLpTokens: '0.0000000',
+      });
+      expect(registered.lastDepositAt).toBeInstanceOf(Date);
+   });
+
+   it('does not add to a position on duplicate registration', async () => {
+      await registerKeyLpPosition({ keyId: KEY, wallet: CAROL, lpTokens: '2' });
+
+      await expect(
+         registerKeyLpPosition({ keyId: KEY, wallet: CAROL, lpTokens: '3' })
+      ).rejects.toThrow('already registered');
+      expect(position(CAROL).lpTokens).toBe('2.0000000');
+   });
+
+   it('includes a registered mid-epoch position in the following epoch', async () => {
       seedPool();
-      await recordKeyLpDeposit(tx, { keyId: KEY, wallet: ALICE, lpTokens: '100', at: at(-1) });
+      await recordKeyLpDeposit(tx, {
+         keyId: KEY,
+         wallet: ALICE,
+         lpTokens: '100',
+         at: at(-1),
+      });
       position(ALICE).eligibleLpTokens = '100.0000000';
 
-      // Bob joins halfway through epoch 0.
-      await recordKeyLpDeposit(tx, { keyId: KEY, wallet: BOB, lpTokens: '100', at: at(0, 30) });
+      // Bob registers halfway through epoch 0.
+      await registerKeyLpPosition({
+         keyId: KEY,
+         wallet: BOB,
+         lpTokens: '100',
+         at: at(0, 30),
+      });
       addTrade(at(0, 40), '10000', '1'); // 100 units
       await processKeyLpRewardEpoch(KEY, at(0), 100);
 
@@ -166,7 +247,12 @@ describe('new positions join the next epoch', () => {
    it('does not roll a deposit that landed after the epoch ended (late job run)', async () => {
       seedPool();
       // Deposit at 11:00:30, after epoch [10:00, 11:00) closed but before it was processed.
-      await recordKeyLpDeposit(tx, { keyId: KEY, wallet: BOB, lpTokens: '50', at: at(1, 0.5) });
+      await recordKeyLpDeposit(tx, {
+         keyId: KEY,
+         wallet: BOB,
+         lpTokens: '50',
+         at: at(1, 0.5),
+      });
       await processKeyLpRewardEpoch(KEY, at(0), 100);
       expect(position(BOB).eligibleLpTokens).toBe('0.0000000');
 
@@ -176,12 +262,26 @@ describe('new positions join the next epoch', () => {
 
    it('stops a withdrawal from earning immediately', async () => {
       seedPool();
-      await recordKeyLpDeposit(tx, { keyId: KEY, wallet: ALICE, lpTokens: '100', at: at(-1) });
-      await recordKeyLpDeposit(tx, { keyId: KEY, wallet: BOB, lpTokens: '100', at: at(-1) });
+      await recordKeyLpDeposit(tx, {
+         keyId: KEY,
+         wallet: ALICE,
+         lpTokens: '100',
+         at: at(-1),
+      });
+      await recordKeyLpDeposit(tx, {
+         keyId: KEY,
+         wallet: BOB,
+         lpTokens: '100',
+         at: at(-1),
+      });
       position(ALICE).eligibleLpTokens = '100.0000000';
       position(BOB).eligibleLpTokens = '100.0000000';
 
-      await recordKeyLpWithdrawal(tx, { keyId: KEY, wallet: BOB, lpTokens: '75' });
+      await recordKeyLpWithdrawal(tx, {
+         keyId: KEY,
+         wallet: BOB,
+         lpTokens: '75',
+      });
       expect(position(BOB).eligibleLpTokens).toBe('25.0000000');
 
       addTrade(at(0, 10), '12500', '1'); // 125 units
@@ -197,12 +297,26 @@ describe('runLpRewardAccrual', () => {
       db.state.creators.push({ id: 'key-2' });
       seedPool(KEY);
       seedPool('key-2');
-      await recordKeyLpDeposit(tx, { keyId: KEY, wallet: ALICE, lpTokens: '10', at: at(-1) });
-      await recordKeyLpDeposit(tx, { keyId: 'key-2', wallet: BOB, lpTokens: '10', at: at(-1) });
+      await recordKeyLpDeposit(tx, {
+         keyId: KEY,
+         wallet: ALICE,
+         lpTokens: '10',
+         at: at(-1),
+      });
+      await recordKeyLpDeposit(tx, {
+         keyId: 'key-2',
+         wallet: BOB,
+         lpTokens: '10',
+         at: at(-1),
+      });
 
       const result = await runLpRewardAccrual(runAt(1), { lpFeeBps: 100 });
 
-      expect(result).toMatchObject({ scannedKeys: 2, processedEpochs: 2, failedKeys: 0 });
+      expect(result).toMatchObject({
+         scannedKeys: 2,
+         processedEpochs: 2,
+         failedKeys: 0,
+      });
       for (const p of db.state.positions) {
          expect(p.lastAccruedEpochEnd).toEqual(at(1));
       }
@@ -217,7 +331,12 @@ describe('runLpRewardAccrual', () => {
       // Job down for three hours.
       const result = await runLpRewardAccrual(runAt(4), { lpFeeBps: 100 });
       expect(result.processedEpochs).toBe(3);
-      expect(db.state.epochs.map(e => e.epochStart)).toEqual([at(0), at(1), at(2), at(3)]);
+      expect(db.state.epochs.map(e => e.epochStart)).toEqual([
+         at(0),
+         at(1),
+         at(2),
+         at(3),
+      ]);
    });
 
    it('caps catch-up per run and resumes on the next run', async () => {
@@ -240,8 +359,20 @@ describe('runLpRewardAccrual', () => {
 describe('claimable balance and claims', () => {
    async function accrue(): Promise<void> {
       seedPool();
-      await recordKeyLpDeposit(tx, { keyId: KEY, wallet: ALICE, lpTokens: '100', price: '2', at: at(-1) });
-      await recordKeyLpDeposit(tx, { keyId: KEY, wallet: BOB, lpTokens: '300', price: '2', at: at(-1) });
+      await recordKeyLpDeposit(tx, {
+         keyId: KEY,
+         wallet: ALICE,
+         lpTokens: '100',
+         price: '2',
+         at: at(-1),
+      });
+      await recordKeyLpDeposit(tx, {
+         keyId: KEY,
+         wallet: BOB,
+         lpTokens: '300',
+         price: '2',
+         at: at(-1),
+      });
       position(ALICE).eligibleLpTokens = '100.0000000';
       position(BOB).eligibleLpTokens = '300.0000000';
       addTrade(at(0, 10), '40000', '1'); // 400 units
@@ -262,16 +393,28 @@ describe('claimable balance and claims', () => {
       });
    });
 
-   it('transfers the claimable amount, records a payout and resets claimable to zero', async () => {
+   it('reserves the claimable amount for payout and resets claimable to zero', async () => {
       await accrue();
       const claim = await claimKeyLpRewards(KEY, ALICE);
 
-      expect(claim).toMatchObject({ amount: '100', claimable: '0', claimedRewards: '100', status: 'pending' });
+      expect(claim).toMatchObject({
+         amount: '100',
+         claimable: '0',
+         claimedRewards: '100',
+         status: 'pending',
+      });
       expect(db.state.claims).toEqual([
-         expect.objectContaining({ keyId: KEY, wallet: ALICE, amount: '100', status: 'pending' }),
+         expect.objectContaining({
+            keyId: KEY,
+            wallet: ALICE,
+            amount: '100',
+            status: 'pending',
+         }),
       ]);
       expect((await getKeyLpPosition(KEY, ALICE)).claimable).toBe('0');
-      await expect(claimKeyLpRewards(KEY, ALICE)).rejects.toThrow('No claimable LP rewards');
+      await expect(claimKeyLpRewards(KEY, ALICE)).rejects.toThrow(
+         'No claimable LP rewards'
+      );
    });
 
    it('reflects accrued minus claimed after further accrual', async () => {
@@ -281,19 +424,33 @@ describe('claimable balance and claims', () => {
       await processKeyLpRewardEpoch(KEY, at(1), 100);
 
       const view = await getKeyLpPosition(KEY, ALICE);
-      expect(view).toMatchObject({ accruedRewards: '200', claimedRewards: '100', claimable: '100' });
+      expect(view).toMatchObject({
+         accruedRewards: '200',
+         claimedRewards: '100',
+         claimable: '100',
+      });
    });
 
    it('keeps accrued rewards claimable after a full withdrawal', async () => {
       await accrue();
       await recordKeyLpWithdrawal(tx, { keyId: KEY, wallet: BOB });
       const view = await getKeyLpPosition(KEY, BOB);
-      expect(view).toMatchObject({ lpTokens: '0.0000000', poolSharePct: '0.0000', claimable: '300' });
+      expect(view).toMatchObject({
+         lpTokens: '0.0000000',
+         poolSharePct: '0.0000',
+         claimable: '300',
+      });
    });
 
    it('rejects unknown keys and wallets without a position', async () => {
-      await expect(getKeyLpPosition('nope', ALICE)).rejects.toThrow('Key not found');
-      await expect(getKeyLpPosition(KEY, CAROL)).rejects.toThrow('No LP position');
-      await expect(claimKeyLpRewards(KEY, CAROL)).rejects.toThrow('No LP position');
+      await expect(getKeyLpPosition('nope', ALICE)).rejects.toThrow(
+         'Key not found'
+      );
+      await expect(getKeyLpPosition(KEY, CAROL)).rejects.toThrow(
+         'No LP position'
+      );
+      await expect(claimKeyLpRewards(KEY, CAROL)).rejects.toThrow(
+         'No LP position'
+      );
    });
 });
