@@ -9,7 +9,21 @@ export interface SwapPriceEvent {
    timestamp: string;
 }
 
-type SubscribedSocket = WebSocket & { subscriptions?: Set<string>; isAlive?: boolean };
+export interface SpotlightOutbidEvent {
+   key_id: string;
+   epoch_id: string;
+   outbid_wallet: string;
+   new_highest_wallet: string;
+   new_highest_amount: string;
+   previous_highest_amount: string;
+   timestamp: string;
+}
+
+type SubscribedSocket = WebSocket & {
+   subscriptions?: Set<string>;
+   walletSubscriptions?: Set<string>;
+   isAlive?: boolean;
+};
 
 const sockets = new Set<SubscribedSocket>();
 const closeHandlers = new WeakMap<Server, () => void>();
@@ -38,11 +52,12 @@ export function attachPriceWebSocketGateway(server: Server): void {
 
    gateway.on('connection', (client: SubscribedSocket) => {
       client.subscriptions = new Set();
+      client.walletSubscriptions = new Set();
       client.isAlive = true;
       sockets.add(client);
       client.on('pong', () => { client.isAlive = true; });
       client.on('message', data => {
-         let message: { type?: string; key_id?: string };
+         let message: { type?: string; key_id?: string; wallet?: string };
          try {
             message = JSON.parse(data.toString());
          } catch {
@@ -50,15 +65,31 @@ export function attachPriceWebSocketGateway(server: Server): void {
             return;
          }
 
-         const keyId = message.key_id?.trim();
-         if (!keyId || keyId.length > 128 || !['subscribe', 'unsubscribe'].includes(message.type ?? '')) {
-            client.send(JSON.stringify({ type: 'error', error: 'Expected subscribe or unsubscribe with a valid key_id' }));
+         if (message.type === 'subscribe' || message.type === 'unsubscribe') {
+            const keyId = message.key_id?.trim();
+            if (!keyId || keyId.length > 128) {
+               client.send(JSON.stringify({ type: 'error', error: 'Expected subscribe or unsubscribe with a valid key_id' }));
+               return;
+            }
+            if (message.type === 'subscribe') client.subscriptions?.add(keyId);
+            else client.subscriptions?.delete(keyId);
+            client.send(JSON.stringify({ type: message.type, key_id: keyId }));
             return;
          }
 
-         if (message.type === 'subscribe') client.subscriptions?.add(keyId);
-         else client.subscriptions?.delete(keyId);
-         client.send(JSON.stringify({ type: message.type, key_id: keyId }));
+         if (message.type === 'subscribe_wallet' || message.type === 'unsubscribe_wallet') {
+            const wallet = message.wallet?.trim();
+            if (!wallet || wallet.length > 128) {
+               client.send(JSON.stringify({ type: 'error', error: 'Expected subscribe_wallet or unsubscribe_wallet with a valid wallet' }));
+               return;
+            }
+            if (message.type === 'subscribe_wallet') client.walletSubscriptions?.add(wallet);
+            else client.walletSubscriptions?.delete(wallet);
+            client.send(JSON.stringify({ type: message.type, wallet }));
+            return;
+         }
+
+         client.send(JSON.stringify({ type: 'error', error: 'Unsupported message type' }));
       });
       client.on('close', () => sockets.delete(client));
       client.on('error', () => sockets.delete(client));
@@ -100,6 +131,16 @@ export function broadcastSwapPrice(event: SwapPriceEvent): void {
    const payload = JSON.stringify({ type: 'swap', ...event });
    for (const client of sockets) {
       if (client.readyState === WebSocket.OPEN && client.subscriptions?.has(event.key_id)) {
+         client.send(payload);
+      }
+   }
+}
+
+/** Publish spotlight outbid event to clients subscribed to the outbid wallet. */
+export function broadcastSpotlightOutbid(event: SpotlightOutbidEvent): void {
+   const payload = JSON.stringify({ type: 'spotlight_outbid', ...event });
+   for (const client of sockets) {
+      if (client.readyState === WebSocket.OPEN && client.walletSubscriptions?.has(event.outbid_wallet)) {
          client.send(payload);
       }
    }
