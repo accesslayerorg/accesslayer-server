@@ -26,7 +26,7 @@ export interface EscalatingProposalItem {
    participationRate: number | null;
 }
 
-async function computeParticipationRate(
+export async function computeParticipationRate(
    keyId: string,
    proposalId: string,
    totalVotingWeight: string
