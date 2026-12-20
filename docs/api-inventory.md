@@ -207,6 +207,31 @@ cached for 60 seconds. The cache is invalidated when a new event is indexed.
 | `GET`  | `/keys/:key_id/leaderboard?metric=&limit=` | Ranked wallets for `volume`, `pnl`, or `holding_days`. |
 | `GET`  | `/keys/:key_id/leaderboard/:wallet`        | Wallet rank and score for all three metrics.           |
 
+## Pending On-Chain Operations
+
+Some state-changing endpoints record the local change while the matching
+Soroban contract call is not submitted yet. Those records carry a pending
+marker (a `status` column or a non-terminal proposal state) instead of being
+reported as on-chain, and the endpoint returns `202 Accepted`. Nothing is
+reported as done until a transaction hash exists.
+
+| Method   | Path                                      | Behavior                                                                                                       |
+| :------- | :---------------------------------------- | :------------------------------------------------------------------------------------------------------------- |
+| `POST`   | `/admin/oracle/callers`                   | Records the caller with status `pending` (202). The `add_approved_caller` call is not submitted.               |
+| `DELETE` | `/admin/oracle/callers/:address`          | Marks the caller `removing` (202) instead of deleting it. The `remove_approved_caller` call is not submitted.  |
+| `POST`   | `/admin/acl`                              | Records the entry with status `pending` (202). The `whitelist_contract` call is not submitted.                 |
+| `DELETE` | `/admin/acl/:contractId`                  | Marks the entry `removing` (202) instead of deleting it. The `revoke_contract` call is not submitted.          |
+| `POST`   | `/admin/proposals/:id/sign`               | At threshold the proposal moves to `pending_execution` (202); it is approved, not executed. The config-change call is not submitted. |
+| `POST`   | `/keys/:keyId/proposals/:proposalId/vote` | Records the vote as `pending` (202) without changing the proposal tally. The `cast_vote` call is not submitted. |
+| `POST`   | `/keys/:keyId/buyback`                    | Records a `pending` buyback and zeroes the holder position (202). The XLM payout is not submitted.             |
+| `POST`   | `/keys/:keyId/burn`                       | Returns `501 NOT_IMPLEMENTED`; nothing is recorded because the burn cannot be reconciled safely.               |
+
+Read-only handlers that still reach a Soroban RPC view through a TODO
+(`admin/key-sync.service.ts`, `admin/key-snapshot.service.ts`,
+`creators/creator-holders.service.ts`, `protocol/protocol.routes.ts`,
+`keys/key-poll-weight.service.ts`) do not write a database change before the
+call, so they are out of scope here.
+
 ---
 
 ## Root and Miscellaneous

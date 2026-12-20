@@ -9037,6 +9037,93 @@
                      "actionSource": "derived"
                   }
                ]
+            },
+            {
+               "version": "src-d9febf033b906ecc",
+               "wasmHash": null,
+               "sourceCommit": null,
+               "errors": [
+                  {
+                     "enum": "AuctionError",
+                     "name": "BelowMinimum",
+                     "code": 1,
+                     "message": "Bid amount is below the auction's minimum required bid.",
+                     "suggestedAction": "Correct the invalid input and retry.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "AuctionError",
+                     "name": "AuctionNotFound",
+                     "code": 2,
+                     "message": "Specified auction was not found.",
+                     "suggestedAction": "Confirm the referenced entity exists and is set up, then retry.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "AuctionError",
+                     "name": "AuctionExpired",
+                     "code": 3,
+                     "message": "Auction has closed and no longer accepts bids.",
+                     "suggestedAction": "Wait for the required time window to pass, then retry.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "AuctionError",
+                     "name": "AuctionNotClosed",
+                     "code": 4,
+                     "message": "Auction duration has not ended; cannot settle before close.",
+                     "suggestedAction": "Review the error and retry after correcting the request or waiting for contract state to change.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "AuctionError",
+                     "name": "AlreadySettled",
+                     "code": 5,
+                     "message": "Auction has already been settled.",
+                     "suggestedAction": "Do not repeat this operation; read the current state before retrying.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "AuctionError",
+                     "name": "Unauthorized",
+                     "code": 6,
+                     "message": "Caller is not authorized to perform this operation.",
+                     "suggestedAction": "Sign the request with an account that holds the required authorization, then retry.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "AuctionError",
+                     "name": "InvalidSupply",
+                     "code": 7,
+                     "message": "Supply must be strictly greater than zero.",
+                     "suggestedAction": "Correct the invalid input and retry.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "AuctionError",
+                     "name": "InvalidDuration",
+                     "code": 8,
+                     "message": "Auction duration must be strictly greater than zero.",
+                     "suggestedAction": "Correct the invalid input and retry.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "AuctionError",
+                     "name": "InvalidMinBid",
+                     "code": 9,
+                     "message": "Minimum bid must be strictly greater than zero.",
+                     "suggestedAction": "Correct the invalid input and retry.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "AuctionError",
+                     "name": "ArithmeticOverflow",
+                     "code": 10,
+                     "message": "A bid, escrow, auction counter, or settlement total overflowed.",
+                     "suggestedAction": "Reduce the amount or value so the result stays in range, then retry.",
+                     "actionSource": "derived"
+                  }
+               ]
             }
          ]
       },
@@ -9514,6 +9601,61 @@
                      "actionSource": "derived"
                   }
                ]
+            },
+            {
+               "version": "src-22a91c78e9027b0c",
+               "wasmHash": null,
+               "sourceCommit": null,
+               "errors": [
+                  {
+                     "enum": "FeeError",
+                     "name": "AlreadyInitialized",
+                     "code": 1,
+                     "message": null,
+                     "suggestedAction": "Do not repeat this operation; read the current state before retrying.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "FeeError",
+                     "name": "Unauthorized",
+                     "code": 2,
+                     "message": null,
+                     "suggestedAction": "Sign the request with an account that holds the required authorization, then retry.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "FeeError",
+                     "name": "InvalidSplit",
+                     "code": 3,
+                     "message": null,
+                     "suggestedAction": "Correct the invalid input and retry.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "FeeError",
+                     "name": "InvalidAmount",
+                     "code": 4,
+                     "message": null,
+                     "suggestedAction": "Correct the invalid input and retry.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "FeeError",
+                     "name": "ArithmeticOverflow",
+                     "code": 5,
+                     "message": null,
+                     "suggestedAction": "Reduce the amount or value so the result stays in range, then retry.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "FeeError",
+                     "name": "Deprecated",
+                     "code": 6,
+                     "message": null,
+                     "suggestedAction": "Review the error and retry after correcting the request or waiting for contract state to change.",
+                     "actionSource": "derived"
+                  }
+               ]
             }
          ]
       },
@@ -9982,6 +10124,89 @@
                      "suggestedAction": "Correct the invalid input and retry.",
                      "actionSource": "derived"
                   },
+                  }
+               ]
+            },
+            {
+               "version": "src-a9f0a6465113b624",
+               "wasmHash": null,
+               "sourceCommit": null,
+               "errors": [
+                  {
+                     "enum": "Error",
+                     "name": "Unauthorized",
+                     "code": 1,
+                     "message": null,
+                     "suggestedAction": "Sign the request with an account that holds the required authorization, then retry.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "Error",
+                     "name": "NotFound",
+                     "code": 2,
+                     "message": null,
+                     "suggestedAction": "Confirm the referenced entity exists and is set up, then retry.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "Error",
+                     "name": "Phase",
+                     "code": 3,
+                     "message": null,
+                     "suggestedAction": "Review the error and retry after correcting the request or waiting for contract state to change.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "Error",
+                     "name": "InvalidCommitment",
+                     "code": 4,
+                     "message": null,
+                     "suggestedAction": "Correct the invalid input and retry.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "Error",
+                     "name": "AlreadySettled",
+                     "code": 5,
+                     "message": null,
+                     "suggestedAction": "Do not repeat this operation; read the current state before retrying.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "Error",
+                     "name": "InvalidBid",
+                     "code": 6,
+                     "message": null,
+                     "suggestedAction": "Correct the invalid input and retry.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "Error",
+                     "name": "BidNotFound",
+                     "code": 7,
+                     "message": null,
+                     "suggestedAction": "Confirm the referenced entity exists and is set up, then retry.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "Error",
+                     "name": "ArithmeticOverflow",
+                     "code": 8,
+                     "message": null,
+                     "suggestedAction": "Reduce the amount or value so the result stays in range, then retry.",
+                     "actionSource": "derived"
+                  }
+               ]
+            }
+         ]
+      },
+      "seasonal-rewards": {
+         "versions": [
+            {
+               "version": "src-30e1a4d62286baa7",
+               "wasmHash": null,
+               "sourceCommit": "9a833d7f7a659e1c98e35ed88ba0639222778efc",
+               "errors": [
                   {
                      "enum": "QuoteError",
                      "name": "InvalidSide",
