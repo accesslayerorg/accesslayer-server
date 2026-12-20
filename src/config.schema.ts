@@ -1,14 +1,4 @@
 import { z } from 'zod';
-import { serverSchema } from './config/server.schema';
-import { authSchema } from './config/auth.schema';
-import { databaseSchema } from './config/database.schema';
-import { redisSchema } from './config/redis.schema';
-import { servicesSchema } from './config/services.schema';
-import { stellarSchema } from './config/stellar.schema';
-import { protocolSchema } from './config/protocol.schema';
-import { indexerSchema } from './config/indexer.schema';
-import { jobsSchema } from './config/jobs.schema';
-import { observabilitySchema } from './config/observability.schema';
 
 /**
  * Centralized Zod schema for all environment variables.
@@ -141,7 +131,11 @@ export const envSchema = z
       // Token rescues above this amount (base units) send one alert. Unset disables alerts (#1271).
       TOKEN_RESCUE_ALERT_THRESHOLD: optionalNonEmptyString,
       // Ledgers after a protocol pause before escape redemptions open (#1265).
-      PROTOCOL_ESCAPE_DELAY_LEDGERS: z.coerce.number().int().nonnegative().default(17280),
+      PROTOCOL_ESCAPE_DELAY_LEDGERS: z.coerce
+         .number()
+         .int()
+         .nonnegative()
+         .default(17280),
 
       APP_SECRET: z
          .string()
@@ -275,11 +269,23 @@ export const envSchema = z
       // Comma-separated Soroban RPC endpoints for health-based failover (#1336).
       // Falls back to STELLAR_SOROBAN_RPC_URL when unset.
       SOROBAN_RPC_URLS: optionalNonEmptyString,
-      RPC_POOL_PROBE_INTERVAL_MS: z.coerce.number().int().positive().default(15000),
+      RPC_POOL_PROBE_INTERVAL_MS: z.coerce
+         .number()
+         .int()
+         .positive()
+         .default(15000),
       RPC_POOL_COOLDOWN_MS: z.coerce.number().int().positive().default(60000),
       RPC_POOL_MAX_LEDGER_LAG: z.coerce.number().int().nonnegative().default(5),
-      RPC_POOL_ERROR_RATE_THRESHOLD: z.coerce.number().min(0).max(1).default(0.5),
-      RPC_POOL_MIN_SAMPLES_FOR_ERROR_RATE: z.coerce.number().int().positive().default(5),
+      RPC_POOL_ERROR_RATE_THRESHOLD: z.coerce
+         .number()
+         .min(0)
+         .max(1)
+         .default(0.5),
+      RPC_POOL_MIN_SAMPLES_FOR_ERROR_RATE: z.coerce
+         .number()
+         .int()
+         .positive()
+         .default(5),
       RPC_POOL_HEDGE_DELAY_MS: z.coerce.number().int().positive().default(750),
 
       // Limit-order keeper: required profit over simulated network fee.
@@ -453,7 +459,11 @@ export const envSchema = z
       RETENTION_DRY_RUN: booleanCoerce.default(true),
       // Partition maintenance (#1333)
       PARTITION_MANAGER_ENABLED: booleanCoerce.default(true),
-      PARTITION_RETENTION_MONTHS: z.coerce.number().int().positive().default(12),
+      PARTITION_RETENTION_MONTHS: z.coerce
+         .number()
+         .int()
+         .positive()
+         .default(12),
       PARTITION_PRECREATE_MONTHS: z.coerce.number().int().positive().default(3),
       SESSION_ANOMALY_RATE_WINDOW_MINUTES: z.coerce
          .number()
