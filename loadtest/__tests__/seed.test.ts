@@ -2,8 +2,15 @@ import { seedLoadTestData } from '../seed';
 import { prisma } from '../../src/utils/prisma.utils';
 
 describe('loadtest/seed.ts', () => {
+   let executeRawUnsafe: jest.Mock;
+
    beforeEach(() => {
       jest.clearAllMocks();
+      executeRawUnsafe = jest.fn().mockResolvedValue(0);
+      Object.defineProperty(prisma, '$executeRawUnsafe', {
+         value: executeRawUnsafe,
+         configurable: true,
+      });
    });
 
    it('seeds data when counts are below target and performs batched insertions', async () => {
@@ -35,6 +42,10 @@ describe('loadtest/seed.ts', () => {
       expect(prisma.stellarWallet.upsert).toHaveBeenCalled();
       expect(prisma.creatorProfile.createMany).toHaveBeenCalled();
       expect(prisma.trade.createMany).toHaveBeenCalled();
+      expect(executeRawUnsafe).toHaveBeenCalledTimes(2);
+      const firstTradeBatch = (prisma.trade.createMany as jest.Mock).mock
+         .calls[0][0];
+      expect(firstTradeBatch.data[0].price).toBe('10000000');
    });
 
    it('is idempotent when run a second time (skips insertion when targets already reached)', async () => {

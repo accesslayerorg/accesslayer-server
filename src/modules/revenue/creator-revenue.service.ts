@@ -1,4 +1,5 @@
-// src/modules/revenue/creator-revenue.service.ts
+import { prisma } from '../../utils/prisma.utils';
+
 export interface RevenueTotals {
    royalties: string;
    subscription_fees: string;
@@ -7,7 +8,6 @@ export interface RevenueTotals {
    claimed: string;
    total: string;
 }
-
 export interface RevenueEvent {
    type: 'royalty' | 'subscription_fee' | 'dividend_deposit' | 'withdrawal';
    amount: string;
@@ -15,14 +15,12 @@ export interface RevenueEvent {
    txHash?: string;
    sources?: Record<string, string>;
 }
-
 export interface PaginationResult {
    items: RevenueEvent[];
    page: number;
    pageSize: number;
    total: number;
 }
-
 export interface UnsignedTransaction {
    type: 'claim_revenue';
    wallet: string;
@@ -30,66 +28,76 @@ export interface UnsignedTransaction {
    sources: Record<string, string>;
    submit: false;
 }
-
-const eventsByWallet = new Map<string, RevenueEvent[]>();
-const withdrawalsByWallet = new Map<string, RevenueEvent[]>();
-
-function seed(wallet: string): RevenueEvent[] {
-   if (!eventsByWallet.has(wallet)) eventsByWallet.set(wallet, []);
-   return eventsByWallet.get(wallet)!;
-}
+type EventType = RevenueEvent['type'];
 
 export const creatorRevenueService = {
+   async recordEvent(
+      wallet: string,
+      type: Exclude<EventType, 'withdrawal'>,
+      txHash: string,
+      amount: string,
+      timestamp = new Date(),
+      eventIndex = 0
+   ): Promise<void> {
+      await prisma.creatorRevenueEvent.createMany({
+         data: [{ wallet, type, txHash, amount, timestamp, eventIndex }],
+         skipDuplicates: true,
+      });
+   },
    async getCreatorRevenue(wallet: string): Promise<RevenueTotals> {
-      const events = seed(wallet);
-      const totals = {
-         royalties: 0n,
-         subscription_fees: 0n,
-         dividend_deposits: 0n,
-      };
-      let pending = 0n;
-      let claimed = 0n;
-      for (const e of events) {
-         const amt = BigInt(e.amount);
-         if (e.type === 'royalty') totals.royalties += amt;
-         else if (e.type === 'subscription_fee')
-            totals.subscription_fees += amt;
-         else if (e.type === 'dividend_deposit')
-            totals.dividend_deposits += amt;
-         else if (e.type === 'withdrawal') claimed += amt;
-      }
-      const earned =
-         totals.royalties + totals.subscription_fees + totals.dividend_deposits;
-      pending = earned - claimed;
-      const total = earned;
+      const rows = await prisma.creatorRevenueEvent.groupBy({
+         by: ['type'],
+         where: { wallet },
+         _sum: { amount: true },
+      });
+      const sums = new Map(
+         rows.map(row => [row.type, BigInt(row._sum.amount?.toString() ?? '0')])
+      );
+      const royalties = sums.get('royalty') ?? 0n;
+      const subscriptionFees = sums.get('subscription_fee') ?? 0n;
+      const dividendDeposits = sums.get('dividend_deposit') ?? 0n;
+      const claimed = sums.get('withdrawal') ?? 0n;
+      const total = royalties + subscriptionFees + dividendDeposits;
       return {
-         royalties: totals.royalties.toString(),
-         subscription_fees: totals.subscription_fees.toString(),
-         dividend_deposits: totals.dividend_deposits.toString(),
-         pending: pending.toString(),
+         royalties: royalties.toString(),
+         subscription_fees: subscriptionFees.toString(),
+         dividend_deposits: dividendDeposits.toString(),
+         pending: (total - claimed).toString(),
          claimed: claimed.toString(),
          total: total.toString(),
       };
    },
-
    async getRevenueHistory(
       wallet: string,
       page: number,
       pageSize: number
    ): Promise<PaginationResult> {
-      const events = [
-         ...seed(wallet),
-         ...(withdrawalsByWallet.get(wallet) ?? []),
-      ];
-      const sorted = events.sort((a, b) =>
-         a.timestamp < b.timestamp ? 1 : -1
-      );
-      const total = sorted.length;
-      const start = (page - 1) * pageSize;
-      const items = sorted.slice(start, start + pageSize);
-      return { items, page, pageSize, total };
+      const safePage = Math.max(1, page);
+      const safeSize = Math.min(100, Math.max(1, pageSize));
+      const [rows, total] = await Promise.all([
+         prisma.creatorRevenueEvent.findMany({
+            where: { wallet },
+            orderBy: [{ timestamp: 'desc' }, { id: 'desc' }],
+            skip: (safePage - 1) * safeSize,
+            take: safeSize,
+         }),
+         prisma.creatorRevenueEvent.count({ where: { wallet } }),
+      ]);
+      return {
+         items: rows.map(row => ({
+            type: row.type as EventType,
+            amount: row.amount.toString(),
+            timestamp: row.timestamp.toISOString(),
+            txHash: row.txHash,
+            ...(row.sources
+               ? { sources: row.sources as Record<string, string> }
+               : {}),
+         })),
+         page: safePage,
+         pageSize: safeSize,
+         total,
+      };
    },
-
    async buildWithdrawTransaction(
       wallet: string
    ): Promise<UnsignedTransaction> {
@@ -106,21 +114,25 @@ export const creatorRevenueService = {
          submit: false,
       };
    },
-
    async recordWithdrawal(
       wallet: string,
       txHash: string,
       amount: string,
       sources: Record<string, string>
    ): Promise<void> {
-      const event: RevenueEvent = {
-         type: 'withdrawal',
-         amount,
-         timestamp: new Date().toISOString(),
-         txHash,
-         sources,
-      };
-      if (!withdrawalsByWallet.has(wallet)) withdrawalsByWallet.set(wallet, []);
-      withdrawalsByWallet.get(wallet)!.push(event);
+      await prisma.creatorRevenueEvent.createMany({
+         data: [
+            {
+               wallet,
+               type: 'withdrawal',
+               amount,
+               txHash,
+               eventIndex: 0,
+               timestamp: new Date(),
+               sources,
+            },
+         ],
+         skipDuplicates: true,
+      });
    },
 };

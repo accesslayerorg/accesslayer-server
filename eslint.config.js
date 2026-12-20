@@ -1,5 +1,7 @@
 // Flat config format for ESLint (used when file is named `eslint.config.js`)
+const js = require('@eslint/js');
 const tsPlugin = require('@typescript-eslint/eslint-plugin');
+const globals = require('globals');
 
 module.exports = [
    {
@@ -15,11 +17,16 @@ module.exports = [
       files: ['**/*.{js,jsx,ts,tsx}'],
       languageOptions: {
          parser: require('@typescript-eslint/parser'),
+         globals: {
+            ...globals.node,
+         },
       },
       plugins: {
          '@typescript-eslint': tsPlugin,
       },
       rules: {
+         ...js.configs.recommended.rules,
+         ...tsPlugin.configs.recommended.rules,
          'no-unused-vars': 'off',
          '@typescript-eslint/no-unused-vars': [
             'error',
@@ -33,6 +40,14 @@ module.exports = [
                ignoreRestSiblings: true,
             },
          ],
+         // Keep existing recommended-rule findings visible while ratcheting them.
+         '@typescript-eslint/no-explicit-any': 'warn',
+         '@typescript-eslint/no-require-imports': 'warn',
+         '@typescript-eslint/no-namespace': 'warn',
+         'no-empty': 'warn',
+         'no-control-regex': 'warn',
+         'no-redeclare': 'warn',
+         'no-loss-of-precision': 'warn',
          // #1469: Math.random() is not a secure source. Use
          // generateSecureId() from src/utils/secure-id.utils.ts (or node:crypto)
          // for IDs. Only jitter/retry helpers below may use it.
@@ -45,6 +60,25 @@ module.exports = [
                   'Math.random() is not allowed: use generateSecureId() from src/utils/secure-id.utils.ts or node:crypto. Only jitter/retry helpers may use it.',
             },
          ],
+      },
+   },
+   {
+      files: ['**/*.{ts,tsx}'],
+      rules: {
+         // TypeScript performs identifier and type checking more accurately.
+         'no-undef': 'off',
+      },
+   },
+   {
+      files: [
+         '**/*.{test,spec}.{js,jsx,ts,tsx}',
+         '**/__tests__/**/*.{js,jsx,ts,tsx}',
+         'jest*.setup.ts',
+      ],
+      languageOptions: {
+         globals: {
+            ...globals.jest,
+         },
       },
    },
    {

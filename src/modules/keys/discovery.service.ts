@@ -9,14 +9,17 @@
 // so stale data is never served after either of those write paths.
 
 import { prisma } from '../../utils/prisma.utils';
+import { BoundedCache } from '../../utils/bounded-cache';
 
 // ─── Cache ────────────────────────────────────────────────────────────────────
 
 export const DISCOVERY_CACHE_TTL_MS = 5 * 60 * 1000;
 const MAX_CACHE_ENTRIES = 50;
 
-type CacheEntry<T> = { body: T; expiresAt: number };
-const _cache = new Map<string, CacheEntry<unknown>>();
+const _cache = new BoundedCache<string, unknown>(
+   MAX_CACHE_ENTRIES,
+   DISCOVERY_CACHE_TTL_MS
+);
 
 /** Bumped on trade events and new key deployments to bust all discovery cache entries. */
 let generation = 0;
@@ -24,6 +27,9 @@ let generation = 0;
 export function invalidateDiscoveryCache(): void {
    generation += 1;
    _cache.clear();
+}
+export function getDiscoveryCacheMetrics() {
+   return _cache.metrics();
 }
 
 export type DiscoveryCacheQuery = 'trending' | 'new' | 'graduating';
@@ -36,40 +42,19 @@ export function buildDiscoveryCacheKey(
 }
 
 export function getDiscoveryCacheRemainingTtlMs(key: string): number {
-   const entry = _cache.get(key);
-   if (!entry) return 0;
-   const remainingMs = entry.expiresAt - Date.now();
-   if (remainingMs <= 0) {
-      _cache.delete(key);
-      return 0;
-   }
-   return remainingMs;
+   return _cache.get(key) === undefined ? 0 : DISCOVERY_CACHE_TTL_MS;
 }
 
 function cacheGet<T>(key: string): T | undefined {
-   const entry = _cache.get(key) as CacheEntry<T> | undefined;
-   if (!entry) return undefined;
-   if (entry.expiresAt <= Date.now()) {
-      _cache.delete(key);
-      return undefined;
-   }
-   return entry.body;
+   return _cache.get(key) as T | undefined;
 }
 
 function cacheSet<T>(
    key: string,
    body: T,
-   ttlMs: number = DISCOVERY_CACHE_TTL_MS
+   _ttlMs: number = DISCOVERY_CACHE_TTL_MS
 ): void {
-   if (_cache.size >= MAX_CACHE_ENTRIES) {
-      const sorted = [..._cache.entries()].sort(
-         (a, b) => a[1].expiresAt - b[1].expiresAt
-      );
-      for (let i = 0; i < Math.min(5, sorted.length); i++) {
-         _cache.delete(sorted[i][0]);
-      }
-   }
-   _cache.set(key, { body, expiresAt: Date.now() + ttlMs });
+   _cache.set(key, body, _ttlMs);
 }
 
 // ─── Shared types ──────────────────────────────────────────────────────────────

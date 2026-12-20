@@ -220,6 +220,8 @@ jobs:
          - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
            with:
               repository: accesslayerorg/accesslayer-contracts
+              # Keep this aligned with the latest sourceCommit in error-catalog.json.
+              ref: 6d42d493f5c9a270af5eae555a74d0b1a00de74b
               path: contracts-src
 
          - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4
