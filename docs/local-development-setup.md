@@ -82,6 +82,14 @@ pnpm db:up
 
 This starts the `accesslayer-postgres` container (PostgreSQL 16) on port `5432`. The default `DATABASE_URL` in `.env.example` matches it exactly, so no edits are needed.
 
+The container creates the `accesslayer` database for the `postgres` user (password `postgres`) and its healthcheck uses those same configured values. Tests use a separate database:
+
+```bash
+pnpm db:test:up   # accesslayer-postgres-test on port 5433, database accesslayer_test
+```
+
+Set `TEST_DATABASE_URL=postgresql://postgres:postgres@localhost:5433/accesslayer_test` to point tests at it. To wipe the development database volume and start clean, run `pnpm db:reset` (this deletes all local data).
+
 Useful companions: `pnpm db:logs` (follow logs), `pnpm db:down` (stop).
 
 Using your own PostgreSQL 16 instead? Skip this step and set `DATABASE_URL` in `.env` to your instance.
