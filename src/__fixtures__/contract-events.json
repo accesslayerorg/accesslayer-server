@@ -5,73 +5,97 @@
          "contract": "access-control",
          "name": "RoleGranted",
          "topicCount": 2,
-         "dataFields": ["Role::Admin"]
+         "dataFields": [
+            "Role::Admin"
+         ]
       },
       {
          "contract": "access-control",
          "name": "RoleGranted",
          "topicCount": 2,
-         "dataFields": ["role"]
+         "dataFields": [
+            "role"
+         ]
       },
       {
          "contract": "access-control",
          "name": "RoleRevoked",
          "topicCount": 2,
-         "dataFields": ["role"]
+         "dataFields": [
+            "role"
+         ]
       },
       {
          "contract": "batch-trade-contract",
          "name": "batch",
          "topicCount": 2,
-         "dataFields": ["results.clone()"]
+         "dataFields": [
+            "results.clone()"
+         ]
       },
       {
          "contract": "circuit-breaker",
          "name": "CircuitBreakerTripped",
          "topicCount": 3,
-         "dataFields": ["observed"]
+         "dataFields": [
+            "observed"
+         ]
       },
       {
          "contract": "creator-keys",
          "name": "addr_chg",
          "topicCount": 2,
-         "dataFields": ["lp_address"]
+         "dataFields": [
+            "lp_address"
+         ]
       },
       {
          "contract": "creator-keys",
          "name": "addr_chg",
          "topicCount": 2,
-         "dataFields": ["treasury"]
+         "dataFields": [
+            "treasury"
+         ]
       },
       {
          "contract": "creator-keys",
          "name": "addr_chg",
          "topicCount": 2,
-         "dataFields": ["new_admin"]
+         "dataFields": [
+            "new_admin"
+         ]
       },
       {
          "contract": "creator-keys",
          "name": "addr_chg",
          "topicCount": 2,
-         "dataFields": ["oracle"]
+         "dataFields": [
+            "oracle"
+         ]
       },
       {
          "contract": "creator-keys",
          "name": "addr_chg",
          "topicCount": 2,
-         "dataFields": ["router"]
+         "dataFields": [
+            "router"
+         ]
       },
       {
          "contract": "creator-keys",
          "name": "addr_chg",
          "topicCount": 2,
-         "dataFields": ["token_address.clone()"]
+         "dataFields": [
+            "token_address.clone()"
+         ]
       },
       {
          "contract": "creator-keys",
          "name": "all_pause",
          "topicCount": 2,
-         "dataFields": ["pause"]
+         "dataFields": [
+            "pause"
+         ]
       },
       {
          "contract": "creator-keys",
@@ -85,7 +109,11 @@
          "contract": "creator-keys",
          "name": "alloc_clm",
          "topicCount": 1,
-         "dataFields": ["creator", "key_id", "claimable"]
+         "dataFields": [
+            "creator",
+            "key_id",
+            "claimable"
+         ]
       },
       {
          "contract": "creator-keys",
@@ -111,25 +139,37 @@
          "contract": "creator-keys",
          "name": "attester_set",
          "topicCount": 1,
-         "dataFields": ["AttesterSetEvent { public_key: public_key.clone(), }"]
+         "dataFields": [
+            "AttesterSetEvent { public_key: public_key.clone(), }"
+         ]
       },
       {
          "contract": "creator-keys",
          "name": "auct_cncl",
          "topicCount": 1,
-         "dataFields": ["auction_id", "seller"]
+         "dataFields": [
+            "auction_id",
+            "seller"
+         ]
       },
       {
          "contract": "creator-keys",
          "name": "auct_ext",
          "topicCount": 1,
-         "dataFields": ["auction_id", "extension", "auction.current_end_ledger"]
+         "dataFields": [
+            "auction_id",
+            "extension",
+            "auction.current_end_ledger"
+         ]
       },
       {
          "contract": "creator-keys",
          "name": "auct_fail",
          "topicCount": 1,
-         "dataFields": ["auction_id", "auction.seller.clone()"]
+         "dataFields": [
+            "auction_id",
+            "auction.seller.clone()"
+         ]
       },
       {
          "contract": "creator-keys",
@@ -160,25 +200,40 @@
          "contract": "creator-keys",
          "name": "badge_add",
          "topicCount": 1,
-         "dataFields": ["key_id.clone()", "action as u32", "badge_contract"]
+         "dataFields": [
+            "key_id.clone()",
+            "action as u32",
+            "badge_contract"
+         ]
       },
       {
          "contract": "creator-keys",
          "name": "badge_clr",
          "topicCount": 1,
-         "dataFields": ["key_id", "action as u32"]
+         "dataFields": [
+            "key_id",
+            "action as u32"
+         ]
       },
       {
          "contract": "creator-keys",
          "name": "badge_rmv",
          "topicCount": 1,
-         "dataFields": ["key_id", "action as u32", "badge_contract"]
+         "dataFields": [
+            "key_id",
+            "action as u32",
+            "badge_contract"
+         ]
       },
       {
          "contract": "creator-keys",
          "name": "badge_set",
          "topicCount": 1,
-         "dataFields": ["key_id", "action as u32", "badge_contract"]
+         "dataFields": [
+            "key_id",
+            "action as u32",
+            "badge_contract"
+         ]
       },
       {
          "contract": "creator-keys",
@@ -190,25 +245,38 @@
          "contract": "creator-keys",
          "name": "basket_minted",
          "topicCount": 2,
-         "dataFields": ["depositor", "units"]
+         "dataFields": [
+            "depositor",
+            "units"
+         ]
       },
       {
          "contract": "creator-keys",
          "name": "basket_redeemed",
          "topicCount": 2,
-         "dataFields": ["holder", "units"]
+         "dataFields": [
+            "holder",
+            "units"
+         ]
       },
       {
          "contract": "creator-keys",
          "name": "BatchTradeExecuted",
          "topicCount": 2,
-         "dataFields": ["orders.len()", "total_value"]
+         "dataFields": [
+            "orders.len()",
+            "total_value"
+         ]
       },
       {
          "contract": "creator-keys",
          "name": "bid_plcd",
          "topicCount": 1,
-         "dataFields": ["auction_id", "bidder", "amount"]
+         "dataFields": [
+            "auction_id",
+            "bidder",
+            "amount"
+         ]
       },
       {
          "contract": "creator-keys",
@@ -224,7 +292,11 @@
          "contract": "creator-keys",
          "name": "bid_refnd",
          "topicCount": 1,
-         "dataFields": ["auction_id", "bidder.clone()", "auction.highest_bid"]
+         "dataFields": [
+            "auction_id",
+            "bidder.clone()",
+            "auction.highest_bid"
+         ]
       },
       {
          "contract": "creator-keys",
@@ -267,31 +339,46 @@
          "contract": "creator-keys",
          "name": "CurveUpdateProposed",
          "topicCount": 3,
-         "dataFields": ["creator", "new_slope", "new_intercept", "eta"]
+         "dataFields": [
+            "creator",
+            "new_slope",
+            "new_intercept",
+            "eta"
+         ]
       },
       {
          "contract": "creator-keys",
          "name": "gov_exec",
          "topicCount": 2,
-         "dataFields": ["proposal"]
+         "dataFields": [
+            "proposal"
+         ]
       },
       {
          "contract": "creator-keys",
          "name": "gov_new",
          "topicCount": 2,
-         "dataFields": ["proposal"]
+         "dataFields": [
+            "proposal"
+         ]
       },
       {
          "contract": "creator-keys",
          "name": "gov_vote",
          "topicCount": 3,
-         "dataFields": ["support", "weight"]
+         "dataFields": [
+            "support",
+            "weight"
+         ]
       },
       {
          "contract": "creator-keys",
          "name": "imp_ex",
          "topicCount": 2,
-         "dataFields": ["actual_bps", "max_bps"]
+         "dataFields": [
+            "actual_bps",
+            "max_bps"
+         ]
       },
       {
          "contract": "creator-keys",
@@ -303,7 +390,9 @@
          "contract": "creator-keys",
          "name": "KeysMerged",
          "topicCount": 4,
-         "dataFields": ["status.migration_expiry"]
+         "dataFields": [
+            "status.migration_expiry"
+         ]
       },
       {
          "contract": "creator-keys",
@@ -319,7 +408,11 @@
          "contract": "creator-keys",
          "name": "MergeProposed",
          "topicCount": 4,
-         "dataFields": ["ratio_a_bps", "ratio_b_bps", "total_supply"]
+         "dataFields": [
+            "ratio_a_bps",
+            "ratio_b_bps",
+            "total_supply"
+         ]
       },
       {
          "contract": "creator-keys",
@@ -336,7 +429,9 @@
          "contract": "creator-keys",
          "name": "MIN_HOLD",
          "topicCount": 2,
-         "dataFields": ["min_keys"]
+         "dataFields": [
+            "min_keys"
+         ]
       },
       {
          "contract": "creator-keys",
@@ -348,31 +443,42 @@
          "contract": "creator-keys",
          "name": "pay_clm",
          "topicCount": 3,
-         "dataFields": ["owed"]
+         "dataFields": [
+            "owed"
+         ]
       },
       {
          "contract": "creator-keys",
          "name": "pay_def",
          "topicCount": 3,
-         "dataFields": ["amount"]
+         "dataFields": [
+            "amount"
+         ]
       },
       {
          "contract": "creator-keys",
          "name": "poll_end",
          "topicCount": 2,
-         "dataFields": ["poll.clone()"]
+         "dataFields": [
+            "poll.clone()"
+         ]
       },
       {
          "contract": "creator-keys",
          "name": "poll_new",
          "topicCount": 3,
-         "dataFields": ["poll"]
+         "dataFields": [
+            "poll"
+         ]
       },
       {
          "contract": "creator-keys",
          "name": "poll_vote",
          "topicCount": 3,
-         "dataFields": ["option_index", "weight"]
+         "dataFields": [
+            "option_index",
+            "weight"
+         ]
       },
       {
          "contract": "creator-keys",
@@ -386,7 +492,9 @@
          "contract": "creator-keys",
          "name": "recovery_cancelled",
          "topicCount": 2,
-         "dataFields": ["RecoveryCancelledEvent { owner: owner.clone(), }"]
+         "dataFields": [
+            "RecoveryCancelledEvent { owner: owner.clone(), }"
+         ]
       },
       {
          "contract": "creator-keys",
@@ -424,31 +532,43 @@
          "contract": "creator-keys",
          "name": "RoleGranted",
          "topicCount": 3,
-         "dataFields": ["role"]
+         "dataFields": [
+            "role"
+         ]
       },
       {
          "contract": "creator-keys",
          "name": "RoleRevoked",
          "topicCount": 3,
-         "dataFields": ["role"]
+         "dataFields": [
+            "role"
+         ]
       },
       {
          "contract": "creator-keys",
          "name": "RoyaltyPaid",
          "topicCount": 4,
-         "dataFields": ["royalty_amount"]
+         "dataFields": [
+            "royalty_amount"
+         ]
       },
       {
          "contract": "creator-keys",
          "name": "SlippageExceeded",
          "topicCount": 2,
-         "dataFields": ["payload"]
+         "dataFields": [
+            "payload"
+         ]
       },
       {
          "contract": "creator-keys",
          "name": "SplitExecuted",
          "topicCount": 2,
-         "dataFields": ["proposal_id", "proposal.ratio", "new_supply"]
+         "dataFields": [
+            "proposal_id",
+            "proposal.ratio",
+            "new_supply"
+         ]
       },
       {
          "contract": "creator-keys",
@@ -473,67 +593,96 @@
          "contract": "creator-keys",
          "name": "vest_ext",
          "topicCount": 1,
-         "dataFields": ["key_id", "additional_ledgers"]
+         "dataFields": [
+            "key_id",
+            "additional_ledgers"
+         ]
       },
       {
          "contract": "creator-penalty",
          "name": "slash",
          "topicCount": 2,
-         "dataFields": ["v.amount", "v.reason", "v.resolved"]
+         "dataFields": [
+            "v.amount",
+            "v.reason",
+            "v.resolved"
+         ]
       },
       {
          "contract": "fee-discount-contract",
          "name": "tier",
          "topicCount": 2,
-         "dataFields": ["Discount { tier, discount_bps: bps, }"]
+         "dataFields": [
+            "Discount { tier, discount_bps: bps, }"
+         ]
       },
       {
          "contract": "holder-insurance-pool",
          "name": "buy_cov",
          "topicCount": 3,
-         "dataFields": ["id", "amount", "premium"]
+         "dataFields": [
+            "id",
+            "amount",
+            "premium"
+         ]
       },
       {
          "contract": "holder-insurance-pool",
          "name": "claim",
          "topicCount": 2,
-         "dataFields": ["payout"]
+         "dataFields": [
+            "payout"
+         ]
       },
       {
          "contract": "holder-insurance-pool",
          "name": "trigger",
          "topicCount": 2,
-         "dataFields": ["trigger_type"]
+         "dataFields": [
+            "trigger_type"
+         ]
       },
       {
          "contract": "holder-insurance-pool",
          "name": "trigger",
          "topicCount": 2,
-         "dataFields": ["threshold_bps"]
+         "dataFields": [
+            "threshold_bps"
+         ]
       },
       {
          "contract": "multisig-admin",
          "name": "initialized",
          "topicCount": 2,
-         "dataFields": ["signers", "threshold"]
+         "dataFields": [
+            "signers",
+            "threshold"
+         ]
       },
       {
          "contract": "multisig-admin",
          "name": "ThresholdUpdateExecuted",
          "topicCount": 2,
-         "dataFields": ["new"]
+         "dataFields": [
+            "new"
+         ]
       },
       {
          "contract": "multisig-admin",
          "name": "ThresholdUpdateProposed",
          "topicCount": 2,
-         "dataFields": ["new", "eta"]
+         "dataFields": [
+            "new",
+            "eta"
+         ]
       },
       {
          "contract": "protocol-config-snapshot",
          "name": "SnapshotCaptured",
          "topicCount": 3,
-         "dataFields": ["snapshot.complete"]
+         "dataFields": [
+            "snapshot.complete"
+         ]
       },
       {
          "contract": "protocol-config-snapshot",
@@ -556,7 +705,9 @@
          "contract": "protocol-fee-contract",
          "name": "MigratedToTreasury",
          "topicCount": 2,
-         "dataFields": ["total"]
+         "dataFields": [
+            "total"
+         ]
       },
       {
          "contract": "referral-contract",
@@ -568,67 +719,96 @@
          "contract": "reserve-contract",
          "name": "ReserveAccrued",
          "topicCount": 2,
-         "dataFields": ["accrued"]
+         "dataFields": [
+            "accrued"
+         ]
       },
       {
          "contract": "reserve-contract",
          "name": "ReserveDeployed",
          "topicCount": 2,
-         "dataFields": ["amount"]
+         "dataFields": [
+            "amount"
+         ]
       },
       {
          "contract": "safe-mode-contract",
          "name": "mode",
          "topicCount": 2,
-         "dataFields": ["mode", "reason"]
+         "dataFields": [
+            "mode",
+            "reason"
+         ]
       },
       {
          "contract": "sealed-launch-auction",
          "name": "settled",
          "topicCount": 2,
-         "dataFields": ["price", "filled"]
+         "dataFields": [
+            "price",
+            "filled"
+         ]
       },
       {
          "contract": "signed-quote-execution",
          "name": "fees_set",
          "topicCount": 2,
-         "dataFields": ["protocol_fee_bps", "royalty_bps"]
+         "dataFields": [
+            "protocol_fee_bps",
+            "royalty_bps"
+         ]
       },
       {
          "contract": "social-metadata-contract",
          "name": "metadata",
          "topicCount": 2,
-         "dataFields": ["data"]
+         "dataFields": [
+            "data"
+         ]
       },
       {
          "contract": "sponsored-transactions",
          "name": "sponsor",
          "topicCount": 2,
-         "dataFields": ["relayer", "nonce", "max_fee"]
+         "dataFields": [
+            "relayer",
+            "nonce",
+            "max_fee"
+         ]
       },
       {
          "contract": "test-utils",
          "name": "Received",
          "topicCount": 2,
-         "dataFields": ["amount", "data"]
+         "dataFields": [
+            "amount",
+            "data"
+         ]
       },
       {
          "contract": "test-utils",
          "name": "Transfer",
          "topicCount": 3,
-         "dataFields": ["amount"]
+         "dataFields": [
+            "amount"
+         ]
       },
       {
          "contract": "test-utils",
          "name": "Transfer",
          "topicCount": 3,
-         "dataFields": ["received"]
+         "dataFields": [
+            "received"
+         ]
       },
       {
          "contract": "timelock",
          "name": "ActionCancelled",
          "topicCount": 2,
-         "dataFields": ["action.action_type", "action.eta"]
+         "dataFields": [
+            "action.action_type",
+            "action.eta"
+         ]
       },
       {
          "contract": "timelock",
@@ -645,13 +825,20 @@
          "contract": "timelock",
          "name": "ActionQueued",
          "topicCount": 2,
-         "dataFields": ["action_type", "params", "eta", "now"]
+         "dataFields": [
+            "action_type",
+            "params",
+            "eta",
+            "now"
+         ]
       },
       {
          "contract": "treasury-contract",
          "name": "BalanceMigrated",
          "topicCount": 2,
-         "dataFields": ["amount"]
+         "dataFields": [
+            "amount"
+         ]
       },
       {
          "contract": "treasury-contract",
@@ -668,25 +855,33 @@
          "contract": "treasury-contract",
          "name": "FeeDistributed",
          "topicCount": 2,
-         "dataFields": ["distribution"]
+         "dataFields": [
+            "distribution"
+         ]
       },
       {
          "contract": "treasury-contract",
          "name": "FeeReceived",
          "topicCount": 1,
-         "dataFields": ["amount"]
+         "dataFields": [
+            "amount"
+         ]
       },
       {
          "contract": "treasury-contract",
          "name": "LiabilityReleased",
          "topicCount": 3,
-         "dataFields": ["amount"]
+         "dataFields": [
+            "amount"
+         ]
       },
       {
          "contract": "treasury-contract",
          "name": "LiabilityReserved",
          "topicCount": 3,
-         "dataFields": ["amount"]
+         "dataFields": [
+            "amount"
+         ]
       },
       {
          "contract": "twap-oracle-contract",
@@ -700,43 +895,59 @@
          "contract": "vesting-contract",
          "name": "admin_accepted",
          "topicCount": 2,
-         "dataFields": ["old_admin.clone()"]
+         "dataFields": [
+            "old_admin.clone()"
+         ]
       },
       {
          "contract": "vesting-contract",
          "name": "admin_proposed",
          "topicCount": 2,
-         "dataFields": ["new_admin", "expiry_ledger"]
+         "dataFields": [
+            "new_admin",
+            "expiry_ledger"
+         ]
       },
       {
          "contract": "vesting-contract",
          "name": "admin_rotated",
          "topicCount": 2,
-         "dataFields": ["old_admin", "new_admin"]
+         "dataFields": [
+            "old_admin",
+            "new_admin"
+         ]
       },
       {
          "contract": "vesting-contract",
          "name": "admin_transfer_cancelled",
          "topicCount": 2,
-         "dataFields": ["pending.address"]
+         "dataFields": [
+            "pending.address"
+         ]
       },
       {
          "contract": "vote-escrow-contract",
          "name": "extended",
          "topicCount": 2,
-         "dataFields": ["new_unlock_ledger"]
+         "dataFields": [
+            "new_unlock_ledger"
+         ]
       },
       {
          "contract": "vote-escrow-contract",
          "name": "locked",
          "topicCount": 2,
-         "dataFields": ["value"]
+         "dataFields": [
+            "value"
+         ]
       },
       {
          "contract": "vote-escrow-contract",
          "name": "withdraw",
          "topicCount": 2,
-         "dataFields": ["lock.amount"]
+         "dataFields": [
+            "lock.amount"
+         ]
       }
    ]
 }
