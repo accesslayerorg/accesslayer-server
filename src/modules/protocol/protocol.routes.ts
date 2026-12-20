@@ -26,6 +26,10 @@ import {
 import { logger } from '../../utils/logger.utils';
 import { getState } from './upgrade.service';
 import {
+   getIndexedProtocolStatus,
+   IndexedProtocolStatus,
+} from './protocol-status.service';
+import {
    getProtocolFeesState,
    getProtocolFeesHistory,
 } from './fee-change.service';
@@ -70,45 +74,15 @@ const updateFeeTierBodySchema = z.object({
 const PROTOCOL_STATUS_CACHE_KEY = 'protocol:status';
 const PROTOCOL_STATUS_CACHE_TTL = 30;
 
-interface OnChainProtocolStatus {
-   globalTradingPaused: boolean;
-   protocolFeeBps: number;
-   treasuryAddress: string;
-   lockupDurationSeconds: number;
-   minInvestmentAmount: string;
-}
-
-interface ProtocolStatusResponse {
-   globalTradingPaused: boolean;
-   pausedAt: string | null;
-   protocolFeeBps: number;
-   treasuryAddress: string;
-   lockupDurationSeconds: number;
-   minInvestmentAmount: string;
-}
-
-/**
- * Reads the protocol status from the Soroban contract view function.
- *
- * TODO: replace with actual Soroban contract call via stellar-sdk once the
- * get_protocol_status view function is deployed. The current implementation
- * returns a sensible default so the endpoint can be tested end-to-end.
- */
-async function readOnChainProtocolStatus(): Promise<OnChainProtocolStatus> {
-   // TODO: submit get_protocol_status contract view call via Stellar SDK
-   return {
-      globalTradingPaused: false,
-      protocolFeeBps: 500,
-      treasuryAddress: '',
-      lockupDurationSeconds: 0,
-      minInvestmentAmount: '0',
-   };
-}
-
 /**
  * GET /protocol/status
  *
- * Returns global trading pause state and protocol-wide configuration values.
+ * Returns global trading pause state and protocol configuration from indexed
+ * contract events (pause / unpause events and the latest effective fee
+ * configuration), with the ledger and time of the newest event so clients can
+ * judge freshness. Fields with no indexed source are `null` and listed in
+ * `unavailableFields`; nothing is defaulted. Before any protocol event has been
+ * indexed the endpoint answers 503 `PROTOCOL_STATUS_UNAVAILABLE`.
  * No authentication required.
  *
  * Response is cached in Redis for 30 seconds. The cache is invalidated
@@ -117,7 +91,7 @@ async function readOnChainProtocolStatus(): Promise<OnChainProtocolStatus> {
  */
 router.get('/status', async (_req: Request, res: Response) => {
    try {
-      const cached = await cacheGetJson<ProtocolStatusResponse>(
+      const cached = await cacheGetJson<IndexedProtocolStatus>(
          PROTOCOL_STATUS_CACHE_KEY
       );
       if (cached !== null) {
@@ -125,22 +99,16 @@ router.get('/status', async (_req: Request, res: Response) => {
          return;
       }
 
-      const [onChain, config] = await Promise.all([
-         readOnChainProtocolStatus(),
-         prisma.protocolConfig.findUnique({ where: { id: 'default' } }),
-      ]);
-
-      const protocolStatus: ProtocolStatusResponse = {
-         globalTradingPaused: onChain.globalTradingPaused,
-         pausedAt:
-            onChain.globalTradingPaused && config?.pausedAt
-               ? config.pausedAt.toISOString()
-               : null,
-         protocolFeeBps: onChain.protocolFeeBps,
-         treasuryAddress: onChain.treasuryAddress,
-         lockupDurationSeconds: onChain.lockupDurationSeconds,
-         minInvestmentAmount: onChain.minInvestmentAmount,
-      };
+      const protocolStatus = await getIndexedProtocolStatus();
+      if (!protocolStatus) {
+         sendError(
+            res,
+            503,
+            ErrorCode.SERVICE_UNAVAILABLE,
+            'Protocol status is not available yet: no protocol events have been indexed'
+         );
+         return;
+      }
 
       await cacheSetJson(
          PROTOCOL_STATUS_CACHE_KEY,

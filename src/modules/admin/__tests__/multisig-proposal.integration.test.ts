@@ -349,27 +349,28 @@ describe('Multisig Proposal Queue API (#961)', () => {
          expect(res.body.error.message).toMatch(/already signed/i);
       });
 
-      it('should execute proposal when threshold reached', async () => {
+      it('should mark proposal pending execution when threshold reached', async () => {
          // First signature
          await request(app)
             .post(`/admin/proposals/${proposalId}/sign`)
             .set('Authorization', `Bearer ${admin1Token}`)
             .send({ signer: ADMIN_1 });
 
-         // Second signature - should execute (threshold = 2)
+         // Second signature - threshold met, so the proposal is approved and
+         // awaits on-chain execution (threshold = 2)
          const res = await request(app)
             .post(`/admin/proposals/${proposalId}/sign`)
             .set('Authorization', `Bearer ${admin1Token}`)
             .send({ signer: ADMIN_2 });
 
-         expect(res.status).toBe(200);
-         expect(res.body.data.executed).toBe(true);
-         expect(res.body.data.status).toBe('executed');
+         expect(res.status).toBe(202);
+         expect(res.body.data.executed).toBe(false);
+         expect(res.body.data.status).toBe('pending_execution');
          expect(res.body.data.approvalCount).toBe(2);
       });
 
-      it('should reject signing executed proposal with 400', async () => {
-         // Execute the proposal
+      it('should reject signing a proposal awaiting execution with 400', async () => {
+         // Reach the threshold so the proposal awaits execution
          await request(app)
             .post(`/admin/proposals/${proposalId}/sign`)
             .set('Authorization', `Bearer ${admin1Token}`)
@@ -387,7 +388,7 @@ describe('Multisig Proposal Queue API (#961)', () => {
             .send({ signer: ADMIN_3 });
 
          expect(res.status).toBe(400);
-         expect(res.body.error.message).toMatch(/invalid state executed/i);
+         expect(res.body.error.message).toMatch(/invalid state pending_execution/i);
       });
 
       it('should reject signing rejected proposal with 400', async () => {
@@ -462,8 +463,8 @@ describe('Multisig Proposal Queue API (#961)', () => {
          expect(res.body.data.rejectedAt).toBeDefined();
       });
 
-      it('should reject rejecting executed proposal with 400', async () => {
-         // Execute the proposal
+      it('should reject rejecting a proposal awaiting execution with 400', async () => {
+         // Reach the threshold so the proposal awaits execution
          await request(app)
             .post(`/admin/proposals/${proposalId}/sign`)
             .set('Authorization', `Bearer ${admin1Token}`)
@@ -481,7 +482,7 @@ describe('Multisig Proposal Queue API (#961)', () => {
             .send({ rejector: ADMIN_3 });
 
          expect(res.status).toBe(400);
-         expect(res.body.error.message).toMatch(/invalid state executed/i);
+         expect(res.body.error.message).toMatch(/invalid state pending_execution/i);
       });
 
       it('should reject rejecting already rejected proposal with 400', async () => {
@@ -560,18 +561,19 @@ describe('Multisig Proposal Queue API (#961)', () => {
 
          expect(dupRes.status).toBe(409);
 
-         // Sign with ADMIN_2 - should execute (2 distinct signers)
+         // Sign with ADMIN_2 - threshold reached (2 distinct signers)
          const res = await request(app)
             .post(`/admin/proposals/${proposalId}/sign`)
             .set('Authorization', `Bearer ${admin1Token}`)
             .send({ signer: ADMIN_2 });
 
-         expect(res.status).toBe(200);
-         expect(res.body.data.executed).toBe(true);
+         expect(res.status).toBe(202);
+         expect(res.body.data.executed).toBe(false);
+         expect(res.body.data.status).toBe('pending_execution');
          expect(res.body.data.approvalCount).toBe(2); // Only 2 distinct signers
       });
 
-      it('should prevent double execution on concurrent threshold reaching', async () => {
+      it('should only approve once on concurrent threshold reaching', async () => {
          // This test simulates the race condition where two signers submit
          // signatures simultaneously when threshold is about to be reached
          const createRes = await request(app)
@@ -588,8 +590,8 @@ describe('Multisig Proposal Queue API (#961)', () => {
             .send({ signer: ADMIN_1 });
 
          // Second and third signers attempt to sign concurrently
-         // In a real concurrent scenario, both would see count=1 and both try to execute
-         // But due to DB transaction, only one should succeed in marking executed
+         // In a real concurrent scenario, both would see count=1 and both try to reach threshold
+         // But due to the DB transaction, only one should succeed in marking pending_execution
          const [res2, res3] = await Promise.all([
             request(app)
                .post(`/admin/proposals/${proposalId}/sign`)
@@ -601,19 +603,22 @@ describe('Multisig Proposal Queue API (#961)', () => {
                .send({ signer: ADMIN_3 }),
          ]);
 
-         // Both should succeed (200) but only one should have executed=true
-         const executedCount = [res2, res3].filter(
-            r => r.body.data?.executed === true
+         // Only one request should report the approval; the other sees the
+         // proposal already waiting for execution.
+         const approvedCount = [res2, res3].filter(
+            r => r.body.data?.status === 'pending_execution'
          ).length;
-         expect(executedCount).toBe(1);
+         expect(approvedCount).toBe(1);
          expect(
-            [res2, res3].every(r => r.status === 200 || r.status === 409)
+            [res2, res3].every(
+               r => r.status === 202 || r.status === 400 || r.status === 409
+            )
          ).toBe(true);
       });
    });
 
    describe('Proposal lifecycle', () => {
-      it('should enforce valid state transitions: pending -> executed', async () => {
+      it('should enforce valid state transitions: pending -> pending_execution', async () => {
          const createRes = await request(app)
             .post('/admin/proposals')
             .set('Authorization', `Bearer ${admin1Token}`)
@@ -631,7 +636,7 @@ describe('Multisig Proposal Queue API (#961)', () => {
             .set('Authorization', `Bearer ${admin1Token}`)
             .send({ signer: ADMIN_2 });
 
-         expect(res.body.data.status).toBe('executed');
+         expect(res.body.data.status).toBe('pending_execution');
       });
 
       it('should enforce valid state transitions: pending -> rejected', async () => {
@@ -671,7 +676,7 @@ describe('Multisig Proposal Queue API (#961)', () => {
          expect(res.status).toBe(400);
       });
 
-      it('should not allow rejection after execution', async () => {
+      it('should not allow rejection after approval', async () => {
          const createRes = await request(app)
             .post('/admin/proposals')
             .set('Authorization', `Bearer ${admin1Token}`)

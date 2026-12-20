@@ -5,7 +5,11 @@ model MultisigProposal {
   proposalId      String   @unique
   changeType      String
   payload         Json
-  status          String   @default("pending") // pending | executed | rejected
+  /// pending until the threshold is met, then pending_execution while the
+  /// change awaits submission on-chain. `executed` is only set once the
+  /// transaction hash is known.
+  status          String   @default("pending") // pending | pending_execution | executed | rejected
+  txHash          String?
   threshold       Int      @default(2)
   totalSigners    Int      @default(3)
   proposedBy      String

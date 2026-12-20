@@ -8,9 +8,16 @@
       "url": "https://github.com/accesslayerorg/accesslayer-server.git"
    },
    "packageManager": "pnpm@10.6.5",
+   "engines": {
+      "node": ">=20.0.0 <21",
+      "pnpm": ">=10.6.5 <11"
+   },
    "pnpm": {
       "overrides": {
          "cross-spawn@<7.1.0": "7.1.2"
+      },
+      "patchedDependencies": {
+         "@whatwg-node/fetch@0.10.13": "patches/@whatwg-node__fetch@0.10.13.patch"
       }
    },
    "scripts": {
@@ -21,6 +28,8 @@
       "test": "jest",
       "format": "prettier --write .",
       "format:check": "prettier --check .",
+      "check:dependencies": "node scripts/check-dependencies.mjs",
+      "smoke:api": "node scripts/smoke-api.mjs",
       "lint": "eslint . --ext .js,.ts,.jsx,.tsx",
       "lint:fix": "eslint . --ext .js,.ts,.jsx,.tsx --fix",
       "check": "pnpm lint && pnpm build",
@@ -28,13 +37,15 @@
       "lint-staged": "lint-staged",
       "db:up": "docker compose up -d postgres",
       "db:down": "docker compose down",
+      "db:reset": "docker compose down -v && docker compose up -d postgres",
+      "db:test:up": "docker compose --profile test up -d postgres-test",
       "db:logs": "docker compose logs -f postgres",
       "generate": "pnpm exec prisma generate",
       "migrate": "pnpm exec prisma migrate dev",
       "studio": "pnpm exec prisma studio",
       "validate-api": "tspec validate",
       "docs:generate": "ts-node --transpile-only src/docs/generate.ts",
-      "bundle": "bash src/scripts/bundle-code.sh",
+      "docs:data-model": "node scripts/generate-data-model.cjs",
       "loadtest:seed": "ts-node --transpile-only loadtest/seed.ts",
       "loadtest:smoke": "k6 run --summary-export=loadtest-summary.json loadtest/smoke.js",
       "loadtest:soak": "k6 run --summary-export=loadtest-summary.json loadtest/soak.js"

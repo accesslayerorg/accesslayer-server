@@ -22,7 +22,7 @@ jobs:
          - name: Setup Node.js
            uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
            with:
-              node-version: 20
+              node-version-file: .nvmrc
               cache: pnpm
 
          - name: Install dependencies
@@ -34,11 +34,26 @@ jobs:
          - name: Generate Prisma client
            run: pnpm exec prisma generate
 
+         - name: Check Prisma data model reference
+           run: pnpm docs:data-model --check
+
+         - name: Vesting calculation unit tests
+           run: pnpm test --runInBand --runTestsByPath src/modules/vesting/vesting.service.test.ts
+
          - name: Lint
            run: pnpm lint
 
+         - name: Check import cycles and module boundaries
+           run: pnpm check:dependencies
+
          - name: Build
            run: pnpm build
+
+         - name: Test email timestamps and reorg guard
+           run: >-
+              pnpm test --runInBand --runTestsByPath
+              src/utils/mail.utils.test.ts
+              src/modules/indexer/reorg-guard.service.test.ts
 
          - name: Check OpenAPI spec is up to date
            run: |
@@ -76,7 +91,7 @@ jobs:
               version: 10.6.5
          - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
            with:
-              node-version: 20
+              node-version-file: .nvmrc
               cache: pnpm
          - run: pnpm install --frozen-lockfile
          - run: pnpm exec prisma generate
@@ -144,7 +159,7 @@ jobs:
 
          - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
            with:
-              node-version: 20
+              node-version-file: .nvmrc
               cache: pnpm
 
          - run: pnpm install --frozen-lockfile
@@ -212,7 +227,7 @@ jobs:
 
          - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
            with:
-              node-version: 20
+              node-version-file: .nvmrc
               cache: pnpm
 
          - run: pnpm install --frozen-lockfile
@@ -221,6 +236,32 @@ jobs:
          # no doc comment and is not in scripts/error-catalog-baseline.json (#1326).
          - name: Verify contract error catalog
            run: pnpm exec ts-node --transpile-only scripts/build-error-catalog.ts --contracts-dir contracts-src --check
+
+   contract-event-fixtures:
+      # Fails when an event of the pinned contracts revision changed, or when an
+      # event is neither handled by the server nor listed as ignored (#1495).
+      # Update the pin as described in docs/contract-event-fixtures.md.
+      runs-on: ubuntu-latest
+
+      steps:
+         - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+         - name: Read pinned contracts revision
+           id: pin
+           run: echo "sha=$(tr -d '[:space:]' < contracts-revision.txt)" >> "$GITHUB_OUTPUT"
+
+         - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+           with:
+              repository: accesslayerorg/accesslayer-contracts
+              ref: ${{ steps.pin.outputs.sha }}
+              path: contracts-src
+
+         - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+           with:
+              node-version: 20
+
+         - name: Check contract event fixtures
+           run: node scripts/check-event-fixtures.cjs --contracts-dir contracts-src --check
 
    migration-safety:
       # Checks only migrations added or changed by the pull request against the
@@ -242,7 +283,7 @@ jobs:
          - name: Setup Node.js
            uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
            with:
-              node-version: 20
+              node-version-file: .nvmrc
               cache: pnpm
 
          - run: pnpm install --frozen-lockfile

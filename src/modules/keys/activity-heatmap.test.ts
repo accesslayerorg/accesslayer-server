@@ -12,6 +12,7 @@ import {
 
 jest.mock('../../utils/prisma.utils', () => ({
    prisma: {
+      $executeRaw: jest.fn().mockResolvedValue(1),
       trade: {
          findMany: jest.fn(),
       },

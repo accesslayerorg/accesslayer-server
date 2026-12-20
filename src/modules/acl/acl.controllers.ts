@@ -60,6 +60,7 @@ export async function httpListAcl(
             contractAddress: item.contractAddress,
             permittedFunctions: item.permittedFunctions,
             addedBy: item.addedBy,
+            status: item.status,
             createdAt: item.createdAt.toISOString(),
             updatedAt: item.updatedAt.toISOString(),
          })),
@@ -80,8 +81,10 @@ export async function httpListAcl(
 
 /**
  * POST /admin/acl
- * Add a contract address and its permitted function list to the on-chain
- * ACL whitelist. Requires admin JWT + 2-of-3 multisig signatures.
+ * Add a contract address and its permitted function list to the ACL
+ * whitelist. Requires admin JWT + 2-of-3 multisig signatures. The
+ * whitelist_contract call is not submitted yet, so the row is stored as
+ * `pending` and the response is 202.
  */
 export async function httpAddAcl(
    req: AdminRequest,
@@ -113,9 +116,10 @@ export async function httpAddAcl(
             contractAddress: entry.contractAddress,
             permittedFunctions: entry.permittedFunctions,
             addedBy: entry.addedBy,
+            status: entry.status,
             createdAt: entry.createdAt.toISOString(),
          },
-         201
+         202
       );
    } catch (error) {
       if (error instanceof MultisigVerificationError) {
@@ -133,8 +137,9 @@ export async function httpAddAcl(
 
 /**
  * DELETE /admin/acl/:contractId
- * Remove a contract from the on-chain ACL whitelist. Requires admin JWT +
- * 2-of-3 multisig signatures.
+ * Mark a contract as removing from the ACL whitelist. Requires admin JWT +
+ * 2-of-3 multisig signatures. The revoke_contract call is not submitted
+ * yet, so the row is kept with status `removing` and the response is 202.
  */
 export async function httpRemoveAcl(
    req: AdminRequest,
@@ -168,11 +173,15 @@ export async function httpRemoveAcl(
          actor: req.adminId || 'unknown',
       });
 
-      sendSuccess(res, {
-         id: removed.id,
-         contractAddress: removed.contractAddress,
-         removed: true,
-      });
+      sendSuccess(
+         res,
+         {
+            id: removed.id,
+            contractAddress: removed.contractAddress,
+            status: removed.status,
+         },
+         202
+      );
    } catch (error) {
       if (error instanceof MultisigVerificationError) {
          sendForbidden(res, error.message);
