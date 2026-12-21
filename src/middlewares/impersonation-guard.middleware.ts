@@ -12,7 +12,7 @@
 import { NextFunction, Request, Response } from 'express';
 import jwt from 'jsonwebtoken';
 import { envConfig } from '../config';
-import { extractBearerToken } from '../utils/jwt.utils';
+import { extractBearerToken, getJwtVerifyOptions } from '../utils/jwt.utils';
 import { prisma } from '../utils/prisma.utils';
 import { ErrorCode, sendError } from '../utils/api-response.utils';
 import { logger } from '../utils/logger.utils';
@@ -77,10 +77,11 @@ export async function impersonationGuard(
    // will reject it.
    let claims: jwt.JwtPayload;
    try {
-      claims = jwt.verify(token, envConfig.JWT_SECRET, {
-         issuer: envConfig.JWT_ISSUER,
-         ignoreExpiration: true,
-      }) as jwt.JwtPayload;
+      claims = jwt.verify(
+         token,
+         envConfig.JWT_SECRET,
+         getJwtVerifyOptions({ ignoreExpiration: true })
+      ) as jwt.JwtPayload;
    } catch {
       next();
       return;

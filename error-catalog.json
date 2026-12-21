@@ -9148,6 +9148,1280 @@
                ]
             },
             {
+               "version": "src-aeffc226f8c7825f",
+               "wasmHash": null,
+               "sourceCommit": null,
+               "errors": [
+                  {
+                     "enum": "Error",
+                     "name": "Unauthorized",
+                     "code": 1,
+                     "message": null,
+                     "suggestedAction": "Sign the request with an account that holds the required authorization, then retry.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "Error",
+                     "name": "InvalidAmount",
+                     "code": 2,
+                     "message": null,
+                     "suggestedAction": "Correct the invalid input and retry.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "Error",
+                     "name": "CapExceeded",
+                     "code": 3,
+                     "message": null,
+                     "suggestedAction": "Review the error and retry after correcting the request or waiting for contract state to change.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "Error",
+                     "name": "NoTrigger",
+                     "code": 4,
+                     "message": null,
+                     "suggestedAction": "Review the error and retry after correcting the request or waiting for contract state to change.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "Error",
+                     "name": "Expired",
+                     "code": 5,
+                     "message": null,
+                     "suggestedAction": "Wait for the required time window to pass, then retry.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "Error",
+                     "name": "AlreadyClaimed",
+                     "code": 6,
+                     "message": null,
+                     "suggestedAction": "Do not repeat this operation; read the current state before retrying.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "Error",
+                     "name": "ReserveViolation",
+                     "code": 7,
+                     "message": null,
+                     "suggestedAction": "Review the error and retry after correcting the request or waiting for contract state to change.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "Error",
+                     "name": "InvalidPrice",
+                     "code": 8,
+                     "message": null,
+                     "suggestedAction": "Correct the invalid input and retry.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "Error",
+                     "name": "KeyPriceNotSet",
+                     "code": 9,
+                     "message": null,
+                     "suggestedAction": "Confirm the referenced entity exists and is set up, then retry.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "Error",
+                     "name": "InvalidThresholdBps",
+                     "code": 10,
+                     "message": null,
+                     "suggestedAction": "Correct the invalid input and retry.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "Error",
+                     "name": "PriceAboveThreshold",
+                     "code": 11,
+                     "message": null,
+                     "suggestedAction": "Correct the invalid input and retry.",
+                     "actionSource": "derived"
+                  }
+               ]
+            }
+         ]
+      },
+      "keeper-registry": {
+         "versions": [
+            {
+               "version": "src-8c37e1322524dc70",
+               "wasmHash": null,
+               "sourceCommit": null,
+               "errors": [
+                  {
+                     "enum": "KeyStakingError",
+                     "name": "NotPositiveAmount",
+                     "code": 1,
+                     "message": null,
+                     "suggestedAction": "Correct the invalid input and retry.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "KeyStakingError",
+                     "name": "InvalidEpochs",
+                     "code": 2,
+                     "message": null,
+                     "suggestedAction": "Correct the invalid input and retry.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "KeyStakingError",
+                     "name": "StakeNotFound",
+                     "code": 3,
+                     "message": null,
+                     "suggestedAction": "Confirm the referenced entity exists and is set up, then retry.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "KeyStakingError",
+                     "name": "EpochNotComplete",
+                     "code": 4,
+                     "message": "The stake's lock period (or the epoch being distributed) has not ended.",
+                     "suggestedAction": "Review the error and retry after correcting the request or waiting for contract state to change.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "KeyStakingError",
+                     "name": "StakeAlreadyClosed",
+                     "code": 5,
+                     "message": null,
+                     "suggestedAction": "Do not repeat this operation; read the current state before retrying.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "KeyStakingError",
+                     "name": "AlreadyInitialized",
+                     "code": 6,
+                     "message": null,
+                     "suggestedAction": "Do not repeat this operation; read the current state before retrying.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "KeyStakingError",
+                     "name": "NotInitialized",
+                     "code": 7,
+                     "message": null,
+                     "suggestedAction": "Confirm the referenced entity exists and is set up, then retry.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "KeyStakingError",
+                     "name": "EpochEnded",
+                     "code": 8,
+                     "message": "The epoch being funded has already ended.",
+                     "suggestedAction": "Review the error and retry after correcting the request or waiting for contract state to change.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "KeyStakingError",
+                     "name": "EpochAlreadyDistributed",
+                     "code": 9,
+                     "message": null,
+                     "suggestedAction": "Do not repeat this operation; read the current state before retrying.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "KeyStakingError",
+                     "name": "ArithmeticOverflow",
+                     "code": 10,
+                     "message": null,
+                     "suggestedAction": "Reduce the amount or value so the result stays in range, then retry.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "KeyStakingError",
+                     "name": "InvalidEpochDuration",
+                     "code": 11,
+                     "message": null,
+                     "suggestedAction": "Correct the invalid input and retry.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "KeyStakingError",
+                     "name": "UnbondingNotReady",
+                     "code": 12,
+                     "message": null,
+                     "suggestedAction": "Review the error and retry after correcting the request or waiting for contract state to change.",
+                     "actionSource": "derived"
+                  }
+               ]
+            }
+         ]
+      },
+      "launch-auction": {
+         "versions": [
+            {
+               "version": "src-24a4d3dec3171a59",
+               "wasmHash": null,
+               "sourceCommit": "9a833d7f7a659e1c98e35ed88ba0639222778efc",
+               "errors": [
+                  {
+                     "enum": "AuctionError",
+                     "name": "BelowMinimum",
+                     "code": 1,
+                     "message": "Bid amount is below the auction's minimum required bid.",
+                     "suggestedAction": "Correct the invalid input and retry.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "AuctionError",
+                     "name": "AuctionNotFound",
+                     "code": 2,
+                     "message": "Specified auction was not found.",
+                     "suggestedAction": "Confirm the referenced entity exists and is set up, then retry.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "AuctionError",
+                     "name": "AuctionExpired",
+                     "code": 3,
+                     "message": "Auction has closed and no longer accepts bids.",
+                     "suggestedAction": "Wait for the required time window to pass, then retry.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "AuctionError",
+                     "name": "AuctionNotClosed",
+                     "code": 4,
+                     "message": "Auction duration has not ended; cannot settle before close.",
+                     "suggestedAction": "Review the error and retry after correcting the request or waiting for contract state to change.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "AuctionError",
+                     "name": "AlreadySettled",
+                     "code": 5,
+                     "message": "Auction has already been settled.",
+                     "suggestedAction": "Do not repeat this operation; read the current state before retrying.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "AuctionError",
+                     "name": "Unauthorized",
+                     "code": 6,
+                     "message": "Caller is not authorized to perform this operation.",
+                     "suggestedAction": "Sign the request with an account that holds the required authorization, then retry.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "AuctionError",
+                     "name": "InvalidSupply",
+                     "code": 7,
+                     "message": "Supply must be strictly greater than zero.",
+                     "suggestedAction": "Correct the invalid input and retry.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "AuctionError",
+                     "name": "InvalidDuration",
+                     "code": 8,
+                     "message": "Auction duration must be strictly greater than zero.",
+                     "suggestedAction": "Correct the invalid input and retry.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "AuctionError",
+                     "name": "InvalidMinBid",
+                     "code": 9,
+                     "message": "Minimum bid must be strictly greater than zero.",
+                     "suggestedAction": "Correct the invalid input and retry.",
+                     "actionSource": "derived"
+                  }
+               ]
+            },
+            {
+               "version": "src-d9febf033b906ecc",
+               "version": "src-3ef0607349319c09",
+               "wasmHash": null,
+               "sourceCommit": null,
+               "errors": [
+                  {
+                     "enum": "AuctionError",
+                     "name": "BelowMinimum",
+                     "code": 1,
+                     "message": "Bid amount is below the auction's minimum required bid.",
+                     "suggestedAction": "Correct the invalid input and retry.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "AuctionError",
+                     "name": "AuctionNotFound",
+                     "code": 2,
+                     "message": "Specified auction was not found.",
+                     "suggestedAction": "Confirm the referenced entity exists and is set up, then retry.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "AuctionError",
+                     "name": "AuctionExpired",
+                     "code": 3,
+                     "message": "Auction has closed and no longer accepts bids.",
+                     "suggestedAction": "Wait for the required time window to pass, then retry.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "AuctionError",
+                     "name": "AuctionNotClosed",
+                     "code": 4,
+                     "message": "Auction duration has not ended; cannot settle before close.",
+                     "suggestedAction": "Review the error and retry after correcting the request or waiting for contract state to change.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "AuctionError",
+                     "name": "AlreadySettled",
+                     "code": 5,
+                     "message": "Auction has already been settled.",
+                     "enum": "KeeperRegistryError",
+                     "name": "AlreadyInitialized",
+                     "code": 1,
+                     "message": null,
+                     "suggestedAction": "Do not repeat this operation; read the current state before retrying.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "KeeperRegistryError",
+                     "name": "AlreadyInitialized",
+                     "code": 1,
+                     "message": null,
+                     "suggestedAction": "Do not repeat this operation; read the current state before retrying.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "AuctionError",
+                     "name": "Unauthorized",
+                     "code": 6,
+                     "message": "Caller is not authorized to perform this operation.",
+                     "suggestedAction": "Sign the request with an account that holds the required authorization, then retry.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "AuctionError",
+                     "name": "InvalidSupply",
+                     "code": 7,
+                     "message": "Supply must be strictly greater than zero.",
+                     "suggestedAction": "Correct the invalid input and retry.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "AuctionError",
+                     "name": "InvalidDuration",
+                     "code": 8,
+                     "message": "Auction duration must be strictly greater than zero.",
+                     "suggestedAction": "Correct the invalid input and retry.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "AuctionError",
+                     "name": "InvalidMinBid",
+                     "code": 9,
+                     "message": "Minimum bid must be strictly greater than zero.",
+                     "suggestedAction": "Correct the invalid input and retry.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "AuctionError",
+                     "name": "ArithmeticOverflow",
+                     "code": 10,
+                     "message": "A bid, escrow, auction counter, or settlement total overflowed.",
+                     "suggestedAction": "Reduce the amount or value so the result stays in range, then retry.",
+                     "actionSource": "derived"
+                  }
+               ]
+            }
+         ]
+      },
+      "leaderboard-contract": {
+         "versions": [
+            {
+               "version": "src-4c31dfc5d982de8c",
+               "wasmHash": null,
+               "sourceCommit": "9a833d7f7a659e1c98e35ed88ba0639222778efc",
+               "errors": [
+                  {
+                     "enum": "Error",
+                     "name": "AlreadyInitialized",
+                     "code": 1,
+                     "enum": "KeeperRegistryError",
+                     "name": "NotInitialized",
+                     "code": 2,
+                     "message": null,
+                     "suggestedAction": "Confirm the referenced entity exists and is set up, then retry.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "KeeperRegistryError",
+                     "name": "NotInitialized",
+                     "code": 2,
+                     "message": null,
+                     "suggestedAction": "Confirm the referenced entity exists and is set up, then retry.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "Error",
+                     "name": "Unauthorized",
+                     "code": 2,
+                     "enum": "KeeperRegistryError",
+                     "name": "Unauthorized",
+                     "code": 3,
+                     "message": null,
+                     "suggestedAction": "Sign the request with an account that holds the required authorization, then retry.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "Error",
+                     "name": "InvalidLimit",
+                     "enum": "KeeperRegistryError",
+                     "name": "Unauthorized",
+                     "code": 3,
+                     "message": null,
+                     "suggestedAction": "Correct the invalid input and retry.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "Error",
+                     "name": "InvalidScore",
+                     "code": 4,
+                     "message": null,
+                     "suggestedAction": "Correct the invalid input and retry.",
+                     "actionSource": "derived"
+                     "enum": "KeeperRegistryError",
+                     "name": "InvalidAmount",
+                     "code": 4,
+                     "message": null,
+                     "suggestedAction": "Correct the invalid input and retry.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "KeeperRegistryError",
+                     "name": "InvalidAmount",
+                     "code": 4,
+                     "message": null,
+                     "suggestedAction": "Correct the invalid input and retry.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "KeeperRegistryError",
+                     "name": "BondTooLow",
+                     "code": 5,
+                     "message": null,
+                     "suggestedAction": "Review the error and retry after correcting the request or waiting for contract state to change.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "KeeperRegistryError",
+                     "name": "BondTooLow",
+                     "code": 5,
+                     "message": null,
+                     "suggestedAction": "Review the error and retry after correcting the request or waiting for contract state to change.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "KeeperRegistryError",
+                     "name": "AlreadyRegistered",
+                     "code": 6,
+                     "message": null,
+                     "suggestedAction": "Do not repeat this operation; read the current state before retrying.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "KeeperRegistryError",
+                     "name": "AlreadyRegistered",
+                     "code": 6,
+                     "message": null,
+                     "suggestedAction": "Do not repeat this operation; read the current state before retrying.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "KeeperRegistryError",
+                     "name": "NotRegistered",
+                     "code": 7,
+                     "message": null,
+                     "suggestedAction": "Confirm the referenced entity exists and is set up, then retry.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "KeeperRegistryError",
+                     "name": "NotRegistered",
+                     "code": 7,
+                     "message": null,
+                     "suggestedAction": "Confirm the referenced entity exists and is set up, then retry.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "KeeperRegistryError",
+                     "name": "UnbondingInProgress",
+                     "code": 8,
+                     "message": null,
+                     "suggestedAction": "Review the error and retry after correcting the request or waiting for contract state to change.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "KeeperRegistryError",
+                     "name": "UnbondingInProgress",
+                     "code": 8,
+                     "message": null,
+                     "suggestedAction": "Review the error and retry after correcting the request or waiting for contract state to change.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "KeeperRegistryError",
+                     "name": "UnbondingNotReady",
+                     "code": 9,
+                     "message": null,
+                     "suggestedAction": "Review the error and retry after correcting the request or waiting for contract state to change.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "KeeperRegistryError",
+                     "name": "UnbondingNotReady",
+                     "code": 9,
+                     "message": null,
+                     "suggestedAction": "Review the error and retry after correcting the request or waiting for contract state to change.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "KeeperRegistryError",
+                     "name": "InsufficientBond",
+                     "code": 10,
+                     "message": null,
+                     "suggestedAction": "Add the missing balance or reduce the amount, then retry.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "KeeperRegistryError",
+                     "name": "InsufficientBond",
+                     "code": 10,
+                     "message": null,
+                     "suggestedAction": "Add the missing balance or reduce the amount, then retry.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "KeeperRegistryError",
+                     "name": "NoRewardPool",
+                     "code": 11,
+                     "message": null,
+                     "suggestedAction": "Review the error and retry after correcting the request or waiting for contract state to change.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "KeeperRegistryError",
+                     "name": "NoRewardPool",
+                     "code": 11,
+                     "message": null,
+                     "suggestedAction": "Review the error and retry after correcting the request or waiting for contract state to change.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "KeeperRegistryError",
+                     "name": "NoSuccessfulActions",
+                     "code": 12,
+                     "message": null,
+                     "suggestedAction": "Review the error and retry after correcting the request or waiting for contract state to change.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "KeeperRegistryError",
+                     "name": "NoSuccessfulActions",
+                     "code": 12,
+                     "message": null,
+                     "suggestedAction": "Review the error and retry after correcting the request or waiting for contract state to change.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "KeeperRegistryError",
+                     "name": "AlreadyRewarded",
+                     "code": 13,
+                     "message": null,
+                     "suggestedAction": "Do not repeat this operation; read the current state before retrying.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "KeeperRegistryError",
+                     "name": "AlreadyRewarded",
+                     "code": 13,
+                     "message": null,
+                     "suggestedAction": "Do not repeat this operation; read the current state before retrying.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "KeeperRegistryError",
+                     "name": "ArithmeticOverflow",
+                     "code": 14,
+                     "message": null,
+                     "suggestedAction": "Reduce the amount or value so the result stays in range, then retry.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "KeeperRegistryError",
+                     "name": "ArithmeticOverflow",
+                     "code": 14,
+                     "message": null,
+                     "suggestedAction": "Reduce the amount or value so the result stays in range, then retry.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "KeeperRegistryError",
+                     "name": "InvalidConfiguration",
+                     "code": 15,
+                     "message": null,
+                     "suggestedAction": "Correct the invalid input and retry.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "KeeperRegistryError",
+                     "name": "InvalidConfiguration",
+                     "code": 15,
+                     "message": null,
+                     "suggestedAction": "Correct the invalid input and retry.",
+                     "actionSource": "derived"
+                  }
+               ]
+            },
+            {
+               "version": "src-5ddbc024ebb6a8a5",
+               "wasmHash": null,
+               "sourceCommit": null,
+               "errors": [
+                  {
+                     "enum": "KeeperRegistryError",
+                     "name": "AlreadyInitialized",
+                     "code": 1,
+                     "message": null,
+                     "suggestedAction": "Do not repeat this operation; read the current state before retrying.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "KeeperRegistryError",
+                     "name": "NotInitialized",
+                     "code": 2,
+                     "message": null,
+                     "suggestedAction": "Confirm the referenced entity exists and is set up, then retry.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "KeeperRegistryError",
+                     "name": "Unauthorized",
+                     "code": 3,
+                     "message": null,
+                     "suggestedAction": "Sign the request with an account that holds the required authorization, then retry.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "KeeperRegistryError",
+                     "name": "InvalidAmount",
+                     "code": 4,
+                     "message": null,
+                     "suggestedAction": "Correct the invalid input and retry.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "KeeperRegistryError",
+                     "name": "BondTooLow",
+                     "code": 5,
+                     "message": null,
+                     "suggestedAction": "Review the error and retry after correcting the request or waiting for contract state to change.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "KeeperRegistryError",
+                     "name": "AlreadyRegistered",
+                     "code": 6,
+                     "message": null,
+                     "suggestedAction": "Do not repeat this operation; read the current state before retrying.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "KeeperRegistryError",
+                     "name": "NotRegistered",
+                     "code": 7,
+                     "message": null,
+                     "suggestedAction": "Confirm the referenced entity exists and is set up, then retry.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "KeeperRegistryError",
+                     "name": "UnbondingInProgress",
+                     "code": 8,
+                     "message": null,
+                     "suggestedAction": "Review the error and retry after correcting the request or waiting for contract state to change.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "KeeperRegistryError",
+                     "name": "UnbondingNotReady",
+                     "code": 9,
+                     "message": null,
+                     "suggestedAction": "Review the error and retry after correcting the request or waiting for contract state to change.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "KeeperRegistryError",
+                     "name": "InsufficientBond",
+                     "code": 10,
+                     "message": null,
+                     "suggestedAction": "Add the missing balance or reduce the amount, then retry.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "KeeperRegistryError",
+                     "name": "NoRewardPool",
+                     "code": 11,
+                     "message": null,
+                     "suggestedAction": "Review the error and retry after correcting the request or waiting for contract state to change.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "KeeperRegistryError",
+                     "name": "NoSuccessfulActions",
+                     "code": 12,
+                     "message": null,
+                     "suggestedAction": "Review the error and retry after correcting the request or waiting for contract state to change.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "KeeperRegistryError",
+                     "name": "AlreadyRewarded",
+                     "code": 13,
+                     "message": null,
+                     "suggestedAction": "Do not repeat this operation; read the current state before retrying.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "KeeperRegistryError",
+                     "name": "ArithmeticOverflow",
+                     "code": 14,
+                     "message": null,
+                     "suggestedAction": "Reduce the amount or value so the result stays in range, then retry.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "KeeperRegistryError",
+                     "name": "InvalidConfiguration",
+                     "code": 15,
+                     "message": null,
+                     "suggestedAction": "Correct the invalid input and retry.",
+                     "actionSource": "derived"
+                  }
+               ]
+            }
+         ]
+      },
+      "key-analytics": {
+         "versions": [
+            {
+               "version": "src-678dd89a67ec37ad",
+               "wasmHash": null,
+               "sourceCommit": "9a833d7f7a659e1c98e35ed88ba0639222778efc",
+               "errors": [
+                  {
+                     "enum": "AnalyticsSnapshotError",
+                     "name": "SnapshotExists",
+                     "code": 1,
+                     "message": "A snapshot for this key and date already exists.",
+                     "suggestedAction": "Review the error and retry after correcting the request or waiting for contract state to change.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "AnalyticsSnapshotError",
+                     "name": "SnapshotNotFound",
+                     "code": 2,
+                     "message": "No snapshot was found for this key and date.",
+                     "suggestedAction": "Confirm the referenced entity exists and is set up, then retry.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "AnalyticsSnapshotError",
+                     "name": "InvalidRange",
+                     "code": 3,
+                     "message": "`from_date` is strictly greater than `to_date`.",
+                     "suggestedAction": "Correct the invalid input and retry.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "AnalyticsSnapshotError",
+                     "name": "RangeTooLarge",
+                     "code": 4,
+                     "message": "Requested date range span exceeds [`MAX_SNAPSHOT_RANGE_DAYS`].",
+                     "suggestedAction": "Correct the invalid input and retry.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "AnalyticsSnapshotError",
+                     "name": "AlreadyInitialized",
+                     "code": 5,
+                     "message": "Contract is already initialized.",
+                     "suggestedAction": "Do not repeat this operation; read the current state before retrying.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "AnalyticsSnapshotError",
+                     "name": "NotInitialized",
+                     "code": 6,
+                     "message": "Contract has not been initialized with the creator-keys address.",
+                     "suggestedAction": "Confirm the referenced entity exists and is set up, then retry.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "AnalyticsSnapshotError",
+                     "name": "MetricFetchFailed",
+                     "code": 7,
+                     "message": "Cross-contract metric fetch failed or metric source returned an error.",
+                     "suggestedAction": "Review the error and retry after correcting the request or waiting for contract state to change.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "AnalyticsSnapshotError",
+                     "name": "ArithmeticOverflow",
+                     "code": 8,
+                     "message": "Arithmetic overflow occurred while computing market capitalization.",
+                     "suggestedAction": "Reduce the amount or value so the result stays in range, then retry.",
+                     "actionSource": "derived"
+                  }
+               ]
+            }
+         ]
+      },
+      "key-discovery-registry": {
+         "versions": [
+            {
+               "version": "src-0d0aba506d6cacb0",
+               "wasmHash": null,
+               "sourceCommit": "9a833d7f7a659e1c98e35ed88ba0639222778efc",
+               "errors": [
+                  {
+                     "enum": "DiscoveryError",
+                     "name": "AlreadyInitialised",
+                     "code": 1,
+                     "message": null,
+                     "suggestedAction": "Do not repeat this operation; read the current state before retrying.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "DiscoveryError",
+                     "name": "NotInitialised",
+                     "code": 2,
+                     "message": null,
+                     "suggestedAction": "Review the error and retry after correcting the request or waiting for contract state to change.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "DiscoveryError",
+                     "name": "Unauthorized",
+                     "code": 3,
+                     "message": null,
+                     "suggestedAction": "Sign the request with an account that holds the required authorization, then retry.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "DiscoveryError",
+                     "name": "AlreadyRegistered",
+                     "code": 4,
+                     "message": null,
+                     "suggestedAction": "Do not repeat this operation; read the current state before retrying.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "DiscoveryError",
+                     "name": "KeyNotRegistered",
+                     "code": 5,
+                     "message": null,
+                     "suggestedAction": "Confirm the referenced entity exists and is set up, then retry.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "DiscoveryError",
+                     "name": "NotPositiveAmount",
+                     "code": 6,
+                     "message": null,
+                     "suggestedAction": "Correct the invalid input and retry.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "DiscoveryError",
+                     "name": "ArithmeticOverflow",
+                     "code": 7,
+                     "message": null,
+                     "suggestedAction": "Reduce the amount or value so the result stays in range, then retry.",
+                     "actionSource": "derived"
+                  }
+               ]
+            }
+         ]
+      },
+      "key-dividend-contract": {
+         "versions": [
+            {
+               "version": "src-ea0fd6c487fa35e4",
+               "wasmHash": null,
+               "sourceCommit": null,
+               "errors": [
+                  {
+                     "enum": "KeyDividendError",
+                     "name": "Overflow",
+                     "code": 3,
+                     "message": null,
+                     "suggestedAction": "Reduce the amount or value so the result stays in range, then retry.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "KeyDividendError",
+                     "name": "NoDividendClaimable",
+                     "code": 19,
+                     "message": null,
+                     "suggestedAction": "Review the error and retry after correcting the request or waiting for contract state to change.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "KeyDividendError",
+                     "name": "ZeroDistributionAmount",
+                     "code": 20,
+                     "message": null,
+                     "suggestedAction": "Correct the invalid input and retry.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "KeyDividendError",
+                     "name": "NoKeyHolders",
+                     "code": 21,
+                     "message": null,
+                     "suggestedAction": "Review the error and retry after correcting the request or waiting for contract state to change.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "KeyDividendError",
+                     "name": "AlreadyClaimed",
+                     "code": 23,
+                     "message": null,
+                     "suggestedAction": "Do not repeat this operation; read the current state before retrying.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "KeyDividendError",
+                     "name": "DeadlinePassed",
+                     "code": 41,
+                     "message": null,
+                     "suggestedAction": "Review the error and retry after correcting the request or waiting for contract state to change.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "KeyDividendError",
+                     "name": "ProposalNotFound",
+                     "code": 45,
+                     "message": null,
+                     "suggestedAction": "Confirm the referenced entity exists and is set up, then retry.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "KeyDividendError",
+                     "name": "SnapshotNotFound",
+                     "code": 71,
+                     "message": null,
+                     "suggestedAction": "Confirm the referenced entity exists and is set up, then retry.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "KeyDividendError",
+                     "name": "TimelockNotElapsed",
+                     "code": 74,
+                     "message": null,
+                     "suggestedAction": "Wait for the required time window to pass, then retry.",
+                     "actionSource": "derived"
+                  }
+               ]
+            },
+            {
+               "version": "src-8bb5e5ae01b91103",
+               "wasmHash": null,
+               "sourceCommit": null,
+               "errors": [
+                  {
+                     "enum": "KeyDividendError",
+                     "name": "Overflow",
+                     "code": 3,
+                     "message": null,
+                     "suggestedAction": "Reduce the amount or value so the result stays in range, then retry.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "KeyDividendError",
+                     "name": "NoDividendClaimable",
+                     "code": 19,
+                     "message": null,
+                     "suggestedAction": "Review the error and retry after correcting the request or waiting for contract state to change.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "KeyDividendError",
+                     "name": "ZeroDistributionAmount",
+                     "code": 20,
+                     "message": null,
+                     "suggestedAction": "Correct the invalid input and retry.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "KeyDividendError",
+                     "name": "NoKeyHolders",
+                     "code": 21,
+                     "message": null,
+                     "suggestedAction": "Review the error and retry after correcting the request or waiting for contract state to change.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "KeyDividendError",
+                     "name": "AlreadyClaimed",
+                     "code": 23,
+                     "message": null,
+                     "suggestedAction": "Do not repeat this operation; read the current state before retrying.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "KeyDividendError",
+                     "name": "DeadlinePassed",
+                     "code": 41,
+                     "message": null,
+                     "suggestedAction": "Review the error and retry after correcting the request or waiting for contract state to change.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "KeyDividendError",
+                     "name": "ProposalNotFound",
+                     "code": 45,
+                     "message": null,
+                     "suggestedAction": "Confirm the referenced entity exists and is set up, then retry.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "KeyDividendError",
+                     "name": "SnapshotNotFound",
+                     "code": 71,
+                     "message": null,
+                     "suggestedAction": "Confirm the referenced entity exists and is set up, then retry.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "KeyDividendError",
+                     "name": "TimelockNotElapsed",
+                     "code": 74,
+                     "message": null,
+                     "suggestedAction": "Wait for the required time window to pass, then retry.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "KeyDividendError",
+                     "name": "UnsupportedToken",
+                     "code": 200,
+                     "message": null,
+                     "suggestedAction": "Correct the invalid input and retry.",
+                     "actionSource": "derived"
+                  }
+               ]
+            }
+         ]
+      },
+      "key-health-score": {
+         "versions": [
+            {
+               "version": "src-62df9268668b2dc0",
+               "wasmHash": null,
+               "sourceCommit": null,
+               "errors": [
+                  {
+                     "enum": "HealthScoreError",
+                     "name": "AlreadyInitialized",
+                     "code": 1,
+                     "message": null,
+                     "suggestedAction": "Do not repeat this operation; read the current state before retrying.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "HealthScoreError",
+                     "name": "Unauthorized",
+                     "code": 2,
+                     "message": null,
+                     "suggestedAction": "Sign the request with an account that holds the required authorization, then retry.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "HealthScoreError",
+                     "name": "InvalidWeights",
+                     "code": 3,
+                     "message": null,
+                     "suggestedAction": "Correct the invalid input and retry.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "HealthScoreError",
+                     "name": "InsufficientHealth",
+                     "code": 4,
+                     "message": null,
+                     "suggestedAction": "Add the missing balance or reduce the amount, then retry.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "HealthScoreError",
+                     "name": "ArithmeticOverflow",
+                     "code": 5,
+                     "message": null,
+                     "suggestedAction": "Reduce the amount or value so the result stays in range, then retry.",
+                     "actionSource": "derived"
+                  }
+               ]
+            }
+         ]
+      },
+      "key-liquidity-depth": {
+         "versions": [
+            {
+               "version": "src-5c52f8f310116cd6",
+               "wasmHash": null,
+               "sourceCommit": "9a833d7f7a659e1c98e35ed88ba0639222778efc",
+               "errors": [
+                  {
+                     "enum": "LiquidityDepthError",
+                     "name": "InvalidPrice",
+                     "code": 1,
+                     "message": "Price must be strictly positive (> 0).",
+                     "suggestedAction": "Correct the invalid input and retry.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "LiquidityDepthError",
+                     "name": "InvalidAmount",
+                     "code": 2,
+                     "message": "Amount must be strictly positive (> 0).",
+                     "suggestedAction": "Correct the invalid input and retry.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "LiquidityDepthError",
+                     "name": "PriceLevelNotFound",
+                     "code": 3,
+                     "message": "Price level was not found when attempting to cancel depth.",
+                     "suggestedAction": "Confirm the referenced entity exists and is set up, then retry.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "LiquidityDepthError",
+                     "name": "InsufficientDepth",
+                     "code": 4,
+                     "message": "Cancellation amount exceeds the available depth volume at the price level.",
+                     "suggestedAction": "Add the missing balance or reduce the amount, then retry.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "LiquidityDepthError",
+                     "name": "ArithmeticOverflow",
+                     "code": 5,
+                     "message": "Arithmetic overflow in volume calculation.",
+                     "suggestedAction": "Reduce the amount or value so the result stays in range, then retry.",
+                     "actionSource": "derived"
+                  }
+               ]
+            }
+         ]
+      },
+      "key-staking-contract": {
+         "versions": [
+            {
+               "version": "src-ca2b910793af5228",
+               "wasmHash": null,
+               "sourceCommit": "9a833d7f7a659e1c98e35ed88ba0639222778efc",
+               "errors": [
+                  {
+                     "enum": "KeyStakingError",
+                     "name": "NotPositiveAmount",
+                     "code": 1,
+                     "message": null,
+                     "suggestedAction": "Correct the invalid input and retry.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "KeyStakingError",
+                     "name": "InvalidEpochs",
+                     "code": 2,
+                     "message": null,
+                     "suggestedAction": "Correct the invalid input and retry.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "KeyStakingError",
+                     "name": "StakeNotFound",
+                     "code": 3,
+                     "message": null,
+                     "suggestedAction": "Confirm the referenced entity exists and is set up, then retry.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "KeyStakingError",
+                     "name": "EpochNotComplete",
+                     "code": 4,
+                     "message": "The stake's lock period (or the epoch being distributed) has not ended.",
+                     "suggestedAction": "Review the error and retry after correcting the request or waiting for contract state to change.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "KeyStakingError",
+                     "name": "StakeAlreadyClosed",
+                     "code": 5,
+                     "message": null,
+                     "suggestedAction": "Do not repeat this operation; read the current state before retrying.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "KeyStakingError",
+                     "name": "AlreadyInitialized",
+                     "code": 6,
+                     "message": null,
+                     "suggestedAction": "Do not repeat this operation; read the current state before retrying.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "KeyStakingError",
+                     "name": "NotInitialized",
+                     "code": 7,
+                     "message": null,
+                     "suggestedAction": "Confirm the referenced entity exists and is set up, then retry.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "KeyStakingError",
+                     "name": "EpochEnded",
+                     "code": 8,
+                     "message": "The epoch being funded has already ended.",
+                     "suggestedAction": "Review the error and retry after correcting the request or waiting for contract state to change.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "KeyStakingError",
+                     "name": "EpochAlreadyDistributed",
+                     "code": 9,
+                     "message": null,
+                     "suggestedAction": "Do not repeat this operation; read the current state before retrying.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "KeyStakingError",
+                     "name": "ArithmeticOverflow",
+                     "code": 10,
+                     "message": null,
+                     "suggestedAction": "Reduce the amount or value so the result stays in range, then retry.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "KeyStakingError",
+                     "name": "InvalidEpochDuration",
+                     "code": 11,
+                     "message": null,
+                     "suggestedAction": "Correct the invalid input and retry.",
+                     "actionSource": "derived"
+                  }
+               ]
+            },
+            {
                "version": "src-8c37e1322524dc70",
                "wasmHash": null,
                "sourceCommit": null,
@@ -9419,6 +10693,260 @@
                      "actionSource": "derived"
                   }
                ]
+            },
+            {
+               "version": "src-adb2061cca3d0881",
+               "wasmHash": null,
+               "sourceCommit": null,
+               "errors": [
+                  {
+                     "enum": "AuctionError",
+                     "name": "BelowMinimum",
+                     "code": 1,
+                     "message": "Bid amount is below the auction's minimum required bid.",
+                     "suggestedAction": "Correct the invalid input and retry.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "AuctionError",
+                     "name": "BelowMinimum",
+                     "code": 1,
+                     "message": "Bid amount is below the auction's minimum required bid.",
+                     "suggestedAction": "Correct the invalid input and retry.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "AuctionError",
+                     "name": "AuctionNotFound",
+                     "code": 2,
+                     "message": "Specified auction was not found.",
+                     "suggestedAction": "Confirm the referenced entity exists and is set up, then retry.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "AuctionError",
+                     "name": "AuctionNotFound",
+                     "code": 2,
+                     "message": "Specified auction was not found.",
+                     "suggestedAction": "Confirm the referenced entity exists and is set up, then retry.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "AuctionError",
+                     "name": "AuctionExpired",
+                     "code": 3,
+                     "message": "Auction has closed and no longer accepts bids.",
+                     "suggestedAction": "Wait for the required time window to pass, then retry.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "AuctionError",
+                     "name": "AuctionExpired",
+                     "code": 3,
+                     "message": "Auction has closed and no longer accepts bids.",
+                     "suggestedAction": "Wait for the required time window to pass, then retry.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "AuctionError",
+                     "name": "AuctionNotClosed",
+                     "code": 4,
+                     "message": "Auction duration has not ended; cannot settle before close.",
+                     "suggestedAction": "Review the error and retry after correcting the request or waiting for contract state to change.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "AuctionError",
+                     "name": "AuctionNotClosed",
+                     "code": 4,
+                     "message": "Auction duration has not ended; cannot settle before close.",
+                     "suggestedAction": "Review the error and retry after correcting the request or waiting for contract state to change.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "AuctionError",
+                     "name": "AlreadySettled",
+                     "code": 5,
+                     "message": "Auction has already been settled.",
+                     "suggestedAction": "Do not repeat this operation; read the current state before retrying.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "AuctionError",
+                     "name": "AlreadySettled",
+                     "code": 5,
+                     "message": "Auction has already been settled.",
+                     "suggestedAction": "Do not repeat this operation; read the current state before retrying.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "AuctionError",
+                     "name": "Unauthorized",
+                     "code": 6,
+                     "message": "Caller is not authorized to perform this operation.",
+                     "suggestedAction": "Sign the request with an account that holds the required authorization, then retry.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "AuctionError",
+                     "name": "Unauthorized",
+                     "code": 6,
+                     "message": "Caller is not authorized to perform this operation.",
+                     "suggestedAction": "Sign the request with an account that holds the required authorization, then retry.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "AuctionError",
+                     "name": "InvalidSupply",
+                     "code": 7,
+                     "message": "Supply must be strictly greater than zero.",
+                     "suggestedAction": "Correct the invalid input and retry.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "AuctionError",
+                     "name": "InvalidSupply",
+                     "code": 7,
+                     "message": "Supply must be strictly greater than zero.",
+                     "suggestedAction": "Correct the invalid input and retry.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "AuctionError",
+                     "name": "InvalidDuration",
+                     "code": 8,
+                     "message": "Auction duration must be strictly greater than zero.",
+                     "suggestedAction": "Correct the invalid input and retry.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "AuctionError",
+                     "name": "InvalidDuration",
+                     "code": 8,
+                     "message": "Auction duration must be strictly greater than zero.",
+                     "suggestedAction": "Correct the invalid input and retry.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "AuctionError",
+                     "name": "InvalidMinBid",
+                     "code": 9,
+                     "message": "Minimum bid must be strictly greater than zero.",
+                     "suggestedAction": "Correct the invalid input and retry.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "AuctionError",
+                     "name": "InvalidMinBid",
+                     "code": 9,
+                     "message": "Minimum bid must be strictly greater than zero.",
+                     "suggestedAction": "Correct the invalid input and retry.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "AuctionError",
+                     "name": "ArithmeticOverflow",
+                     "code": 10,
+                     "message": "A bid, escrow, auction counter, or settlement total overflowed.",
+                     "suggestedAction": "Reduce the amount or value so the result stays in range, then retry.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "AuctionError",
+                     "name": "NoWinningBids",
+                     "code": 10,
+                     "message": "Settlement found no winning bid at the clearing index (#1416).",
+                     "suggestedAction": "Review the error and retry after correcting the request or waiting for contract state to change.",
+                     "actionSource": "derived"
+                  }
+               ]
+            },
+            {
+               "version": "src-d9febf033b906ecc",
+               "wasmHash": null,
+               "sourceCommit": null,
+               "errors": [
+                  {
+                     "enum": "AuctionError",
+                     "name": "BelowMinimum",
+                     "code": 1,
+                     "message": "Bid amount is below the auction's minimum required bid.",
+                     "suggestedAction": "Correct the invalid input and retry.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "AuctionError",
+                     "name": "AuctionNotFound",
+                     "code": 2,
+                     "message": "Specified auction was not found.",
+                     "suggestedAction": "Confirm the referenced entity exists and is set up, then retry.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "AuctionError",
+                     "name": "AuctionExpired",
+                     "code": 3,
+                     "message": "Auction has closed and no longer accepts bids.",
+                     "suggestedAction": "Wait for the required time window to pass, then retry.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "AuctionError",
+                     "name": "AuctionNotClosed",
+                     "code": 4,
+                     "message": "Auction duration has not ended; cannot settle before close.",
+                     "suggestedAction": "Review the error and retry after correcting the request or waiting for contract state to change.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "AuctionError",
+                     "name": "AlreadySettled",
+                     "code": 5,
+                     "message": "Auction has already been settled.",
+                     "suggestedAction": "Do not repeat this operation; read the current state before retrying.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "AuctionError",
+                     "name": "Unauthorized",
+                     "code": 6,
+                     "message": "Caller is not authorized to perform this operation.",
+                     "suggestedAction": "Sign the request with an account that holds the required authorization, then retry.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "AuctionError",
+                     "name": "InvalidSupply",
+                     "code": 7,
+                     "message": "Supply must be strictly greater than zero.",
+                     "suggestedAction": "Correct the invalid input and retry.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "AuctionError",
+                     "name": "InvalidDuration",
+                     "code": 8,
+                     "message": "Auction duration must be strictly greater than zero.",
+                     "suggestedAction": "Correct the invalid input and retry.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "AuctionError",
+                     "name": "InvalidMinBid",
+                     "code": 9,
+                     "message": "Minimum bid must be strictly greater than zero.",
+                     "suggestedAction": "Correct the invalid input and retry.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "AuctionError",
+                     "name": "ArithmeticOverflow",
+                     "code": 10,
+                     "message": "A bid, escrow, auction counter, or settlement total overflowed.",
+                     "suggestedAction": "Reduce the amount or value so the result stays in range, then retry.",
+                     "actionSource": "derived"
+                  }
+               ]
             }
          ]
       },
@@ -9472,6 +11000,18 @@
                "wasmHash": null,
                "sourceCommit": "9a833d7f7a659e1c98e35ed88ba0639222778efc",
                "errors": [
+                  {
+                     "enum": "LpRewardError",
+                     "name": "NotPositiveAmount",
+                     "code": 1,
+                     "message": null,
+                     "suggestedAction": "Correct the invalid input and retry.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "LpRewardError",
+                     "name": "PositionNotFound",
+                     "code": 2,
                   {
                      "enum": "LpRewardError",
                      "name": "NotPositiveAmount",
@@ -9895,7 +11435,286 @@
                ]
             },
             {
-               "version": "src-4b0c586386bade9f",
+               "version": "src-dd45047aac524782",
+               "wasmHash": null,
+               "sourceCommit": null,
+               "errors": [
+                  {
+                     "enum": "ReservationError",
+                     "name": "AlreadyInitialized",
+                     "code": 1,
+                     "message": null,
+                     "suggestedAction": "Do not repeat this operation; read the current state before retrying.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "ReservationError",
+                     "name": "AlreadyInitialized",
+                     "code": 1,
+                     "message": null,
+                     "suggestedAction": "Do not repeat this operation; read the current state before retrying.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "ReservationError",
+                     "name": "NotInitialized",
+                     "code": 2,
+                     "message": null,
+                     "suggestedAction": "Confirm the referenced entity exists and is set up, then retry.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "ReservationError",
+                     "name": "NotInitialized",
+                     "code": 2,
+                     "message": null,
+                     "suggestedAction": "Confirm the referenced entity exists and is set up, then retry.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "ReservationError",
+                     "name": "Unauthorized",
+                     "code": 3,
+                     "message": null,
+                     "suggestedAction": "Sign the request with an account that holds the required authorization, then retry.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "ReservationError",
+                     "name": "Unauthorized",
+                     "code": 3,
+                     "message": null,
+                     "suggestedAction": "Sign the request with an account that holds the required authorization, then retry.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "ReservationError",
+                     "name": "AlreadyOpen",
+                     "code": 4,
+                     "message": null,
+                     "suggestedAction": "Do not repeat this operation; read the current state before retrying.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "ReservationError",
+                     "name": "AlreadyOpen",
+                     "code": 4,
+                     "message": null,
+                     "suggestedAction": "Do not repeat this operation; read the current state before retrying.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "ReservationError",
+                     "name": "SaleNotFound",
+                     "code": 5,
+                     "message": null,
+                     "suggestedAction": "Confirm the referenced entity exists and is set up, then retry.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "ReservationError",
+                     "name": "SaleNotFound",
+                     "code": 5,
+                     "message": null,
+                     "suggestedAction": "Confirm the referenced entity exists and is set up, then retry.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "ReservationError",
+                     "name": "InvalidConfiguration",
+                     "code": 6,
+                     "message": null,
+                     "suggestedAction": "Correct the invalid input and retry.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "ReservationError",
+                     "name": "InvalidConfiguration",
+                     "code": 6,
+                     "message": null,
+                     "suggestedAction": "Correct the invalid input and retry.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "ReservationError",
+                     "name": "InvalidAmount",
+                     "code": 7,
+                     "message": null,
+                     "suggestedAction": "Correct the invalid input and retry.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "ReservationError",
+                     "name": "InvalidAmount",
+                     "code": 7,
+                     "message": null,
+                     "suggestedAction": "Correct the invalid input and retry.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "ReservationError",
+                     "name": "ReservationClosed",
+                     "code": 8,
+                     "message": null,
+                     "suggestedAction": "Review the error and retry after correcting the request or waiting for contract state to change.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "ReservationError",
+                     "name": "ReservationClosed",
+                     "code": 8,
+                     "message": null,
+                     "suggestedAction": "Review the error and retry after correcting the request or waiting for contract state to change.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "ReservationError",
+                     "name": "ReservationExists",
+                     "code": 9,
+                     "message": null,
+                     "suggestedAction": "Review the error and retry after correcting the request or waiting for contract state to change.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "ReservationError",
+                     "name": "ReservationExists",
+                     "code": 9,
+                     "message": null,
+                     "suggestedAction": "Review the error and retry after correcting the request or waiting for contract state to change.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "ReservationError",
+                     "name": "NoReservation",
+                     "code": 10,
+                     "message": null,
+                     "suggestedAction": "Review the error and retry after correcting the request or waiting for contract state to change.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "ReservationError",
+                     "name": "NoReservation",
+                     "code": 10,
+                     "message": null,
+                     "suggestedAction": "Review the error and retry after correcting the request or waiting for contract state to change.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "ReservationError",
+                     "name": "CapacityExceeded",
+                     "code": 11,
+                     "message": null,
+                     "suggestedAction": "Review the error and retry after correcting the request or waiting for contract state to change.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "ReservationError",
+                     "name": "CapacityExceeded",
+                     "code": 11,
+                     "message": null,
+                     "suggestedAction": "Review the error and retry after correcting the request or waiting for contract state to change.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "ReservationError",
+                     "name": "WalletCapExceeded",
+                     "code": 12,
+                     "message": null,
+                     "suggestedAction": "Review the error and retry after correcting the request or waiting for contract state to change.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "ReservationError",
+                     "name": "WalletCapExceeded",
+                     "code": 12,
+                     "message": null,
+                     "suggestedAction": "Review the error and retry after correcting the request or waiting for contract state to change.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "ReservationError",
+                     "name": "LaunchNotConfigured",
+                     "code": 13,
+                     "message": null,
+                     "suggestedAction": "Confirm the referenced entity exists and is set up, then retry.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "ReservationError",
+                     "name": "LaunchNotConfigured",
+                     "code": 13,
+                     "message": null,
+                     "suggestedAction": "Confirm the referenced entity exists and is set up, then retry.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "ReservationError",
+                     "name": "ConversionNotOpen",
+                     "code": 14,
+                     "message": null,
+                     "suggestedAction": "Review the error and retry after correcting the request or waiting for contract state to change.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "ReservationError",
+                     "name": "ConversionNotOpen",
+                     "code": 14,
+                     "message": null,
+                     "suggestedAction": "Review the error and retry after correcting the request or waiting for contract state to change.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "ReservationError",
+                     "name": "ConversionWindowClosed",
+                     "code": 15,
+                     "message": null,
+                     "suggestedAction": "Wait for the required time window to pass, then retry.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "ReservationError",
+                     "name": "ConversionWindowClosed",
+                     "code": 15,
+                     "message": null,
+                     "suggestedAction": "Wait for the required time window to pass, then retry.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "ReservationError",
+                     "name": "InsufficientKeys",
+                     "code": 16,
+                     "message": null,
+                     "suggestedAction": "Add the missing balance or reduce the amount, then retry.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "ReservationError",
+                     "name": "InsufficientKeys",
+                     "code": 16,
+                     "message": null,
+                     "suggestedAction": "Add the missing balance or reduce the amount, then retry.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "ReservationError",
+                     "name": "ArithmeticOverflow",
+                     "code": 17,
+                     "message": null,
+                     "suggestedAction": "Reduce the amount or value so the result stays in range, then retry.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "ReservationError",
+                     "name": "ArithmeticOverflow",
+                     "code": 17,
+                     "message": null,
+                     "suggestedAction": "Reduce the amount or value so the result stays in range, then retry.",
+                     "actionSource": "derived"
+                  }
+               ]
+            },
+            {
+               "version": "src-84f9153162502091",
                "wasmHash": null,
                "sourceCommit": null,
                "errors": [
@@ -10033,14 +11852,6 @@
                      "code": 17,
                      "message": null,
                      "suggestedAction": "Reduce the amount or value so the result stays in range, then retry.",
-                     "actionSource": "derived"
-                  },
-                  {
-                     "enum": "ReservationError",
-                     "name": "UnsupportedToken",
-                     "code": 18,
-                     "message": null,
-                     "suggestedAction": "Correct the invalid input and retry.",
                      "actionSource": "derived"
                   }
                ]
@@ -10207,9 +12018,264 @@
       "rating-contract": {
          "versions": [
             {
-               "version": "src-4d958101226d11d8",
+               "version": "src-a9f0a6465113b624",
+               "wasmHash": null,
+               "sourceCommit": null,
+               "errors": [
+                  {
+                     "enum": "Error",
+                     "name": "Unauthorized",
+                     "code": 1,
+                     "message": null,
+                     "suggestedAction": "Sign the request with an account that holds the required authorization, then retry.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "Error",
+                     "name": "NotFound",
+                     "code": 2,
+                     "message": null,
+                     "suggestedAction": "Confirm the referenced entity exists and is set up, then retry.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "Error",
+                     "name": "Phase",
+                     "code": 3,
+                     "message": null,
+                     "suggestedAction": "Review the error and retry after correcting the request or waiting for contract state to change.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "Error",
+                     "name": "InvalidCommitment",
+                     "code": 4,
+                     "message": null,
+                     "suggestedAction": "Correct the invalid input and retry.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "Error",
+                     "name": "AlreadySettled",
+                     "code": 5,
+                     "message": null,
+                     "suggestedAction": "Do not repeat this operation; read the current state before retrying.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "Error",
+                     "name": "InvalidBid",
+                     "code": 6,
+                     "message": null,
+                     "suggestedAction": "Correct the invalid input and retry.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "Error",
+                     "name": "BidNotFound",
+                     "code": 7,
+                     "message": null,
+                     "suggestedAction": "Confirm the referenced entity exists and is set up, then retry.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "Error",
+                     "name": "ArithmeticOverflow",
+                     "code": 8,
+                     "message": null,
+                     "suggestedAction": "Reduce the amount or value so the result stays in range, then retry.",
+                     "actionSource": "derived"
+                  }
+               ]
+            },
+            {
+               "version": "src-60fa74fe1752b82c",
+               "wasmHash": null,
+               "sourceCommit": null,
+               "errors": [
+                  {
+                     "enum": "Error",
+                     "name": "Unauthorized",
+                     "code": 1,
+                     "message": null,
+                     "suggestedAction": "Sign the request with an account that holds the required authorization, then retry.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "Error",
+                     "name": "Unauthorized",
+                     "code": 1,
+                     "message": null,
+                     "suggestedAction": "Sign the request with an account that holds the required authorization, then retry.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "Error",
+                     "name": "NotFound",
+                     "code": 2,
+                     "message": null,
+                     "suggestedAction": "Confirm the referenced entity exists and is set up, then retry.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "Error",
+                     "name": "NotFound",
+                     "code": 2,
+                     "message": null,
+                     "suggestedAction": "Confirm the referenced entity exists and is set up, then retry.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "Error",
+                     "name": "Phase",
+                     "code": 3,
+                     "message": null,
+                     "suggestedAction": "Review the error and retry after correcting the request or waiting for contract state to change.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "Error",
+                     "name": "Phase",
+                     "code": 3,
+                     "message": null,
+                     "suggestedAction": "Confirm the referenced entity exists and is set up, then retry.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "LpRewardError",
+                     "name": "Unauthorized",
+                     "code": 3,
+                     "enum": "Error",
+                     "name": "InvalidCommitment",
+                     "code": 4,
+                     "message": null,
+                     "suggestedAction": "Sign the request with an account that holds the required authorization, then retry.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "LpRewardError",
+                     "name": "NoRewardsPending",
+                     "code": 4,
+                     "message": null,
+                     "suggestedAction": "Wait for the required time window to pass, then retry.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "LpRewardError",
+                     "name": "ZeroLiquidityPool",
+                     "enum": "Error",
+                     "name": "InvalidCommitment",
+                     "code": 4,
+                     "message": null,
+                     "suggestedAction": "Correct the invalid input and retry.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "Error",
+                     "name": "AlreadySettled",
+                     "code": 5,
+                     "message": null,
+                     "suggestedAction": "Correct the invalid input and retry.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "LpRewardError",
+                     "name": "PositionAlreadyClosed",
+                     "code": 6,
+                     "enum": "Error",
+                     "name": "AlreadySettled",
+                     "code": 5,
+                     "message": null,
+                     "suggestedAction": "Do not repeat this operation; read the current state before retrying.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "LpRewardError",
+                     "name": "ArithmeticOverflow",
+                     "code": 7,
+                     "message": null,
+                     "suggestedAction": "Reduce the amount or value so the result stays in range, then retry.",
+                     "actionSource": "derived"
+                  }
+               ]
+            }
+         ]
+      },
+      "multisig-admin": {
+         "versions": [
+            {
+               "version": "src-7bf09d863cc698a7",
                "wasmHash": null,
                "sourceCommit": "9a833d7f7a659e1c98e35ed88ba0639222778efc",
+               "errors": [
+                  {
+                     "enum": "MultisigError",
+                     "name": "AlreadyInitialized",
+                     "code": 1,
+                     "message": null,
+                     "suggestedAction": "Do not repeat this operation; read the current state before retrying.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "MultisigError",
+                     "name": "NotInitialized",
+                     "code": 2,
+                     "enum": "Error",
+                     "name": "InvalidBid",
+                     "code": 6,
+                     "message": null,
+                     "suggestedAction": "Correct the invalid input and retry.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "Error",
+                     "name": "BidNotFound",
+                     "code": 7,
+                     "message": null,
+                     "suggestedAction": "Confirm the referenced entity exists and is set up, then retry.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "MultisigError",
+                     "name": "Unauthorized",
+                     "code": 3,
+                     "message": null,
+                     "suggestedAction": "Sign the request with an account that holds the required authorization, then retry.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "MultisigError",
+                     "name": "InvalidSignerSet",
+                     "code": 4,
+                     "message": null,
+                     "suggestedAction": "Correct the invalid input and retry.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "MultisigError",
+                     "name": "ProposalNotFound",
+                     "code": 5,
+                     "message": null,
+                     "suggestedAction": "Confirm the referenced entity exists and is set up, then retry.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "MultisigError",
+                     "name": "AlreadyVoted",
+                     "code": 6,
+                     "enum": "Error",
+                     "name": "ArithmeticOverflow",
+                     "code": 8,
+                     "message": null,
+                     "suggestedAction": "Reduce the amount or value so the result stays in range, then retry.",
+                     "actionSource": "derived"
+                  }
+               ]
+            },
+            {
+               "version": "src-4d958101226d11d8",
+               "wasmHash": null,
+               "sourceCommit": null,
                "errors": [
                   {
                      "enum": "RatingError",
@@ -10232,10 +12298,13 @@
                      "name": "InvalidScore",
                      "code": 3,
                      "message": null,
-                     "suggestedAction": "Correct the invalid input and retry.",
+                     "suggestedAction": "Do not repeat this operation; read the current state before retrying.",
                      "actionSource": "derived"
                   },
                   {
+                     "enum": "MultisigError",
+                     "name": "ProposalRejected",
+                     "code": 7,
                      "enum": "RatingError",
                      "name": "NotAHolder",
                      "code": 4,
@@ -10244,22 +12313,68 @@
                      "actionSource": "derived"
                   },
                   {
+                     "enum": "MultisigError",
+                     "name": "ThresholdNotReached",
+                     "code": 8,
                      "enum": "RatingError",
                      "name": "AlreadyRated",
                      "code": 5,
+                     "message": null,
+                     "suggestedAction": "Correct the invalid input and retry.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "MultisigError",
+                     "name": "AlreadyExecuted",
+                     "code": 9,
+                     "enum": "RatingError",
+                     "name": "NotRated",
+                     "code": 6,
                      "message": null,
                      "suggestedAction": "Do not repeat this operation; read the current state before retrying.",
                      "actionSource": "derived"
                   },
                   {
-                     "enum": "RatingError",
-                     "name": "NotRated",
-                     "code": 6,
+                     "enum": "MultisigError",
+                     "name": "InvalidAction",
+                     "code": 10,
                      "message": null,
-                     "suggestedAction": "Review the error and retry after correcting the request or waiting for contract state to change.",
+                     "suggestedAction": "Correct the invalid input and retry.",
                      "actionSource": "derived"
                   },
                   {
+                     "enum": "MultisigError",
+                     "name": "TimelockActive",
+                     "code": 11,
+                     "message": null,
+                     "suggestedAction": "Wait for the required time window to pass, then retry.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "MultisigError",
+                     "name": "NoPendingUpdate",
+                     "code": 12,
+                     "message": null,
+                     "suggestedAction": "Wait for the required time window to pass, then retry.",
+                     "actionSource": "derived"
+                  }
+               ]
+            }
+         ]
+      },
+      "nonce-registry": {
+         "versions": [
+            {
+               "version": "src-1f6ade84222a5bca",
+               "wasmHash": null,
+               "sourceCommit": "9a833d7f7a659e1c98e35ed88ba0639222778efc",
+               "errors": [
+                  {
+                     "enum": "NonceRegistryError",
+                     "name": "NonceAlreadyUsed",
+                     "code": 1,
+                     "message": "The nonce has already been consumed for this wallet.",
+                     "suggestedAction": "Do not repeat this operation; read the current state before retrying.",
                      "enum": "RatingError",
                      "name": "ArithmeticOverflow",
                      "code": 7,
@@ -10271,6 +12386,10 @@
             }
          ]
       },
+      "personhood-hook": {
+         "versions": [
+            {
+               "version": "src-5391da0bbea69a88",
       "referral-contract": {
          "versions": [
             {
@@ -10279,6 +12398,8 @@
                "sourceCommit": "9a833d7f7a659e1c98e35ed88ba0639222778efc",
                "errors": [
                   {
+                     "enum": "PersonhoodError",
+                     "name": "AlreadyInitialized",
                      "enum": "ContractError",
                      "name": "AlreadyInitialised",
                      "code": 1,
@@ -10287,6 +12408,7 @@
                      "actionSource": "derived"
                   },
                   {
+                     "enum": "PersonhoodError",
                      "enum": "ContractError",
                      "name": "Unauthorized",
                      "code": 2,
@@ -10295,6 +12417,8 @@
                      "actionSource": "derived"
                   },
                   {
+                     "enum": "PersonhoodError",
+                     "name": "InvalidAttestation",
                      "enum": "ContractError",
                      "name": "InvalidRate",
                      "code": 3,
@@ -10303,6 +12427,100 @@
                      "actionSource": "derived"
                   },
                   {
+                     "enum": "PersonhoodError",
+                     "name": "WalletAlreadyLinked",
+                     "code": 4,
+                     "message": null,
+                     "suggestedAction": "Do not repeat this operation; read the current state before retrying.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "PersonhoodError",
+                     "name": "MaxWalletsReached",
+                     "code": 5,
+                     "message": null,
+                     "suggestedAction": "Review the error and retry after correcting the request or waiting for contract state to change.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "PersonhoodError",
+                     "name": "CooldownActive",
+                     "code": 6,
+                     "message": null,
+                     "suggestedAction": "Wait for the required time window to pass, then retry.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "PersonhoodError",
+                     "name": "UnverifiedWallet",
+                     "code": 7,
+                     "message": null,
+                     "suggestedAction": "Review the error and retry after correcting the request or waiting for contract state to change.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "PersonhoodError",
+                     "name": "CapExceeded",
+                     "code": 8,
+                     "message": null,
+                     "suggestedAction": "Review the error and retry after correcting the request or waiting for contract state to change.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "PersonhoodError",
+                     "name": "AttestationExpired",
+                     "code": 9,
+                     "message": null,
+                     "suggestedAction": "Wait for the required time window to pass, then retry.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "PersonhoodError",
+                     "name": "ArithmeticOverflow",
+                     "code": 10,
+                     "message": null,
+                     "suggestedAction": "Reduce the amount or value so the result stays in range, then retry.",
+                     "actionSource": "derived"
+                  }
+               ]
+            }
+         ]
+      },
+      "presale-reservations": {
+         "versions": [
+            {
+               "version": "src-84f9153162502091",
+               "wasmHash": null,
+               "sourceCommit": null,
+               "errors": [
+                  {
+                     "enum": "ReservationError",
+                     "name": "AlreadyInitialized",
+                     "code": 1,
+                     "message": null,
+                     "suggestedAction": "Do not repeat this operation; read the current state before retrying.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "ReservationError",
+                     "name": "NotInitialized",
+                     "code": 2,
+                     "message": null,
+                     "suggestedAction": "Confirm the referenced entity exists and is set up, then retry.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "ReservationError",
+                     "name": "Unauthorized",
+                     "code": 3,
+                     "message": null,
+                     "suggestedAction": "Sign the request with an account that holds the required authorization, then retry.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "ReservationError",
+                     "name": "AlreadyOpen",
+                     "code": 4,
                      "enum": "ContractError",
                      "name": "InvalidThreshold",
                      "code": 4,
@@ -10351,6 +12569,17 @@
                      "actionSource": "derived"
                   },
                   {
+                     "enum": "ReservationError",
+                     "name": "SaleNotFound",
+                     "code": 5,
+                     "message": null,
+                     "suggestedAction": "Confirm the referenced entity exists and is set up, then retry.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "ReservationError",
+                     "name": "InvalidConfiguration",
+                     "code": 6,
                      "enum": "ContractError",
                      "name": "InvalidFeeAmount",
                      "code": 10,
@@ -10374,6 +12603,57 @@
                      "actionSource": "derived"
                   },
                   {
+                     "enum": "ReservationError",
+                     "name": "InvalidAmount",
+                     "code": 7,
+                     "message": null,
+                     "suggestedAction": "Correct the invalid input and retry.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "ReservationError",
+                     "name": "ReservationClosed",
+                     "code": 8,
+                     "message": null,
+                     "suggestedAction": "Review the error and retry after correcting the request or waiting for contract state to change.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "ReservationError",
+                     "name": "ReservationExists",
+                     "code": 9,
+                     "message": null,
+                     "suggestedAction": "Review the error and retry after correcting the request or waiting for contract state to change.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "ReservationError",
+                     "name": "NoReservation",
+                     "code": 10,
+                     "message": null,
+                     "suggestedAction": "Review the error and retry after correcting the request or waiting for contract state to change.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "ReservationError",
+                     "name": "CapacityExceeded",
+                     "code": 11,
+                     "message": null,
+                     "suggestedAction": "Review the error and retry after correcting the request or waiting for contract state to change.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "ReservationError",
+                     "name": "WalletCapExceeded",
+                     "code": 12,
+                     "message": null,
+                     "suggestedAction": "Review the error and retry after correcting the request or waiting for contract state to change.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "ReservationError",
+                     "name": "LaunchNotConfigured",
+                     "code": 13,
                      "enum": "ContractError",
                      "name": "Unauthorized",
                      "code": 2,
@@ -10422,6 +12702,9 @@
                      "actionSource": "derived"
                   },
                   {
+                     "enum": "ReservationError",
+                     "name": "ConversionNotOpen",
+                     "code": 14,
                      "enum": "ContractError",
                      "name": "SelfReferral",
                      "code": 8,
@@ -10430,14 +12713,30 @@
                      "actionSource": "derived"
                   },
                   {
+                     "enum": "ReservationError",
+                     "name": "ConversionWindowClosed",
+                     "code": 15,
                      "enum": "ContractError",
                      "name": "ReferralAlreadyRegistered",
                      "code": 9,
                      "message": null,
-                     "suggestedAction": "Do not repeat this operation; read the current state before retrying.",
+                     "suggestedAction": "Wait for the required time window to pass, then retry.",
                      "actionSource": "derived"
                   },
                   {
+                     "enum": "ReservationError",
+                     "name": "InsufficientKeys",
+                     "code": 16,
+                     "message": null,
+                     "suggestedAction": "Add the missing balance or reduce the amount, then retry.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "ReservationError",
+                     "name": "ArithmeticOverflow",
+                     "code": 17,
+                     "message": null,
+                     "suggestedAction": "Reduce the amount or value so the result stays in range, then retry.",
                      "enum": "ContractError",
                      "name": "InvalidFeeAmount",
                      "code": 10,
@@ -10468,11 +12767,13 @@
       "reserve-contract": {
          "versions": [
             {
+               "version": "src-4b0c586386bade9f",
                "version": "src-a3b1320da4634408",
                "wasmHash": null,
                "sourceCommit": "9a833d7f7a659e1c98e35ed88ba0639222778efc",
                "errors": [
                   {
+                     "enum": "ReservationError",
                      "enum": "ReserveError",
                      "name": "AlreadyInitialized",
                      "code": 1,
@@ -10481,6 +12782,7 @@
                      "actionSource": "derived"
                   },
                   {
+                     "enum": "ReservationError",
                      "enum": "ReserveError",
                      "name": "NotInitialized",
                      "code": 2,
@@ -10489,6 +12791,32 @@
                      "actionSource": "derived"
                   },
                   {
+                     "enum": "ReservationError",
+                     "name": "Unauthorized",
+                     "code": 3,
+                     "message": null,
+                     "suggestedAction": "Sign the request with an account that holds the required authorization, then retry.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "ReservationError",
+                     "name": "AlreadyOpen",
+                     "code": 4,
+                     "message": null,
+                     "suggestedAction": "Do not repeat this operation; read the current state before retrying.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "ReservationError",
+                     "name": "SaleNotFound",
+                     "code": 5,
+                     "message": null,
+                     "suggestedAction": "Confirm the referenced entity exists and is set up, then retry.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "ReservationError",
+                     "name": "InvalidConfiguration",
                      "enum": "ReserveError",
                      "name": "NotPositiveAmount",
                      "code": 3,
@@ -10532,6 +12860,152 @@
                "sourceCommit": "0f6557e44c0f4570140949f9d3c6614d893e5e61",
                "errors": [
                   {
+                     "enum": "ReservationError",
+                     "name": "InvalidAmount",
+                     "code": 7,
+                     "enum": "Error",
+                     "name": "NotInitialized",
+                     "code": 1,
+                     "message": null,
+                     "suggestedAction": "Correct the invalid input and retry.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "ReservationError",
+                     "name": "ReservationClosed",
+                     "code": 8,
+                     "message": null,
+                     "suggestedAction": "Review the error and retry after correcting the request or waiting for contract state to change.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "ReservationError",
+                     "name": "ReservationExists",
+                     "code": 9,
+                     "message": null,
+                     "suggestedAction": "Review the error and retry after correcting the request or waiting for contract state to change.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "ReservationError",
+                     "name": "NoReservation",
+                     "code": 10,
+                     "enum": "Error",
+                     "name": "Unauthorized",
+                     "code": 2,
+                     "message": null,
+                     "suggestedAction": "Sign the request with an account that holds the required authorization, then retry.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "Error",
+                     "name": "SafeMode",
+                     "code": 3,
+                     "message": null,
+                     "suggestedAction": "Review the error and retry after correcting the request or waiting for contract state to change.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "ReservationError",
+                     "name": "CapacityExceeded",
+                     "code": 11,
+                     "message": null,
+                     "suggestedAction": "Review the error and retry after correcting the request or waiting for contract state to change.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "ReservationError",
+                     "name": "WalletCapExceeded",
+                     "code": 12,
+                     "enum": "Error",
+                     "name": "Paused",
+                     "code": 4,
+                     "message": null,
+                     "suggestedAction": "Wait until the contract or feature is resumed, then retry.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "Error",
+                     "name": "Timelock",
+                     "code": 5,
+                     "message": null,
+                     "suggestedAction": "Wait for the required time window to pass, then retry.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "ReservationError",
+                     "name": "LaunchNotConfigured",
+                     "code": 13,
+                     "message": null,
+                     "suggestedAction": "Confirm the referenced entity exists and is set up, then retry.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "ReservationError",
+                     "name": "ConversionNotOpen",
+                     "code": 14,
+                     "message": null,
+                     "suggestedAction": "Review the error and retry after correcting the request or waiting for contract state to change.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "ReservationError",
+                     "name": "ConversionWindowClosed",
+                     "code": 15,
+                     "message": null,
+                     "suggestedAction": "Wait for the required time window to pass, then retry.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "ReservationError",
+                     "name": "InsufficientKeys",
+                     "code": 16,
+                     "message": null,
+                     "suggestedAction": "Add the missing balance or reduce the amount, then retry.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "ReservationError",
+                     "name": "ArithmeticOverflow",
+                     "code": 17,
+                     "message": null,
+                     "suggestedAction": "Reduce the amount or value so the result stays in range, then retry.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "ReservationError",
+                     "name": "UnsupportedToken",
+                     "code": 18,
+                     "message": null,
+                     "suggestedAction": "Correct the invalid input and retry.",
+                     "actionSource": "derived"
+                  }
+               ]
+            }
+         ]
+      },
+      "protocol-config-snapshot": {
+         "versions": [
+            {
+               "version": "src-ad6b9107bb81a88e",
+            },
+            {
+               "version": "src-5b30aafba58eecbf",
+               "wasmHash": null,
+               "sourceCommit": null,
+               "errors": [
+                  {
+                     "enum": "SnapshotError",
+                     "name": "AlreadyInitialized",
+                     "code": 1,
+                     "message": null,
+                     "suggestedAction": "Do not repeat this operation; read the current state before retrying.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "SnapshotError",
+                     "name": "NotInitialized",
+                     "code": 2,
                      "enum": "Error",
                      "name": "NotInitialized",
                      "code": 1,
@@ -10541,6 +13015,17 @@
                   },
                   {
                      "enum": "Error",
+                     "name": "NotInitialized",
+                     "code": 1,
+                     "message": null,
+                     "suggestedAction": "Confirm the referenced entity exists and is set up, then retry.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "SnapshotError",
+                     "name": "Unauthorized",
+                     "code": 3,
+                     "enum": "Error",
                      "name": "Unauthorized",
                      "code": 2,
                      "message": null,
@@ -10548,6 +13033,40 @@
                      "actionSource": "derived"
                   },
                   {
+                     "enum": "SnapshotError",
+                     "name": "StaleLedger",
+                     "code": 4,
+                     "enum": "Error",
+                     "name": "Unauthorized",
+                     "code": 2,
+                     "message": null,
+                     "suggestedAction": "Sign the request with an account that holds the required authorization, then retry.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "Error",
+                     "name": "SafeMode",
+                     "code": 3,
+                     "message": null,
+                     "suggestedAction": "Review the error and retry after correcting the request or waiting for contract state to change.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "SnapshotError",
+                     "name": "InvalidSourceConfig",
+                     "code": 5,
+                     "message": null,
+                     "suggestedAction": "Correct the invalid input and retry.",
+                     "actionSource": "derived"
+                  }
+               ]
+            }
+         ]
+      },
+      "protocol-fee-contract": {
+         "versions": [
+            {
+               "version": "src-39a23a068589fce4",
                      "enum": "Error",
                      "name": "SafeMode",
                      "code": 3,
@@ -10565,8 +13084,804 @@
                   },
                   {
                      "enum": "Error",
+                     "name": "Paused",
+                     "code": 4,
+                     "message": null,
+                     "suggestedAction": "Wait until the contract or feature is resumed, then retry.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "Error",
                      "name": "Timelock",
                      "code": 5,
+                     "message": null,
+                     "suggestedAction": "Wait for the required time window to pass, then retry.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "Error",
+                     "name": "Timelock",
+                     "code": 5,
+                     "message": null,
+                     "suggestedAction": "Wait for the required time window to pass, then retry.",
+                     "actionSource": "derived"
+                  }
+               ]
+            },
+            {
+               "version": "src-f7d46cbf8777aaeb",
+               "wasmHash": null,
+               "sourceCommit": null,
+               "errors": [
+                  {
+                     "enum": "FeeError",
+                     "name": "AlreadyInitialized",
+                     "enum": "Error",
+                     "name": "NotInitialized",
+                     "code": 1,
+                     "message": null,
+                     "suggestedAction": "Confirm the referenced entity exists and is set up, then retry.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "FeeError",
+                     "name": "Unauthorized",
+                     "code": 2,
+                     "message": null,
+                     "suggestedAction": "Sign the request with an account that holds the required authorization, then retry.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "FeeError",
+                     "name": "InvalidSplit",
+                     "enum": "Error",
+                     "name": "SafeMode",
+                     "code": 3,
+                     "message": null,
+                     "suggestedAction": "Review the error and retry after correcting the request or waiting for contract state to change.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "FeeError",
+                     "name": "InvalidAmount",
+                     "enum": "Error",
+                     "name": "Paused",
+                     "code": 4,
+                     "message": null,
+                     "suggestedAction": "Wait until the contract or feature is resumed, then retry.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "Error",
+                     "name": "Timelock",
+                     "code": 5,
+                     "message": null,
+                     "suggestedAction": "Wait for the required time window to pass, then retry.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "FeeError",
+                     "name": "ArithmeticOverflow",
+                     "code": 5,
+                     "message": null,
+                     "suggestedAction": "Reduce the amount or value so the result stays in range, then retry.",
+                     "actionSource": "derived"
+                  }
+               ]
+            },
+            {
+               "version": "src-22a91c78e9027b0c",
+               "wasmHash": null,
+               "sourceCommit": null,
+               "errors": [
+                  {
+                     "enum": "FeeError",
+                     "name": "AlreadyInitialized",
+                     "code": 1,
+                     "message": null,
+                     "suggestedAction": "Do not repeat this operation; read the current state before retrying.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "FeeError",
+                     "name": "Unauthorized",
+            }
+         ]
+      },
+      "sealed-launch-auction": {
+         "versions": [
+            {
+               "version": "src-b9dbe1751664f7d4",
+               "wasmHash": null,
+               "sourceCommit": "0f6557e44c0f4570140949f9d3c6614d893e5e61",
+               "errors": [
+                  {
+                     "enum": "Error",
+                     "name": "Unauthorized",
+                     "code": 1,
+                     "message": null,
+                     "suggestedAction": "Sign the request with an account that holds the required authorization, then retry.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "Error",
+                     "name": "NotFound",
+                     "code": 2,
+                     "message": null,
+                     "suggestedAction": "Sign the request with an account that holds the required authorization, then retry.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "FeeError",
+                     "name": "InvalidSplit",
+                     "code": 3,
+                     "message": null,
+                     "suggestedAction": "Correct the invalid input and retry.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "FeeError",
+                     "name": "InvalidAmount",
+                     "code": 4,
+                     "message": null,
+                     "suggestedAction": "Correct the invalid input and retry.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "FeeError",
+                     "name": "ArithmeticOverflow",
+                     "code": 5,
+                     "message": null,
+                     "suggestedAction": "Reduce the amount or value so the result stays in range, then retry.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "FeeError",
+                     "name": "Deprecated",
+                     "code": 6,
+                     "message": null,
+                     "suggestedAction": "Review the error and retry after correcting the request or waiting for contract state to change.",
+                     "actionSource": "derived"
+                  }
+               ]
+            }
+         ]
+      },
+      "rating-contract": {
+         "versions": [
+            {
+               "version": "src-4d958101226d11d8",
+                     "enum": "Error",
+                     "name": "Phase",
+                     "code": 3,
+                     "message": null,
+                     "suggestedAction": "Review the error and retry after correcting the request or waiting for contract state to change.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "Error",
+                     "name": "InvalidCommitment",
+                     "code": 4,
+                     "message": null,
+                     "suggestedAction": "Correct the invalid input and retry.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "Error",
+                     "name": "AlreadySettled",
+                     "code": 5,
+                     "message": null,
+                     "suggestedAction": "Do not repeat this operation; read the current state before retrying.",
+                     "actionSource": "derived"
+                  }
+               ]
+            },
+            {
+               "version": "src-22a91c78e9027b0c",
+               "wasmHash": null,
+               "sourceCommit": null,
+               "errors": [
+                  {
+                     "enum": "RatingError",
+                     "enum": "FeeError",
+                     "name": "AlreadyInitialized",
+                     "code": 1,
+                     "message": null,
+                     "suggestedAction": "Do not repeat this operation; read the current state before retrying.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "RatingError",
+                     "enum": "FeeError",
+                     "name": "Unauthorized",
+                     "code": 2,
+                     "message": null,
+                     "suggestedAction": "Sign the request with an account that holds the required authorization, then retry.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "RatingError",
+                     "name": "InvalidScore",
+                     "enum": "FeeError",
+                     "name": "InvalidSplit",
+                     "code": 3,
+                     "message": null,
+                     "suggestedAction": "Correct the invalid input and retry.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "RatingError",
+                     "name": "NotAHolder",
+                     "enum": "FeeError",
+                     "name": "InvalidAmount",
+                     "code": 4,
+                     "message": null,
+                     "suggestedAction": "Review the error and retry after correcting the request or waiting for contract state to change.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "RatingError",
+                     "name": "AlreadyRated",
+                     "code": 5,
+                     "message": null,
+                     "suggestedAction": "Do not repeat this operation; read the current state before retrying.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "RatingError",
+                     "name": "NotRated",
+                     "code": 6,
+                     "enum": "FeeError",
+                     "name": "ArithmeticOverflow",
+                     "code": 5,
+                     "message": null,
+                     "suggestedAction": "Reduce the amount or value so the result stays in range, then retry.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "FeeError",
+                     "name": "Deprecated",
+                     "code": 6,
+                     "message": null,
+                     "suggestedAction": "Review the error and retry after correcting the request or waiting for contract state to change.",
+                     "actionSource": "derived"
+                  }
+               ]
+            },
+            {
+               "version": "src-a9f0a6465113b624",
+               "wasmHash": null,
+               "sourceCommit": null,
+               "errors": [
+                  {
+                     "enum": "Error",
+                     "name": "Unauthorized",
+                     "code": 1,
+                     "message": null,
+                     "suggestedAction": "Sign the request with an account that holds the required authorization, then retry.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "Error",
+                     "name": "NotFound",
+                     "code": 2,
+                     "message": null,
+                     "suggestedAction": "Confirm the referenced entity exists and is set up, then retry.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "Error",
+                     "name": "Phase",
+                     "code": 3,
+                     "message": null,
+                     "suggestedAction": "Review the error and retry after correcting the request or waiting for contract state to change.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "RatingError",
+                     "name": "ArithmeticOverflow",
+                     "code": 7,
+                     "enum": "Error",
+                     "name": "InvalidCommitment",
+                     "code": 4,
+                     "message": null,
+                     "suggestedAction": "Correct the invalid input and retry.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "Error",
+                     "name": "AlreadySettled",
+                     "code": 5,
+                     "message": null,
+                     "suggestedAction": "Do not repeat this operation; read the current state before retrying.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "Error",
+                     "name": "InvalidBid",
+                     "code": 6,
+                     "message": null,
+                     "suggestedAction": "Correct the invalid input and retry.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "Error",
+                     "name": "BidNotFound",
+                     "code": 7,
+                     "message": null,
+                     "suggestedAction": "Confirm the referenced entity exists and is set up, then retry.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "Error",
+                     "name": "ArithmeticOverflow",
+                     "code": 8,
+                     "message": null,
+                     "suggestedAction": "Reduce the amount or value so the result stays in range, then retry.",
+                     "actionSource": "derived"
+                  }
+               ]
+            }
+         ]
+      },
+      "referral-contract": {
+         "versions": [
+            {
+               "version": "src-b6f2f4f649f40df7",
+      "seasonal-rewards": {
+         "versions": [
+            {
+               "version": "src-30e1a4d62286baa7",
+               "wasmHash": null,
+               "sourceCommit": "9a833d7f7a659e1c98e35ed88ba0639222778efc",
+               "errors": [
+                  {
+                     "enum": "ContractError",
+                     "name": "AlreadyInitialised",
+                     "enum": "SeasonalError",
+                     "name": "AlreadyInitialized",
+                     "code": 1,
+                     "message": null,
+                     "suggestedAction": "Do not repeat this operation; read the current state before retrying.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "ContractError",
+                     "name": "Unauthorized",
+                     "enum": "SeasonalError",
+                     "name": "NotInitialized",
+                     "code": 2,
+                     "message": null,
+                     "suggestedAction": "Confirm the referenced entity exists and is set up, then retry.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "ContractError",
+                     "name": "InvalidRate",
+                     "enum": "SeasonalError",
+                     "name": "Unauthorized",
+                     "code": 3,
+                     "message": null,
+                     "suggestedAction": "Sign the request with an account that holds the required authorization, then retry.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "ContractError",
+                     "name": "InvalidThreshold",
+                     "code": 4,
+                     "message": null,
+                     "suggestedAction": "Correct the invalid input and retry.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "ContractError",
+                     "name": "NotPositiveAmount",
+                     "code": 5,
+                     "message": null,
+                     "suggestedAction": "Correct the invalid input and retry.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "ContractError",
+                     "name": "ArithmeticOverflow",
+                     "code": 6,
+                     "message": null,
+                     "suggestedAction": "Reduce the amount or value so the result stays in range, then retry.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "ContractError",
+                     "name": "NoRewardsPending",
+                     "enum": "SeasonalError",
+                     "name": "CampaignNotFound",
+                     "code": 4,
+                     "message": null,
+                     "suggestedAction": "Confirm the referenced entity exists and is set up, then retry.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "SeasonalError",
+                     "name": "InvalidTimeWindow",
+                     "code": 5,
+                     "message": null,
+                     "suggestedAction": "Wait for the required time window to pass, then retry.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "SeasonalError",
+                     "name": "CampaignActive",
+                     "code": 6,
+                     "message": null,
+                     "suggestedAction": "Review the error and retry after correcting the request or waiting for contract state to change.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "SeasonalError",
+                     "name": "NotQualified",
+                     "code": 7,
+                     "message": null,
+                     "suggestedAction": "Wait for the required time window to pass, then retry.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "ContractError",
+                     "name": "SelfReferral",
+                     "enum": "SeasonalError",
+                     "name": "AlreadyClaimed",
+                     "code": 8,
+                     "message": null,
+                     "suggestedAction": "Do not repeat this operation; read the current state before retrying.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "ContractError",
+                     "name": "ReferralAlreadyRegistered",
+                     "code": 9,
+                     "message": null,
+                     "suggestedAction": "Do not repeat this operation; read the current state before retrying.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "ContractError",
+                     "name": "InvalidFeeAmount",
+                     "enum": "SeasonalError",
+                     "name": "InvalidCriteria",
+                     "code": 9,
+                     "message": null,
+                     "suggestedAction": "Correct the invalid input and retry.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "SeasonalError",
+                     "name": "ArithmeticOverflow",
+                     "code": 10,
+                     "message": null,
+                     "suggestedAction": "Correct the invalid input and retry.",
+                     "actionSource": "derived"
+                  }
+               ]
+            },
+            {
+               "version": "src-64292d98092699c0",
+               "version": "src-e355dc1dc1560773",
+               "wasmHash": null,
+               "sourceCommit": "0f6557e44c0f4570140949f9d3c6614d893e5e61",
+               "errors": [
+                  {
+                     "enum": "ContractError",
+                     "name": "AlreadyInitialised",
+                     "enum": "SeasonalError",
+                     "name": "AlreadyInitialized",
+                     "code": 1,
+                     "message": null,
+                     "suggestedAction": "Do not repeat this operation; read the current state before retrying.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "ContractError",
+                     "name": "Unauthorized",
+                     "enum": "SeasonalError",
+                     "name": "NotInitialized",
+                     "code": 2,
+                     "message": null,
+                     "suggestedAction": "Sign the request with an account that holds the required authorization, then retry.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "ContractError",
+                     "name": "InvalidRate",
+                     "enum": "SeasonalError",
+                     "name": "Unauthorized",
+                     "code": 3,
+                     "message": null,
+                     "suggestedAction": "Correct the invalid input and retry.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "ContractError",
+                     "name": "InvalidThreshold",
+                     "code": 4,
+                     "message": null,
+                     "suggestedAction": "Correct the invalid input and retry.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "ContractError",
+                     "name": "NotPositiveAmount",
+                     "code": 5,
+                     "message": null,
+                     "suggestedAction": "Correct the invalid input and retry.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "ContractError",
+                     "name": "ArithmeticOverflow",
+                     "code": 6,
+                     "message": null,
+                     "suggestedAction": "Reduce the amount or value so the result stays in range, then retry.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "ContractError",
+                     "name": "NoRewardsPending",
+                     "code": 7,
+                     "message": null,
+                     "suggestedAction": "Wait for the required time window to pass, then retry.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "ContractError",
+                     "name": "SelfReferral",
+                     "enum": "SeasonalError",
+                     "name": "CampaignNotFound",
+                     "code": 4,
+                     "message": null,
+                     "suggestedAction": "Confirm the referenced entity exists and is set up, then retry.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "SeasonalError",
+                     "name": "InvalidTimeWindow",
+                     "code": 5,
+                     "message": null,
+                     "suggestedAction": "Wait for the required time window to pass, then retry.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "SeasonalError",
+                     "name": "CampaignActive",
+                     "code": 6,
+                     "message": null,
+                     "suggestedAction": "Review the error and retry after correcting the request or waiting for contract state to change.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "SeasonalError",
+                     "name": "NotQualified",
+                     "code": 7,
+                     "message": null,
+                     "suggestedAction": "Review the error and retry after correcting the request or waiting for contract state to change.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "SeasonalError",
+                     "name": "AlreadyClaimed",
+                     "code": 8,
+                     "message": null,
+                     "suggestedAction": "Do not repeat this operation; read the current state before retrying.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "ContractError",
+                     "name": "ReferralAlreadyRegistered",
+                     "code": 9,
+                     "message": null,
+                     "suggestedAction": "Do not repeat this operation; read the current state before retrying.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "ContractError",
+                     "name": "InvalidFeeAmount",
+                     "code": 10,
+                     "message": null,
+                     "suggestedAction": "Correct the invalid input and retry.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "ContractError",
+                     "name": "CyclicReferral",
+                     "enum": "SeasonalError",
+                     "name": "InvalidCriteria",
+                     "code": 9,
+                     "message": null,
+                     "suggestedAction": "Correct the invalid input and retry.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "SeasonalError",
+                     "name": "ArithmeticOverflow",
+                     "code": 10,
+                     "message": null,
+                     "suggestedAction": "Reduce the amount or value so the result stays in range, then retry.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "SeasonalError",
+                     "name": "NoRewardClaimable",
+                     "code": 11,
+                     "message": "The pro-rata share rounds down to zero; no claim is recorded.",
+                     "suggestedAction": "Review the error and retry after correcting the request or waiting for contract state to change.",
+                     "actionSource": "derived"
+                  }
+               ]
+            },
+            {
+               "version": "src-30e1a4d62286baa7",
+               "wasmHash": null,
+               "sourceCommit": null,
+               "errors": [
+                  {
+                     "enum": "ContractError",
+                     "name": "InvalidReferralConfig",
+                     "code": 12,
+                     "message": null,
+                     "suggestedAction": "Correct the invalid input and retry.",
+                     "actionSource": "derived"
+                  }
+               ]
+            }
+         ]
+      },
+      "reserve-contract": {
+         "versions": [
+            {
+               "version": "src-a3b1320da4634408",
+               "wasmHash": null,
+               "sourceCommit": "9a833d7f7a659e1c98e35ed88ba0639222778efc",
+               "errors": [
+                  {
+                     "enum": "ReserveError",
+                     "name": "AlreadyInitialized",
+                     "code": 1,
+                     "message": null,
+                     "enum": "SeasonalError",
+                     "name": "AlreadyInitialized",
+                     "code": 1,
+                     "message": null,
+                     "suggestedAction": "Do not repeat this operation; read the current state before retrying.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "ReserveError",
+                     "enum": "SeasonalError",
+                     "name": "NotInitialized",
+                     "code": 2,
+                     "message": null,
+                     "suggestedAction": "Confirm the referenced entity exists and is set up, then retry.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "ReserveError",
+                     "name": "NotPositiveAmount",
+                     "code": 3,
+                     "message": null,
+                     "suggestedAction": "Correct the invalid input and retry.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "ReserveError",
+                     "name": "ArithmeticOverflow",
+                     "code": 4,
+                     "message": null,
+                     "suggestedAction": "Reduce the amount or value so the result stays in range, then retry.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "ReserveError",
+                     "name": "InsufficientReserve",
+                     "enum": "SeasonalError",
+                     "name": "Unauthorized",
+                     "code": 3,
+                     "message": null,
+                     "suggestedAction": "Sign the request with an account that holds the required authorization, then retry.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "SeasonalError",
+                     "name": "CampaignNotFound",
+                     "code": 4,
+                     "message": null,
+                     "suggestedAction": "Confirm the referenced entity exists and is set up, then retry.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "SeasonalError",
+                     "name": "InvalidTimeWindow",
+                     "code": 5,
+                     "message": null,
+                     "suggestedAction": "Wait for the required time window to pass, then retry.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "ReserveError",
+                     "name": "ExceedsDeploymentCap",
+                     "code": 6,
+                     "message": null,
+                     "suggestedAction": "Correct the invalid input and retry.",
+                     "actionSource": "derived"
+                  }
+               ]
+            }
+         ]
+      },
+      "safe-mode-contract": {
+         "versions": [
+            {
+               "version": "src-f7d46cbf8777aaeb",
+               "wasmHash": null,
+               "sourceCommit": "0f6557e44c0f4570140949f9d3c6614d893e5e61",
+               "errors": [
+                  {
+                     "enum": "Error",
+                     "name": "NotInitialized",
+                     "code": 1,
+                     "message": null,
+                     "suggestedAction": "Confirm the referenced entity exists and is set up, then retry.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "Error",
+                     "name": "Unauthorized",
+                     "code": 2,
+                     "enum": "SeasonalError",
+                     "name": "CampaignActive",
+                     "code": 6,
+                     "message": null,
+                     "suggestedAction": "Review the error and retry after correcting the request or waiting for contract state to change.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "SeasonalError",
+                     "name": "NotQualified",
+                     "code": 7,
+                     "message": null,
+                     "suggestedAction": "Review the error and retry after correcting the request or waiting for contract state to change.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "Error",
+                     "name": "SafeMode",
+                     "code": 3,
+                     "message": null,
+                     "suggestedAction": "Review the error and retry after correcting the request or waiting for contract state to change.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "Error",
+                     "name": "Paused",
+                     "code": 4,
+                     "enum": "SeasonalError",
+                     "name": "AlreadyClaimed",
+                     "code": 8,
+                     "message": null,
+                     "suggestedAction": "Do not repeat this operation; read the current state before retrying.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "SeasonalError",
+                     "name": "InvalidCriteria",
+                     "code": 9,
+                     "message": null,
+                     "suggestedAction": "Wait until the contract or feature is resumed, then retry.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "Error",
+                     "name": "Timelock",
+                     "code": 5,
+                     "enum": "SeasonalError",
+                     "name": "ArithmeticOverflow",
+                     "code": 10,
                      "message": null,
                      "suggestedAction": "Wait for the required time window to pass, then retry.",
                      "actionSource": "derived"
@@ -10579,6 +13894,10 @@
          "versions": [
             {
                "version": "src-b9dbe1751664f7d4",
+      "session-nonce": {
+         "versions": [
+            {
+               "version": "src-6c4e26f42bb91eec",
                "wasmHash": null,
                "sourceCommit": "0f6557e44c0f4570140949f9d3c6614d893e5e61",
                "errors": [
@@ -10620,6 +13939,19 @@
                      "code": 5,
                      "message": null,
                      "suggestedAction": "Do not repeat this operation; read the current state before retrying.",
+                     "enum": "SessionNonceError",
+                     "name": "NonceAlreadyUsed",
+                     "code": 1,
+                     "message": "The supplied nonce is not the wallet's current nonce: it was already consumed (replay) or is ahead of the counter (out of order).",
+                     "suggestedAction": "Do not repeat this operation; read the current state before retrying.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "SessionNonceError",
+                     "name": "NonceOverflow",
+                     "code": 2,
+                     "message": "The wallet's nonce counter cannot be incremented further.",
+                     "suggestedAction": "Reduce the amount or value so the result stays in range, then retry.",
                      "actionSource": "derived"
                   }
                ]
@@ -10690,6 +14022,36 @@
                      "name": "ArithmeticOverflow",
                      "code": 8,
                      "message": null,
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "Error",
+                     "name": "ArithmeticOverflow",
+                     "code": 8,
+                     "message": null,
+                     "suggestedAction": "Reduce the amount or value so the result stays in range, then retry.",
+                     "actionSource": "derived"
+                  }
+               ]
+            },
+            {
+               "version": "src-6c4e26f42bb91eec",
+               "wasmHash": null,
+               "sourceCommit": null,
+               "errors": [
+                  {
+                     "enum": "SessionNonceError",
+                     "name": "NonceAlreadyUsed",
+                     "code": 1,
+                     "message": "The supplied nonce is not the wallet's current nonce: it was already consumed (replay) or is ahead of the counter (out of order).",
+                     "suggestedAction": "Do not repeat this operation; read the current state before retrying.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "SessionNonceError",
+                     "name": "NonceOverflow",
+                     "code": 2,
+                     "message": "The wallet's nonce counter cannot be incremented further.",
                      "suggestedAction": "Reduce the amount or value so the result stays in range, then retry.",
                      "actionSource": "derived"
                   }
@@ -10706,6 +14068,15 @@
                "errors": [
                   {
                      "enum": "SeasonalError",
+      "signed-quote-execution": {
+         "versions": [
+            {
+               "version": "src-2baa1444eb65fbf0",
+               "wasmHash": null,
+               "sourceCommit": null,
+               "errors": [
+                  {
+                     "enum": "QuoteError",
                      "name": "AlreadyInitialized",
                      "code": 1,
                      "message": null,
@@ -10714,6 +14085,7 @@
                   },
                   {
                      "enum": "SeasonalError",
+                     "enum": "QuoteError",
                      "name": "NotInitialized",
                      "code": 2,
                      "message": null,
@@ -10722,6 +14094,7 @@
                   },
                   {
                      "enum": "SeasonalError",
+                     "enum": "QuoteError",
                      "name": "Unauthorized",
                      "code": 3,
                      "message": null,
@@ -10731,6 +14104,8 @@
                   {
                      "enum": "SeasonalError",
                      "name": "CampaignNotFound",
+                     "enum": "QuoteError",
+                     "name": "InvalidConfiguration",
                      "code": 4,
                      "message": null,
                      "suggestedAction": "Confirm the referenced entity exists and is set up, then retry.",
@@ -10739,6 +14114,8 @@
                   {
                      "enum": "SeasonalError",
                      "name": "InvalidTimeWindow",
+                     "enum": "QuoteError",
+                     "name": "InvalidAmount",
                      "code": 5,
                      "message": null,
                      "suggestedAction": "Wait for the required time window to pass, then retry.",
@@ -10757,6 +14134,26 @@
                      "name": "NotQualified",
                      "code": 7,
                      "message": null,
+                     "enum": "QuoteError",
+                     "name": "InvalidSide",
+                     "code": 6,
+                     "message": null,
+                     "suggestedAction": "Correct the invalid input and retry.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "QuoteError",
+                     "name": "QuoterNotConfigured",
+                     "code": 7,
+                     "message": null,
+                     "suggestedAction": "Confirm the referenced entity exists and is set up, then retry.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "QuoteError",
+                     "name": "QuoterNotApproved",
+                     "code": 8,
+                     "message": null,
                      "suggestedAction": "Review the error and retry after correcting the request or waiting for contract state to change.",
                      "actionSource": "derived"
                   },
@@ -10764,22 +14161,64 @@
                      "enum": "SeasonalError",
                      "name": "AlreadyClaimed",
                      "code": 8,
+                     "enum": "QuoteError",
+                     "name": "Expired",
+                     "code": 9,
                      "message": null,
-                     "suggestedAction": "Do not repeat this operation; read the current state before retrying.",
+                     "suggestedAction": "Wait for the required time window to pass, then retry.",
                      "actionSource": "derived"
                   },
                   {
                      "enum": "SeasonalError",
                      "name": "InvalidCriteria",
                      "code": 9,
+                     "enum": "QuoteError",
+                     "name": "NonceUsed",
+                     "code": 10,
                      "message": null,
-                     "suggestedAction": "Correct the invalid input and retry.",
+                     "suggestedAction": "Review the error and retry after correcting the request or waiting for contract state to change.",
                      "actionSource": "derived"
                   },
                   {
                      "enum": "SeasonalError",
                      "name": "ArithmeticOverflow",
                      "code": 10,
+                     "message": null,
+                     "enum": "QuoteError",
+                     "name": "NotionalLimitExceeded",
+                     "code": 11,
+                     "message": null,
+                     "suggestedAction": "Review the error and retry after correcting the request or waiting for contract state to change.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "QuoteError",
+                     "name": "PriceDeviationTooHigh",
+                     "code": 12,
+                     "message": null,
+                     "suggestedAction": "Review the error and retry after correcting the request or waiting for contract state to change.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "QuoteError",
+                     "name": "InsufficientInventory",
+                     "code": 13,
+                     "message": null,
+                     "suggestedAction": "Add the missing balance or reduce the amount, then retry.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "QuoteError",
+                     "name": "QuoteMismatch",
+                     "code": 14,
+                     "message": null,
+                     "suggestedAction": "Review the error and retry after correcting the request or waiting for contract state to change.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "QuoteError",
+                     "name": "ArithmeticOverflow",
+                     "code": 15,
                      "message": null,
                      "suggestedAction": "Reduce the amount or value so the result stays in range, then retry.",
                      "actionSource": "derived"
@@ -10788,11 +14227,13 @@
             },
             {
                "version": "src-e355dc1dc1560773",
+               "version": "src-7e23e368869da24a",
                "wasmHash": null,
                "sourceCommit": null,
                "errors": [
                   {
                      "enum": "SeasonalError",
+                     "enum": "QuoteError",
                      "name": "AlreadyInitialized",
                      "code": 1,
                      "message": null,
@@ -10801,6 +14242,15 @@
                   },
                   {
                      "enum": "SeasonalError",
+                     "enum": "QuoteError",
+                     "name": "AlreadyInitialized",
+                     "code": 1,
+                     "message": null,
+                     "suggestedAction": "Do not repeat this operation; read the current state before retrying.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "QuoteError",
                      "name": "NotInitialized",
                      "code": 2,
                      "message": null,
@@ -10809,6 +14259,23 @@
                   },
                   {
                      "enum": "SeasonalError",
+                     "enum": "QuoteError",
+                     "name": "NotInitialized",
+                     "code": 2,
+                     "message": null,
+                     "suggestedAction": "Confirm the referenced entity exists and is set up, then retry.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "QuoteError",
+                     "name": "Unauthorized",
+                     "code": 3,
+                     "message": null,
+                     "suggestedAction": "Sign the request with an account that holds the required authorization, then retry.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "QuoteError",
                      "name": "Unauthorized",
                      "code": 3,
                      "message": null,
@@ -10834,6 +14301,43 @@
                   {
                      "enum": "SeasonalError",
                      "name": "CampaignActive",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "QuoteError",
+                     "name": "InvalidConfiguration",
+                     "code": 4,
+                     "message": null,
+                     "suggestedAction": "Correct the invalid input and retry.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "QuoteError",
+                     "name": "InvalidConfiguration",
+                     "code": 4,
+                     "message": null,
+                     "suggestedAction": "Correct the invalid input and retry.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "QuoteError",
+                     "name": "InvalidAmount",
+                     "code": 5,
+                     "message": null,
+                     "suggestedAction": "Correct the invalid input and retry.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "QuoteError",
+                     "name": "InvalidAmount",
+                     "code": 5,
+                     "message": null,
+                     "suggestedAction": "Correct the invalid input and retry.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "QuoteError",
+                     "name": "InvalidSide",
                      "code": 6,
                      "message": null,
                      "suggestedAction": "Review the error and retry after correcting the request or waiting for contract state to change.",
@@ -10842,6 +14346,16 @@
                   {
                      "enum": "SeasonalError",
                      "name": "NotQualified",
+                     "enum": "QuoteError",
+                     "name": "InvalidSide",
+                     "code": 6,
+                     "message": null,
+                     "suggestedAction": "Correct the invalid input and retry.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "QuoteError",
+                     "name": "QuoterNotConfigured",
                      "code": 7,
                      "message": null,
                      "suggestedAction": "Review the error and retry after correcting the request or waiting for contract state to change.",
@@ -10859,6 +14373,17 @@
                      "enum": "SeasonalError",
                      "name": "InvalidCriteria",
                      "code": 9,
+                     "enum": "QuoteError",
+                     "name": "QuoterNotConfigured",
+                     "code": 7,
+                     "message": null,
+                     "suggestedAction": "Confirm the referenced entity exists and is set up, then retry.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "QuoteError",
+                     "name": "QuoterNotApproved",
+                     "code": 8,
                      "message": null,
                      "suggestedAction": "Correct the invalid input and retry.",
                      "actionSource": "derived"
@@ -10929,51 +14454,6 @@
                      "enum": "QuoteError",
                      "name": "NotInitialized",
                      "code": 2,
-                     "message": null,
-                     "suggestedAction": "Confirm the referenced entity exists and is set up, then retry.",
-                     "actionSource": "derived"
-                  },
-                  {
-                     "enum": "QuoteError",
-                     "name": "Unauthorized",
-                     "code": 3,
-                     "message": null,
-                     "suggestedAction": "Sign the request with an account that holds the required authorization, then retry.",
-                     "actionSource": "derived"
-                  },
-                  {
-                     "enum": "QuoteError",
-                     "name": "InvalidConfiguration",
-                     "code": 4,
-                     "message": null,
-                     "suggestedAction": "Correct the invalid input and retry.",
-                     "actionSource": "derived"
-                  },
-                  {
-                     "enum": "QuoteError",
-                     "name": "InvalidAmount",
-                     "code": 5,
-                     "message": null,
-                     "suggestedAction": "Correct the invalid input and retry.",
-                     "actionSource": "derived"
-                  },
-                  {
-                     "enum": "QuoteError",
-                     "name": "InvalidSide",
-                     "code": 6,
-                     "message": null,
-                     "suggestedAction": "Correct the invalid input and retry.",
-                     "actionSource": "derived"
-                  },
-                  {
-                     "enum": "QuoteError",
-                     "name": "QuoterNotConfigured",
-                     "code": 7,
-                     "message": null,
-                     "suggestedAction": "Confirm the referenced entity exists and is set up, then retry.",
-                     "actionSource": "derived"
-                  },
-                  {
                      "enum": "QuoteError",
                      "name": "QuoterNotApproved",
                      "code": 8,
@@ -10991,6 +14471,26 @@
                   },
                   {
                      "enum": "QuoteError",
+                     "name": "Expired",
+                     "code": 9,
+                     "message": null,
+                     "suggestedAction": "Wait for the required time window to pass, then retry.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "QuoteError",
+                     "name": "Unauthorized",
+                     "code": 3,
+                     "name": "NonceUsed",
+                     "code": 10,
+                     "message": null,
+                     "suggestedAction": "Sign the request with an account that holds the required authorization, then retry.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "QuoteError",
+                     "name": "InvalidConfiguration",
+                     "code": 4,
                      "name": "NonceUsed",
                      "code": 10,
                      "message": null,
@@ -10999,6 +14499,10 @@
                   },
                   {
                      "enum": "QuoteError",
+                     "name": "InvalidAmount",
+                     "code": 5,
+                     "message": null,
+                     "suggestedAction": "Correct the invalid input and retry.",
                      "name": "NotionalLimitExceeded",
                      "code": 11,
                      "message": null,
@@ -11007,8 +14511,74 @@
                   },
                   {
                      "enum": "QuoteError",
+                     "name": "InvalidSide",
+                     "code": 6,
+                     "message": null,
+                     "suggestedAction": "Correct the invalid input and retry.",
+                     "name": "NotionalLimitExceeded",
+                     "code": 11,
+                     "message": null,
+                     "suggestedAction": "Review the error and retry after correcting the request or waiting for contract state to change.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "QuoteError",
+                     "name": "QuoterNotConfigured",
+                     "code": 7,
+                     "message": null,
+                     "suggestedAction": "Confirm the referenced entity exists and is set up, then retry.",
                      "name": "PriceDeviationTooHigh",
                      "code": 12,
+                     "message": null,
+                     "suggestedAction": "Review the error and retry after correcting the request or waiting for contract state to change.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "QuoteError",
+                     "name": "QuoterNotApproved",
+                     "code": 8,
+                     "name": "PriceDeviationTooHigh",
+                     "code": 12,
+                     "message": null,
+                     "suggestedAction": "Review the error and retry after correcting the request or waiting for contract state to change.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "QuoteError",
+                     "name": "Expired",
+                     "code": 9,
+                     "name": "InsufficientInventory",
+                     "code": 13,
+                     "message": null,
+                     "suggestedAction": "Add the missing balance or reduce the amount, then retry.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "QuoteError",
+                     "name": "NonceUsed",
+                     "code": 10,
+                     "name": "InsufficientInventory",
+                     "code": 13,
+                     "message": null,
+                     "suggestedAction": "Add the missing balance or reduce the amount, then retry.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "QuoteError",
+                     "name": "NotionalLimitExceeded",
+                     "code": 11,
+                     "name": "QuoteMismatch",
+                     "code": 14,
+                     "message": null,
+                     "suggestedAction": "Review the error and retry after correcting the request or waiting for contract state to change.",
+                     "actionSource": "derived"
+                  },
+                  {
+                     "enum": "QuoteError",
+                     "name": "PriceDeviationTooHigh",
+                     "code": 12,
+                     "name": "QuoteMismatch",
+                     "code": 14,
                      "message": null,
                      "suggestedAction": "Review the error and retry after correcting the request or waiting for contract state to change.",
                      "actionSource": "derived"
@@ -11019,6 +14589,10 @@
                      "code": 13,
                      "message": null,
                      "suggestedAction": "Add the missing balance or reduce the amount, then retry.",
+                     "name": "ArithmeticOverflow",
+                     "code": 15,
+                     "message": null,
+                     "suggestedAction": "Reduce the amount or value so the result stays in range, then retry.",
                      "actionSource": "derived"
                   },
                   {
@@ -11027,6 +14601,10 @@
                      "code": 14,
                      "message": null,
                      "suggestedAction": "Review the error and retry after correcting the request or waiting for contract state to change.",
+                     "name": "ArithmeticOverflow",
+                     "code": 15,
+                     "message": null,
+                     "suggestedAction": "Reduce the amount or value so the result stays in range, then retry.",
                      "actionSource": "derived"
                   },
                   {
@@ -11035,6 +14613,10 @@
                      "code": 15,
                      "message": null,
                      "suggestedAction": "Reduce the amount or value so the result stays in range, then retry.",
+                     "name": "StaleFeeConfig",
+                     "code": 16,
+                     "message": "The fee configuration changed after this quote was signed (#1390).",
+                     "suggestedAction": "Review the error and retry after correcting the request or waiting for contract state to change.",
                      "actionSource": "derived"
                   }
                ]

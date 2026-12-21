@@ -59,12 +59,8 @@ export const CreateAlertSchema = z
          'https://accesslayer.org/webhooks/alerts',
    }));
 
-export type CreateAlertInput = {
-   creator_id: string;
+export type CreateAlertInput = z.infer<typeof CreateAlertSchema> & {
    wallet_address: string;
-   target_price: number;
-   direction: 'above' | 'below';
-   callback_url: string;
 };
 
 export const ListAlertsQuerySchema = z.object({

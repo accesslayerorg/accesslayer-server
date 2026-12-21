@@ -2,7 +2,7 @@
 
 Generated from [prisma/schema](../../prisma/schema). Run `pnpm docs:data-model` to regenerate.
 
-<!-- Schema SHA-256: b243472781450226ca854a54e572aa92c5bd133405e0dc18c017b8d56bfc5253 -->
+<!-- Schema SHA-256: 69db32edb2b42ec543621d10af07fb05da197f0f7cb9c4210408e6907efc88be -->
 
 ## Domains
 
@@ -189,7 +189,7 @@ A request to delete an account. Deletion is held for a 14-day grace period and c
 
 ### AclWhitelist
 
-One row per whitelisted external contract, with the set of functions it is permitted to call. `contractAddress` is unique — a contract is either whitelisted (one row) or not.
+One row per whitelisted external contract, with the set of functions it is permitted to call. `contractAddress` is unique — a contract is either whitelisted (one row) or not.  Whitelisting and revoking are recorded as `pending` / `removing` until the corresponding contract call is submitted and confirmed; `txHash` is filled in once it lands.
 
 | Field | Type | Attributes | Description |
 | --- | --- | --- | --- |
@@ -197,6 +197,8 @@ One row per whitelisted external contract, with the set of functions it is permi
 | `contractAddress` | `String` | `@unique` |  |
 | `permittedFunctions` | `String[]` |  |  |
 | `addedBy` | `String` |  |  |
+| `status` | `String` | `@default("pending")` | pending &#124; confirmed &#124; removing |
+| `txHash` | `String?` |  |  |
 | `createdAt` | `DateTime` | `@default(now())` |  |
 | `updatedAt` | `DateTime` | `@updatedAt` |  |
 
@@ -2292,6 +2294,8 @@ Per-wallet voting weight frozen at proposal creation (#878).  The server cannot 
 | `voter` | `String` |  |  |
 | `optionIndex` | `Int` |  |  |
 | `weight` | `Decimal` | `@default(0)` |  |
+| `status` | `String` | `@default("pending")` | Voting records are written as `pending` and only folded into the proposal tally once the cast_vote transaction is confirmed; `txHash` is set when it lands. pending &#124; confirmed |
+| `txHash` | `String?` |  |  |
 | `createdAt` | `DateTime` | `@default(now())` |  |
 
 **Model attributes**
@@ -3480,6 +3484,22 @@ Latest health computed for a lending position by the monitor; one row per positi
 
 - `@@unique([txHash, eventIndex])`
 
+### LpRewardAccrual
+
+One row per reward accrual run for a key; the APR is computed over a recent window of these rows (#1482).
+
+| Field | Type | Attributes | Description |
+| --- | --- | --- | --- |
+| `id` | `String` | `@id @default(cuid())` |  |
+| `keyId` | `String` |  |  |
+| `amount` | `Decimal` |  |  |
+| `recordedAt` | `DateTime` | `@default(now())` |  |
+
+**Model attributes**
+
+- `@@index([keyId, recordedAt])`
+- `@@map("lp_reward_accruals")`
+
 ## lp-allocation.prisma
 
 [Schema source](../../prisma/schema/lp-allocation.prisma)
@@ -3674,7 +3694,8 @@ Holder tenure milestone reward claimed on-chain.
 | `proposalId` | `String` | `@unique` |  |
 | `changeType` | `String` |  |  |
 | `payload` | `Json` |  |  |
-| `status` | `String` | `@default("pending")` | pending &#124; executed &#124; rejected |
+| `status` | `String` | `@default("pending")` | pending until the threshold is met, then pending_execution while the change awaits submission on-chain. `executed` is only set once the transaction hash is known. pending &#124; pending_execution &#124; executed &#124; rejected |
+| `txHash` | `String?` |  |  |
 | `threshold` | `Int` | `@default(2)` |  |
 | `totalSigners` | `Int` | `@default(3)` |  |
 | `proposedBy` | `String` |  |  |
@@ -3761,13 +3782,15 @@ Holder tenure milestone reward claimed on-chain.
 
 ### OracleCaller
 
-External contract addresses approved to call the oracle (#873).
+External contract addresses approved to call the oracle (#873).  This table mirrors the on-chain approved-caller set. Approvals and revocations are recorded as `pending` until the contract call is submitted and confirmed, at which point `txHash` is filled in. A row must never imply the chain applied a change that was not submitted.
 
 | Field | Type | Attributes | Description |
 | --- | --- | --- | --- |
 | `id` | `String` | `@id @default(cuid())` |  |
 | `address` | `String` | `@unique` |  |
 | `addedBy` | `String?` |  |  |
+| `status` | `String` | `@default("pending")` | pending &#124; confirmed &#124; removing |
+| `txHash` | `String?` |  |  |
 | `createdAt` | `DateTime` | `@default(now())` |  |
 
 ### OraclePrice
@@ -3829,6 +3852,7 @@ Payment record for a holder buyback on a deprecated key (#882). Written in the s
 | `quantity` | `Decimal` |  |  |
 | `pricePerKeyXlm` | `Decimal` | `@db.Decimal(20, 7)` |  |
 | `amountXlm` | `Decimal` | `@db.Decimal(20, 7)` |  |
+| `status` | `String` | `@default("pending")` | pending until the XLM payout transaction is submitted and confirmed. pending &#124; confirmed |
 | `txHash` | `String?` |  |  |
 | `processedAt` | `DateTime` | `@default(now())` |  |
 | `createdAt` | `DateTime` | `@default(now())` |  |
@@ -4354,8 +4378,10 @@ Referral fee earnings indexed from the on-chain `referral_fee_paid` event. One r
 | `keyId` | `String` |  | Key (creator id) whose trade generated the fee |
 | `creatorId` | `String?` |  | Optional denormalised creator id for joins |
 | `refereeAddress` | `String?` |  | Referred wallet whose trade generated the fee. Null for fees that were not attributed to a specific referee (e.g. raw on-chain events). |
-| `amount` | `Decimal` |  | Fee amount in XLM |
-| `tierMultiplier` | `Float` | `@default(1.0)` | Tier multiplier applied at the time of this reward (1.0, 1.5, or 2.0) |
+| `amount` | `Decimal` |  | Fee amount in XLM (legacy; kept for rolling-deploy compatibility). |
+| `amountStroops` | `BigInt?` |  | Fee amount in integer stroops (1 XLM = 10^7 stroops). Source of truth for reward arithmetic and reconstruction of `amount`. |
+| `tierMultiplier` | `Float` | `@default(1.0)` | Tier multiplier applied at the time of this reward (legacy float 1.0, 1.5, or 2.0; kept for rolling-deploy compatibility). |
+| `tierMultiplierBps` | `Int` | `@default(10000)` | Tier multiplier in basis points (10000 = 1x, 15000 = 1.5x, 20000 = 2x). |
 | `txHash` | `String?` |  | Transaction correlation |
 | `eventIndex` | `Int?` |  |  |
 | `createdAt` | `DateTime` | `@default(now())` |  |
@@ -4418,7 +4444,8 @@ Referral reward earnings indexed from the on-chain `ReferralRewardDistributed` e
 | `referrerWallet` | `String` |  | Wallet that earned the reward |
 | `sourceWallet` | `String` |  | Referred wallet whose activity generated the reward |
 | `tier` | `Int` |  | Referral tier (1, 2 or 3) |
-| `amount` | `Decimal` | `@db.Decimal(20, 7)` | Reward amount in XLM |
+| `amount` | `Decimal` | `@db.Decimal(20, 7)` | Reward amount in XLM (legacy; kept for rolling-deploy compatibility). |
+| `amountStroops` | `BigInt?` |  | Reward amount in integer stroops. Source of truth for reward sums. |
 | `ledger` | `Int` |  | Chain correlation |
 | `txHash` | `String` |  |  |
 | `eventIndex` | `Int` |  |  |
@@ -4467,8 +4494,10 @@ One reward withheld by a PENDING `ReferralHold` (#1241): everything needed to wr
 | `holdId` | `String` |  |  |
 | `hold` | [`ReferralHold`](#referralhold) | `@relation(fields: [holdId], references: [id], onDelete: Cascade)` |  |
 | `keyId` | `String` |  |  |
-| `rewardXlm` | `Decimal` | `@db.Decimal(20, 7)` |  |
-| `tierMultiplier` | `Float` | `@default(1.0)` | Tier multiplier in effect when the reward was earned. |
+| `rewardXlm` | `Decimal` | `@db.Decimal(20, 7)` | Reward amount in XLM (legacy; kept for rolling-deploy compatibility). |
+| `rewardStroops` | `BigInt?` |  | Reward amount in integer stroops. Source of truth for reward totals. |
+| `tierMultiplier` | `Float` | `@default(1.0)` | Tier multiplier in effect when the reward was earned (legacy float). |
+| `tierMultiplierBps` | `Int` | `@default(10000)` | Tier multiplier in basis points (10000 = 1x, 15000 = 1.5x, 20000 = 2x). |
 | `txHash` | `String?` |  |  |
 | `eventIndex` | `Int?` |  |  |
 | `tradedAt` | `DateTime` |  |  |
@@ -4565,6 +4594,28 @@ Cached account funding source: the account that issued the `create_account` oper
 ## revenue.prisma
 
 [Schema source](../../prisma/schema/revenue.prisma)
+
+### CreatorRevenueEvent
+
+Idempotent creator revenue ledger populated by indexers and confirmed claims.
+
+| Field | Type | Attributes | Description |
+| --- | --- | --- | --- |
+| `id` | `String` | `@id @default(cuid())` |  |
+| `wallet` | `String` |  |  |
+| `type` | `String` |  |  |
+| `amount` | `Decimal` | `@db.Decimal(30, 0)` |  |
+| `timestamp` | `DateTime` |  |  |
+| `txHash` | `String` |  |  |
+| `eventIndex` | `Int` | `@default(0)` |  |
+| `sources` | `Json?` |  |  |
+| `createdAt` | `DateTime` | `@default(now())` |  |
+
+**Model attributes**
+
+- `@@unique([txHash, eventIndex])`
+- `@@index([wallet, timestamp(sort: Desc), id(sort: Desc)])`
+- `@@map("creator_revenue_events")`
 
 ### RevenueCycle
 
@@ -4822,6 +4873,7 @@ No FK to the read model: terminal events can arrive ahead of their schedule.
 | `id` | `String` | `@id @default(cuid())` |  |
 | `type` | `String` |  |  |
 | `payload` | `Json` |  |  |
+| `requestId` | `String?` |  |  |
 | `createdAt` | `DateTime` | `@default(now())` |  |
 | `publishedAt` | `DateTime?` |  |  |
 | `attempts` | `Int` | `@default(0)` |  |

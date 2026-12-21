@@ -1,12 +1,16 @@
 // src/modules/creator/creator-proposals.controller.ts
 import { Response, NextFunction } from 'express';
 import { AuthenticatedRequest } from '../../middlewares/jwt-auth.middleware';
-import { sendNotFound, sendSuccess } from '../../utils/api-response.utils';
+import {
+   sendNotFound,
+   sendSuccess,
+   sendValidationError,
+} from '../../utils/api-response.utils';
 import {
    createCreatorProposal,
    KeyNotFoundError,
 } from './creator-proposals.service';
-import { CreateProposalInput } from './creator-proposals.schemas';
+import { createProposalSchema } from './creator-proposals.schemas';
 
 export async function httpCreateCreatorProposal(
    req: AuthenticatedRequest,
@@ -18,9 +22,24 @@ export async function httpCreateCreatorProposal(
          ? req.params.keyId[0]
          : req.params.keyId;
       const creatorWallet = req.user?.wallet || 'unknown';
-      const input = req.body as CreateProposalInput;
+      const parsed = createProposalSchema.safeParse(req.body);
+      if (!parsed.success) {
+         sendValidationError(
+            res,
+            'Invalid proposal request',
+            parsed.error.issues.map(issue => ({
+               field: issue.path.join('.'),
+               message: issue.message,
+            }))
+         );
+         return;
+      }
 
-      const proposal = await createCreatorProposal(keyId, creatorWallet, input);
+      const proposal = await createCreatorProposal(
+         keyId,
+         creatorWallet,
+         parsed.data
+      );
 
       sendSuccess(
          res,

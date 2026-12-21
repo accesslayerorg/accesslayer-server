@@ -86,12 +86,34 @@ router.get(
 
 /**
  * GET /lp/pool/:keyId
- * Public (aggregate data, no auth required). Total pool size and a
- * simplified APR estimate.
+ * Public (aggregate data, no auth required). Total pool size and the APR over a
+ * recent window (default 7 days, `?windowSeconds=`). `estimatedApr` is `null`
+ * when there is not enough data; `aprWindow` states the window used.
  */
 router.get('/pool/:keyId', async (req, res, next) => {
    try {
-      const pool = await getLpPoolSummary(String(req.params.keyId));
+      // Optional ?windowSeconds= (1 hour to 30 days) selects the APR window.
+      let windowSeconds: number | undefined;
+      if (req.query.windowSeconds !== undefined) {
+         windowSeconds = Number(req.query.windowSeconds);
+         if (
+            !Number.isInteger(windowSeconds) ||
+            windowSeconds < 3600 ||
+            windowSeconds > 30 * 24 * 3600
+         ) {
+            sendValidationError(res, 'Invalid APR window', [
+               {
+                  field: 'windowSeconds',
+                  message: 'Must be an integer between 3600 and 2592000',
+               },
+            ]);
+            return;
+         }
+      }
+      const pool = await getLpPoolSummary(
+         String(req.params.keyId),
+         windowSeconds
+      );
       sendSuccess(res, pool);
    } catch (error) {
       next(error);

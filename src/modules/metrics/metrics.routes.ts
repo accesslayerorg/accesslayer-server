@@ -8,9 +8,12 @@ import {
    retentionMetrics,
    rpcPoolMetrics,
    ledgerGapMetrics,
+   prometheusMetrics,
 } from './metrics.controllers';
 
 const router = Router();
+
+router.get('/', prometheusMetrics);
 
 // Queue depth metrics for all indexer worker queues
 router.get('/queues', queueMetrics);

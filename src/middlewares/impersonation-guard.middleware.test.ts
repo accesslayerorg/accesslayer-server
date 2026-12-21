@@ -42,7 +42,7 @@ function signImpersonation(exp?: number, secret: string = envConfig.JWT_SECRET) 
          impersonation: { sessionId: SESSION_ID, adminId: 'admin-1', readOnly: true },
       },
       secret,
-      { subject: TARGET, issuer: envConfig.JWT_ISSUER, jwtid: SESSION_ID, ...(exp === undefined ? { expiresIn: 900 } : {}) }
+      { subject: TARGET, algorithm: 'HS256', issuer: envConfig.JWT_ISSUER, audience: envConfig.JWT_AUDIENCE, jwtid: SESSION_ID, ...(exp === undefined ? { expiresIn: 900 } : {}) }
    );
 }
 

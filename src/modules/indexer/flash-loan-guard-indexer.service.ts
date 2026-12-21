@@ -441,11 +441,55 @@ export interface ViolationCleanupResult {
    liftedSuspensions: string[];
 }
 
+/** Wallets handled per set of grouped queries, to bound statement size. */
+const CLEANUP_WALLET_CHUNK_SIZE = 1000;
+
+/** Lifts several suspensions with one write, then records one audit trail entry each. */
+async function liftWalletSuspensions(
+   walletAddresses: string[],
+   liftedBy: string,
+   now: Date
+): Promise<void> {
+   if (walletAddresses.length === 0) return;
+   await prisma.flashLoanGuardStatus.updateMany({
+      where: { walletAddress: { in: walletAddresses } },
+      data: {
+         autoSuspended: false,
+         suspendedAt: null,
+         suspensionExpiresAt: null,
+         liftedAt: now,
+         liftedBy,
+      },
+   });
+   for (const walletAddress of walletAddresses) {
+      const fields = { walletAddress, liftedAt: now.toISOString(), liftedBy };
+      await emitAuditEvent({
+         actor: liftedBy,
+         action: 'flash_loan_wallet_suspension_lifted',
+         target: 'FlashLoanGuardStatus',
+         targetId: walletAddress,
+         metadata: fields,
+      });
+      await createAuditEntry({
+         actorWallet: liftedBy,
+         actionType: 'flash_loan_wallet_suspension_lifted',
+         targetId: walletAddress,
+         payload: fields,
+      });
+   }
+}
+
 /**
  * Cooldown cleanup: marks violations older than
  * FLASH_LOAN_VIOLATION_COOLDOWN_HOURS as cleared, refreshes each affected
  * wallet's frequency count and lifts auto-suspensions whose wallet has fallen
  * back below the threshold and whose suspension window has passed.
+ *
+ * The work is bounded: at most CLEANUP_BATCH_SIZE violations per pass, handled
+ * in chunks of CLEANUP_WALLET_CHUNK_SIZE wallets. Per chunk it runs one grouped
+ * count, one status load, one batched lift and one batched count update per
+ * distinct count, so the number of queries does not grow with the number of
+ * wallets. Cleared rows are excluded from later passes, so it is idempotent.
  */
 export async function clearExpiredFlashLoanViolations(
    now: Date = new Date()
@@ -470,42 +514,61 @@ export async function clearExpiredFlashLoanViolations(
    const wallets = [...new Set(expired.map(row => row.walletAddress))];
    const liftedSuspensions: string[] = [];
 
-   for (const walletAddress of wallets) {
-      const violationCount = await prisma.flashLoanViolation.count({
-         where: {
-            walletAddress,
-            clearedAt: null,
-            occurredAt: { gte: cutoff },
-         },
-      });
+   for (let i = 0; i < wallets.length; i += CLEANUP_WALLET_CHUNK_SIZE) {
+      const chunk = wallets.slice(i, i + CLEANUP_WALLET_CHUNK_SIZE);
 
-      const status = await prisma.flashLoanGuardStatus.findUnique({
-         where: { walletAddress },
-         select: {
-            violationCount: true,
-            suspendedAt: true,
-            suspensionExpiresAt: true,
-         },
-      });
-      if (!status) {
-         continue;
+      const [counts, statuses] = await Promise.all([
+         prisma.flashLoanViolation.groupBy({
+            by: ['walletAddress'],
+            where: {
+               walletAddress: { in: chunk },
+               clearedAt: null,
+               occurredAt: { gte: cutoff },
+            },
+            _count: { _all: true },
+         }),
+         prisma.flashLoanGuardStatus.findMany({
+            where: { walletAddress: { in: chunk } },
+            select: {
+               walletAddress: true,
+               violationCount: true,
+               suspendedAt: true,
+               suspensionExpiresAt: true,
+            },
+         }),
+      ]);
+
+      const countByWallet = new Map(
+         counts.map(row => [row.walletAddress, row._count._all])
+      );
+      const toLift: string[] = [];
+      const walletsByCount = new Map<number, string[]>();
+
+      for (const status of statuses) {
+         const violationCount = countByWallet.get(status.walletAddress) ?? 0;
+         const belowThreshold =
+            violationCount < envConfig.FLASH_LOAN_VIOLATION_THRESHOLD;
+         const suspensionExpired =
+            !status.suspensionExpiresAt || status.suspensionExpiresAt <= now;
+
+         if (status.suspendedAt && belowThreshold && suspensionExpired) {
+            toLift.push(status.walletAddress);
+            continue;
+         }
+         const group = walletsByCount.get(violationCount) ?? [];
+         group.push(status.walletAddress);
+         walletsByCount.set(violationCount, group);
       }
 
-      const belowThreshold =
-         violationCount < envConfig.FLASH_LOAN_VIOLATION_THRESHOLD;
-      const suspensionExpired =
-         !status.suspensionExpiresAt || status.suspensionExpiresAt <= now;
+      await liftWalletSuspensions(toLift, 'system:cooldown', now);
+      liftedSuspensions.push(...toLift);
 
-      if (status.suspendedAt && belowThreshold && suspensionExpired) {
-         await liftWalletSuspension(walletAddress, 'system:cooldown', now);
-         liftedSuspensions.push(walletAddress);
-         continue;
+      for (const [violationCount, group] of walletsByCount) {
+         await prisma.flashLoanGuardStatus.updateMany({
+            where: { walletAddress: { in: group } },
+            data: { violationCount },
+         });
       }
-
-      await prisma.flashLoanGuardStatus.update({
-         where: { walletAddress },
-         data: { violationCount },
-      });
    }
 
    logger.info(

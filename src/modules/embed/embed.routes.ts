@@ -9,6 +9,7 @@ import {
 import { requireKeyCreator } from '../../middlewares/jwt-auth.middleware';
 import { sendRateLimitError } from '../../utils/rate-limit-response.utils';
 import { envConfig } from '../../config';
+import { createRateLimitStore } from '../../utils/redis-rate-limit-store';
 
 const EMBED_RATE_LIMIT_WINDOW_MS = 60 * 1000;
 
@@ -17,6 +18,7 @@ export const embedRateLimit = rateLimit({
    max: 120,
    standardHeaders: true,
    legacyHeaders: false,
+   store: createRateLimitStore('embed'),
    skip: () =>
       process.env.NODE_ENV === 'test' ||
       process.env.DISABLE_RATE_LIMIT === 'true' ||

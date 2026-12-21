@@ -5,15 +5,28 @@ import { z } from 'zod';
  *
  * Configuration Source Precedence (highest to lowest):
  * 1. Environment Variables (.env file or system environment)
- * 2. Schema Defaults (defined below with .default())
- * 3. Validation Failure (startup fails if required field missing)
+ * 2. Schema Defaults (defined in domain sub-schemas under src/config/)
+ * 3. Validation Failure (startup fails if a required field is missing)
  *
- * Extracted into its own module so tests can validate the schema
- * in isolation (via `.safeParse()`) without triggering the eager
- * `envSchema.parse(process.env)` side-effect in `config.ts`.
+ * Domain sub-schemas:
+ *   src/config/server.schema.ts       — HTTP server, URLs, body limits
+ *   src/config/auth.schema.ts         — JWT, Google OAuth, VAPID
+ *   src/config/database.schema.ts     — PostgreSQL connection and pool
+ *   src/config/redis.schema.ts        — Redis connection and cache
+ *   src/config/services.schema.ts     — Gmail, Cloudinary, Paystack, Pinata
+ *   src/config/stellar.schema.ts      — Stellar network, Soroban, contracts
+ *   src/config/protocol.schema.ts     — Trading rules, referrals, governance
+ *   src/config/indexer.schema.ts      — Indexer pipeline and leaderboard
+ *   src/config/jobs.schema.ts         — Background jobs and cron schedules
+ *   src/config/observability.schema.ts — Logging, SSE, webhooks, query cost
+ *
+ * Extracted into its own module so tests can validate the schema in isolation
+ * (via `.safeParse()`) without triggering the eager `envSchema.parse(process.env)`
+ * side-effect in `config.ts`.
  *
  * See docs/configuration.md for complete documentation.
  * See docs/CONFIG_SOURCE_PRECEDENCE.md for visual reference.
+ * See docs/ENVIRONMENT_VARIABLES.md for the full variable reference.
  */
 /**
  * Helper to correctly coerce boolean strings from environment variables.
@@ -40,6 +53,23 @@ const optionalNonEmptyString = z.preprocess(val => {
 export const envSchema = z
    .object({
       PORT: z.coerce.number().default(3000),
+      // Inbound HTTP server timeouts, in milliseconds. Keep the keep-alive
+      // timeout above the default 60-second load-balancer idle timeout.
+      HTTP_REQUEST_TIMEOUT_MS: z.coerce
+         .number()
+         .int()
+         .positive()
+         .default(120_000),
+      HTTP_HEADERS_TIMEOUT_MS: z.coerce
+         .number()
+         .int()
+         .positive()
+         .default(60_000),
+      HTTP_KEEP_ALIVE_TIMEOUT_MS: z.coerce
+         .number()
+         .int()
+         .positive()
+         .default(65_000),
       MODE: z
          .enum(['development', 'production', 'test'])
          .default('development'),
@@ -101,7 +131,11 @@ export const envSchema = z
       // Token rescues above this amount (base units) send one alert. Unset disables alerts (#1271).
       TOKEN_RESCUE_ALERT_THRESHOLD: optionalNonEmptyString,
       // Ledgers after a protocol pause before escape redemptions open (#1265).
-      PROTOCOL_ESCAPE_DELAY_LEDGERS: z.coerce.number().int().nonnegative().default(17280),
+      PROTOCOL_ESCAPE_DELAY_LEDGERS: z.coerce
+         .number()
+         .int()
+         .nonnegative()
+         .default(17280),
 
       APP_SECRET: z
          .string()
@@ -114,6 +148,7 @@ export const envSchema = z
          .min(32, 'JWT_SECRET should be at least 32 characters')
          .default('accesslayer_default_development_jwt_secret_key_32_bytes'),
       JWT_ISSUER: z.string().default('accesslayer-server'),
+      JWT_AUDIENCE: z.string().default('accesslayer-server'),
       JWT_EXPIRES_IN: z.string().default('15m'),
       JWT_ACCESS_TOKEN_TTL_SECONDS: z.coerce
          .number()
@@ -235,11 +270,23 @@ export const envSchema = z
       // Comma-separated Soroban RPC endpoints for health-based failover (#1336).
       // Falls back to STELLAR_SOROBAN_RPC_URL when unset.
       SOROBAN_RPC_URLS: optionalNonEmptyString,
-      RPC_POOL_PROBE_INTERVAL_MS: z.coerce.number().int().positive().default(15000),
+      RPC_POOL_PROBE_INTERVAL_MS: z.coerce
+         .number()
+         .int()
+         .positive()
+         .default(15000),
       RPC_POOL_COOLDOWN_MS: z.coerce.number().int().positive().default(60000),
       RPC_POOL_MAX_LEDGER_LAG: z.coerce.number().int().nonnegative().default(5),
-      RPC_POOL_ERROR_RATE_THRESHOLD: z.coerce.number().min(0).max(1).default(0.5),
-      RPC_POOL_MIN_SAMPLES_FOR_ERROR_RATE: z.coerce.number().int().positive().default(5),
+      RPC_POOL_ERROR_RATE_THRESHOLD: z.coerce
+         .number()
+         .min(0)
+         .max(1)
+         .default(0.5),
+      RPC_POOL_MIN_SAMPLES_FOR_ERROR_RATE: z.coerce
+         .number()
+         .int()
+         .positive()
+         .default(5),
       RPC_POOL_HEDGE_DELAY_MS: z.coerce.number().int().positive().default(750),
 
       // Limit-order keeper: required profit over simulated network fee.
@@ -413,7 +460,11 @@ export const envSchema = z
       RETENTION_DRY_RUN: booleanCoerce.default(true),
       // Partition maintenance (#1333)
       PARTITION_MANAGER_ENABLED: booleanCoerce.default(true),
-      PARTITION_RETENTION_MONTHS: z.coerce.number().int().positive().default(12),
+      PARTITION_RETENTION_MONTHS: z.coerce
+         .number()
+         .int()
+         .positive()
+         .default(12),
       PARTITION_PRECREATE_MONTHS: z.coerce.number().int().positive().default(3),
       SESSION_ANOMALY_RATE_WINDOW_MINUTES: z.coerce
          .number()
@@ -777,6 +828,15 @@ export const envSchema = z
    .passthrough()
    .catchall(z.any())
    .superRefine((data, ctx) => {
+      if (data.HTTP_HEADERS_TIMEOUT_MS > data.HTTP_REQUEST_TIMEOUT_MS) {
+         ctx.addIssue({
+            code: z.ZodIssueCode.custom,
+            path: ['HTTP_HEADERS_TIMEOUT_MS'],
+            message:
+               'HTTP_HEADERS_TIMEOUT_MS must not exceed HTTP_REQUEST_TIMEOUT_MS',
+         });
+      }
+
       if (data.MODE === 'production' && data.STELLAR_NETWORK === 'testnet') {
          ctx.addIssue({
             code: z.ZodIssueCode.custom,

@@ -15,7 +15,7 @@ Thanks for contributing to the backend for Access Layer, a Stellar-native creato
 
 For the complete walkthrough — prerequisites, environment file gotchas, database, migrations, seeding, and verification — follow the [Local Development Setup Guide](./docs/local-development-setup.md). The short version:
 
-1. Install Node.js 20+ and `pnpm`.
+1. Install the Node.js version in [`.nvmrc`](./.nvmrc) (`nvm use` / `fnm use`) and `pnpm`. Unsupported Node versions fail at `pnpm install`.
 2. Copy `.env.example` to `.env`.
 3. Install dependencies:
 
@@ -135,6 +135,44 @@ Good first issues in this repo should:
 ## Questions
 
 If repo boundaries are unclear, confirm whether the work belongs in the client, server, or contracts repository before starting implementation.
+
+## Source layout
+
+The server uses one folder layout:
+
+```text
+src/
+├── app.ts                 # Express app assembly and global middleware
+├── server.ts              # HTTP server bootstrap
+├── middlewares/           # ALL Express middleware and guards
+├── modules/               # Feature modules (the only place for routes)
+│   ├── index.ts           # Router composition; mounts every feature router
+│   └── <feature>/
+│       ├── <feature>.routes.ts
+│       ├── <feature>.controllers.ts
+│       ├── <feature>.service.ts
+│       └── <feature>.schemas.ts
+├── services/              # Cross-module domain services
+├── utils/                 # Shared helpers (response, cursor, JWT, logging, …)
+├── constants/             # Shared constants
+├── types/                 # Shared TypeScript types
+├── clients/               # External clients (Horizon, Soroban RPC, …)
+├── docs/                  # OpenAPI generation and docs routes
+└── graphql/               # GraphQL endpoint
+```
+
+Rules:
+
+- Middleware and guards go in `src/middlewares/` (including feature-adjacent
+  helpers such as `src/middlewares/reputation/`). The old `src/middleware/`
+  directory is retired and ESLint blocks imports from it.
+- HTTP routes live inside their feature module under `src/modules/<feature>/`.
+  The old top-level `src/routes/` directory is retired and ESLint blocks
+  imports from it.
+- Compose routers in `src/modules/index.ts` (or `src/app.ts` for a small
+  number of top-level mounts) instead of importing routes across modules.
+- New HTTP endpoints must be registered by adding a router to the feature
+  module and mounting it in `src/modules/index.ts`.
 
 ## Import cycles and module boundaries
 

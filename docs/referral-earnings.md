@@ -8,21 +8,28 @@ wallet-scoped REST endpoints. Implementation lives in
 
 ## Data model
 
+Reward arithmetic is performed entirely in integer stroops and basis points
+(see `src/utils/stroops.utils.ts`). Results are rounded **down** to the
+nearest stroop, so a reward can never exceed the fee share it is computed
+from. API responses keep returning XLM numbers (e.g. `12.5`), serialized from
+the integer stroop value.
+
 Rewards are stored in the `referral_earnings` table (`ReferralEarning` Prisma
 model in `prisma/schema/referral.prisma`):
 
-| Field            | Type            | Notes                                        |
-| :--------------- | :-------------- | :------------------------------------------- |
-| `id`             | `String`        | `cuid()` primary key.                        |
-| `referrerWallet` | `String`        | Wallet that earned the reward.               |
-| `sourceWallet`   | `String`        | Referred wallet whose activity generated it. |
-| `tier`           | `Int`           | Referral tier: `1`, `2`, or `3`.             |
-| `amount`         | `Decimal(20,7)` | Reward amount in XLM.                        |
-| `ledger`         | `Int`           | Ledger the event was observed in.            |
-| `txHash`         | `String`        | Transaction hash.                            |
-| `eventIndex`     | `Int`           | Event index within the transaction.          |
-| `earnedAt`       | `DateTime`      | On-chain event timestamp.                    |
-| `createdAt`      | `DateTime`      | Row insertion time.                          |
+| Field            | Type            | Notes                                                                           |
+| :--------------- | :-------------- | :------------------------------------------------------------------------------ |
+| `id`             | `String`        | `cuid()` primary key.                                                           |
+| `referrerWallet` | `String`        | Wallet that earned the reward.                                                  |
+| `sourceWallet`   | `String`        | Referred wallet whose activity generated it.                                    |
+| `tier`           | `Int`           | Referral tier: `1`, `2`, or `3`.                                                |
+| `amount`         | `Decimal(20,7)` | Legacy reward amount in XLM (kept for rolling-deploy compatibility).            |
+| `amountStroops`  | `BigInt?`       | Reward amount in integer stroops (1 XLM = 10,000,000 stroops). Source of truth. |
+| `ledger`         | `Int`           | Ledger the event was observed in.                                               |
+| `txHash`         | `String`        | Transaction hash.                                                               |
+| `eventIndex`     | `Int`           | Event index within the transaction.                                             |
+| `earnedAt`       | `DateTime`      | On-chain event timestamp.                                                       |
+| `createdAt`      | `DateTime`      | Row insertion time.                                                             |
 
 `(txHash, eventIndex)` is unique, so replaying the same chain event is
 idempotent and never double-counts earnings.

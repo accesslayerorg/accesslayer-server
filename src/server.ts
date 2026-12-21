@@ -100,6 +100,7 @@ import {
 } from './utils/sse-fanout.utils';
 import { buildStartupConfigSummary } from './utils/config-summary.utils';
 import { initKeyCreationMetadataSync } from './modules/keys/key-metadata-sync.service';
+import { configureHttpServerTimeouts } from './utils/http-server-timeouts.utils';
 import {
    startOrderMatcherWorker,
    stopOrderMatcherWorker,
@@ -108,6 +109,38 @@ import {
    attachPriceWebSocketGateway,
    closePriceWebSocketGateway,
 } from './modules/price-stream/price-stream.gateway';
+
+const FATAL_CLEANUP_TIMEOUT_MS = 2000;
+const FATAL_LOG_FLUSH_TIMEOUT_MS = 1000;
+
+async function withTimeout<T>(operation: Promise<T>, timeoutMs: number): Promise<void> {
+   await Promise.race([
+      operation,
+      new Promise<void>(resolve => setTimeout(resolve, timeoutMs)),
+   ]);
+}
+
+async function handleFatalProcessError(kind: string, error: unknown): Promise<void> {
+   // The logger's scrub hook redacts Error messages, stacks, connection strings,
+   // bearer tokens, and sensitive fields before they reach the output stream.
+   logger.fatal({ error }, kind);
+
+   await withTimeout(
+      Promise.allSettled([
+         prisma.$disconnect(),
+         disconnectRedis(),
+         Promise.resolve().then(() => stopSorobanRpcPool()),
+      ]).then(() => undefined),
+      FATAL_CLEANUP_TIMEOUT_MS
+   );
+
+   await withTimeout(
+      new Promise<void>(resolve => logger.flush(() => resolve())),
+      FATAL_LOG_FLUSH_TIMEOUT_MS
+   );
+
+   process.exit(1);
+}
 
 async function startServer() {
    try {
@@ -181,6 +214,7 @@ async function startServer() {
       const server = app.listen(envConfig.PORT, () => {
          logger.info(`Server running on port ${envConfig.PORT}`);
       });
+      configureHttpServerTimeouts(server, envConfig);
       attachPriceWebSocketGateway(server);
 
       return server;
@@ -194,13 +228,11 @@ async function startServer() {
 
 // Handle uncaught exceptions
 process.on('uncaughtException', error => {
-   logger.fatal({ error }, 'Uncaught exception');
-   process.exit(1);
+   void handleFatalProcessError('Uncaught exception', error);
 });
 
-process.on('unhandledRejection', (reason, promise) => {
-   logger.fatal({ reason, promise }, 'Unhandled promise rejection');
-   process.exit(1);
+process.on('unhandledRejection', reason => {
+   void handleFatalProcessError('Unhandled promise rejection', reason);
 });
 
 function createGracefulShutdownHandler(server: ReturnType<typeof app.listen>) {

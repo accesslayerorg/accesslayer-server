@@ -39,8 +39,16 @@ import {
    REFERRAL_CODE_MAX_ATTEMPTS,
    XLM_DECIMALS,
    getTierMultiplier,
+   getTierMultiplierBps,
    getTierName,
 } from './referrals.constants';
+import {
+   computeReferralRewardStroops,
+   decimalToStroops,
+   stroopsToDecimalString,
+   stroopsToXlmNumber,
+   xlmNumberToStroops,
+} from '../../utils/stroops.utils';
 import {
    ReferredCursorPayload,
    ReferredWallet,
@@ -89,9 +97,23 @@ function isUniqueViolation(error: unknown): boolean {
    return name === undefined || name === 'PrismaClientKnownRequestError';
 }
 
-/** Rounds an XLM amount to Stellar's 7 decimal places. */
+/**
+ * Legacy helper kept for callers that display an XLM number. New reward
+ * arithmetic uses bigint stroops (`utils/stroops.utils.ts`).
+ */
 export function roundXlm(amount: number): number {
    return Number(amount.toFixed(XLM_DECIMALS));
+}
+
+/** Reads an integer stroop value from a row, falling back to legacy XLM. */
+function rowStroops(row: {
+   amountStroops?: bigint | number | null;
+   amount?: unknown;
+}): bigint {
+   if (row.amountStroops !== null && row.amountStroops !== undefined) {
+      return BigInt(row.amountStroops);
+   }
+   return decimalToStroops(String(row.amount ?? '0'));
 }
 
 /**
@@ -277,7 +299,7 @@ function toStatus(firstTradeAt: Date | null): ReferralStatus {
 async function sumEarnedByReferee(
    referrerAddress: string,
    refereeAddresses: string[]
-): Promise<Map<string, number>> {
+): Promise<Map<string, bigint>> {
    if (refereeAddresses.length === 0) {
       return new Map();
    }
@@ -288,13 +310,17 @@ async function sumEarnedByReferee(
          walletAddress: referrerAddress,
          refereeAddress: { in: refereeAddresses },
       },
-      _sum: { amount: true },
+      _sum: { amount: true, amountStroops: true },
    });
 
-   const earned = new Map<string, number>();
+   const earned = new Map<string, bigint>();
    for (const row of grouped) {
       if (!row.refereeAddress) continue;
-      earned.set(row.refereeAddress, Number(row._sum.amount ?? 0));
+      const sum = row._sum as {
+         amountStroops?: bigint | number | null;
+         amount?: unknown;
+      };
+      earned.set(row.refereeAddress, rowStroops(sum));
    }
    return earned;
 }
@@ -352,7 +378,7 @@ export async function listReferredWallets(
       firstTradeAt: row.firstTradeAt ? row.firstTradeAt.toISOString() : null,
       hasCompletedFirstTrade: row.firstTradeAt !== null,
       status: toStatus(row.firstTradeAt),
-      earnedXlm: roundXlm(earned.get(row.refereeAddress) ?? 0),
+      earnedXlm: stroopsToXlmNumber(earned.get(row.refereeAddress) ?? 0n),
    }));
 
    return buildPaginatedResponse(
@@ -389,7 +415,7 @@ export async function getReferralEarnings(
          getOrCreateReferralCode(referrerAddress),
          prisma.referralEvent.aggregate({
             where: { walletAddress: referrerAddress },
-            _sum: { amount: true },
+            _sum: { amount: true, amountStroops: true },
          }),
          prisma.referral.count({ where: { referrerAddress } }),
          prisma.referral.count({
@@ -398,9 +424,11 @@ export async function getReferralEarnings(
          listReferredWallets(referrerAddress, { ...query, limit }),
       ]);
 
+   const totalStroops = rowStroops(aggregate._sum);
+
    return {
       referralCode,
-      totalEarned: roundXlm(Number(aggregate._sum.amount ?? 0)),
+      totalEarned: stroopsToXlmNumber(totalStroops),
       rewardedReferralCount,
       referredCount,
       breakdown: page.items.map((item: ReferredWallet) => ({
@@ -429,11 +457,11 @@ export async function getReferralStats(
       prisma.referral.count({ where: { referrerAddress } }),
       prisma.referralEvent.aggregate({
          where: { walletAddress: referrerAddress },
-         _sum: { amount: true },
+         _sum: { amount: true, amountStroops: true },
       }),
    ]);
 
-   const totalEarned = roundXlm(Number(aggregate._sum.amount ?? 0));
+   const totalEarned = stroopsToXlmNumber(rowStroops(aggregate._sum));
    const tier = getTierName(referralCount);
 
    // For now, pendingClaim is the same as totalEarned since there's no separate claim mechanism
@@ -453,8 +481,11 @@ export interface TradeReferralInput {
    refereeAddress: string;
    /** Key (creator id) that was traded. */
    keyId: string;
-   /** Total XLM value of the trade, used to size the reward. */
-   tradeValueXlm: number;
+   /** Total value of the trade in integer stroops (preferred). */
+   tradeValueStroops?: bigint;
+   /** Legacy XLM value of the trade; converted exactly to stroops when no
+    * `tradeValueStroops` is supplied. */
+   tradeValueXlm?: number;
    txHash?: string | null;
    eventIndex?: number | null;
    tradeAt?: Date;
@@ -507,15 +538,26 @@ export async function recordTradeReferralReward(
    // Get protocol fee
    const protocolFeeBps = await loadProtocolFeeBps();
 
-   // Calculate reward: trade_value * protocol_fee_bps/10000 * REFERRAL_REWARD_BPS/10000 * tier_multiplier
+   // Calculate the reward entirely in integer stroops (#1419):
+   // feeShare = floor(tradeValueStroops * protocolFeeBps / 10000)
+   // reward   = floor(feeShare * REFERRAL_REWARD_BPS * tierMultiplierBps / 10000^2)
+   const tierMultiplierBps = getTierMultiplierBps(referralCount);
    const tierMultiplier = getTierMultiplier(referralCount);
-   const tradeFeeXlm = (input.tradeValueXlm * protocolFeeBps) / 10_000;
-   const referralRate = envConfig.REFERRAL_REWARD_BPS / 10_000;
-   const rewardXlm = roundXlm(tradeFeeXlm * referralRate * tierMultiplier);
+   const tradeValueStroops =
+      input.tradeValueStroops !== undefined
+         ? BigInt(input.tradeValueStroops)
+         : xlmNumberToStroops(input.tradeValueXlm ?? 0);
+   const { rewardStroops } = computeReferralRewardStroops({
+      tradeValueStroops,
+      protocolFeeBps,
+      rewardBps: envConfig.REFERRAL_REWARD_BPS,
+      tierMultiplierBps,
+   });
 
-   if (rewardXlm <= 0) {
+   if (rewardStroops <= 0n) {
       return false;
    }
+   const rewardXlm = stroopsToDecimalString(rewardStroops);
 
    // Abuse detection (#1241) runs until the referral has a verdict. It may
    // call Horizon, which must never happen inside a database transaction, and
@@ -576,7 +618,9 @@ export async function recordTradeReferralReward(
                holdId: hold.id,
                keyId: input.keyId,
                rewardXlm,
+               rewardStroops,
                tierMultiplier,
+               tierMultiplierBps,
                txHash: input.txHash ?? null,
                eventIndex: input.eventIndex ?? null,
                tradedAt: tradeAt,
@@ -592,7 +636,8 @@ export async function recordTradeReferralReward(
                referrerAddress,
                refereeAddress,
                keyId: input.keyId,
-               rewardXlm,
+               rewardXlm: stroopsToXlmNumber(rewardStroops),
+               rewardStroops: rewardStroops.toString(),
                outcome,
                ...(verdict ? { reason: verdict.reason } : {}),
             },
@@ -610,7 +655,9 @@ export async function recordTradeReferralReward(
          refereeAddress,
          keyId: input.keyId,
          amount: rewardXlm,
+         amountStroops: rewardStroops,
          tierMultiplier,
+         tierMultiplierBps,
          ...(input.txHash ? { txHash: input.txHash } : {}),
          ...(input.eventIndex !== undefined && input.eventIndex !== null
             ? { eventIndex: input.eventIndex }
@@ -625,8 +672,10 @@ export async function recordTradeReferralReward(
          referrerAddress,
          refereeAddress,
          keyId: input.keyId,
-         rewardXlm,
+         rewardXlm: stroopsToXlmNumber(rewardStroops),
+         rewardStroops: rewardStroops.toString(),
          tierMultiplier,
+         tierMultiplierBps,
          referralCount,
          ...(input.txHash ? { txHash: input.txHash } : {}),
       },
