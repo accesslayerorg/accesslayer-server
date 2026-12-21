@@ -1,6 +1,6 @@
-// src/routes/price-ceiling.routes.test.ts
+// src/modules/keys/price-ceiling.routes.test.ts
 
-jest.mock('../modules/keys/price-ceiling.service', () => {
+jest.mock('./price-ceiling.service', () => {
    class MockKeyNotFoundError extends Error {
       constructor(keyId: string) {
          super(`Key not found: ${keyId}`);
@@ -13,23 +13,23 @@ jest.mock('../modules/keys/price-ceiling.service', () => {
    };
 });
 
-jest.mock('../modules/creator/creator-profile.service', () => ({
+jest.mock('../creator/creator-profile.service', () => ({
    getCreatorProfile: jest.fn(),
    creatorProfileExists: jest.fn(),
 }));
 
 import express from 'express';
 import supertest from 'supertest';
-import keysRoutes from './keys.routes';
-import modulesKeysRouter from '../modules/keys/keys.routes';
+import keysRoutes from './related-keys.routes';
+import modulesKeysRouter from './keys.routes';
 import {
    getPriceCeilingStatus,
    KeyNotFoundError,
-} from '../modules/keys/price-ceiling.service';
+} from './price-ceiling.service';
 import {
    getCreatorProfile,
    creatorProfileExists,
-} from '../modules/creator/creator-profile.service';
+} from '../creator/creator-profile.service';
 
 const getPriceCeilingStatusMock = getPriceCeilingStatus as jest.Mock;
 const getCreatorProfileMock = getCreatorProfile as jest.Mock;

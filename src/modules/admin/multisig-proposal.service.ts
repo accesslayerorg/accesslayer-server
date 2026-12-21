@@ -9,6 +9,7 @@ import { envConfig } from '../../config';
 import { emitAuditEvent } from '../../utils/audit.utils';
 import { createAuditEntry } from './audit-log.service';
 import { Prisma } from '@prisma/client';
+import { ValidationError } from '../../errors/app-error';
 
 export const DEFAULT_MULTISIG_THRESHOLD = 2;
 export const DEFAULT_MULTISIG_TOTAL_SIGNERS = 3;
@@ -143,15 +144,17 @@ export async function createMultisigProposal(
   const totalSigners = input.totalSigners ?? DEFAULT_MULTISIG_TOTAL_SIGNERS;
 
   if (threshold < 1 || threshold > totalSigners) {
-    throw new Error('Invalid threshold: must be between 1 and totalSigners');
+    throw new ValidationError(
+      'Invalid threshold: must be between 1 and totalSigners'
+    );
   }
 
   if (totalSigners < 1) {
-    throw new Error('Invalid totalSigners: must be at least 1');
+    throw new ValidationError('Invalid totalSigners: must be at least 1');
   }
 
   if (!validateStellarAddress(input.proposedBy)) {
-    throw new Error('Invalid proposer address');
+    throw new ValidationError('Invalid proposer address');
   }
 
   const proposalId = generateSecureId('msig');
@@ -291,7 +294,7 @@ export async function signMultisigProposal(
   const { proposalId, signer } = input;
 
   if (!validateStellarAddress(signer)) {
-    throw new Error('Invalid signer address');
+    throw new ValidationError('Invalid signer address');
   }
 
   if (!isAuthorizedSigner(signer)) {
@@ -431,7 +434,7 @@ export async function rejectMultisigProposal(
   const { proposalId, rejector, reason } = input;
 
   if (!validateStellarAddress(rejector)) {
-    throw new Error('Invalid rejector address');
+    throw new ValidationError('Invalid rejector address');
   }
 
   if (!isAuthorizedSigner(rejector)) {

@@ -47,6 +47,7 @@ function logCreatorListCacheLookup(input: {
       cacheMisses: creatorListCacheStats.misses,
       cacheHitRatio: hitRatio,
       ttlMs: creatorListCache.ttlMs,
+      ttlMs: CREATOR_PUBLIC_ROUTE_CACHE_MAX_AGE_SECONDS.publicRead * 1000,
       limit: input.query.limit,
       offset: input.query.offset,
       sort: input.query.sort,
