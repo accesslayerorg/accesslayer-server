@@ -1,4 +1,5 @@
 import { AsyncController } from '../../types/auth.types';
+import { AdminRequest } from '../../middlewares/admin-guard.middleware';
 import { sendSuccess, sendValidationError, sendNotFound } from '../../utils/api-response.utils';
 import { attachTimestampHeader } from '../../utils/timestamp-headers.utils';
 import { KeyIdParamSchema, FreezeBodySchema, UnfreezeBodySchema } from './freeze.schemas';
@@ -30,7 +31,7 @@ export const httpGetFreezeHistory: AsyncController = async (req, res, next) => {
   } catch (e) { next(e); }
 };
 
-export const httpEmergencyFreeze: AsyncController = async (req, res, next) => {
+export const httpEmergencyFreeze: AsyncController = async (req: AdminRequest, res, next) => {
   try {
     const adminReq = req as AdminRequest;
     const params = KeyIdParamSchema.safeParse(req.params);
@@ -43,7 +44,7 @@ export const httpEmergencyFreeze: AsyncController = async (req, res, next) => {
   } catch (e) { next(e); }
 };
 
-export const httpInitiateUnfreeze: AsyncController = async (req, res, next) => {
+export const httpInitiateUnfreeze: AsyncController = async (req: AdminRequest, res, next) => {
   try {
     const adminReq = req as AdminRequest;
     const params = KeyIdParamSchema.safeParse(req.params);
