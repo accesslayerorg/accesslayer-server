@@ -1,4 +1,6 @@
+import { NextFunction, Response } from 'express';
 import { AsyncController } from '../../types/auth.types';
+import { AdminRequest } from '../../middlewares/admin-guard.middleware';
 import { sendSuccess, sendValidationError, sendNotFound } from '../../utils/api-response.utils';
 import { attachTimestampHeader } from '../../utils/timestamp-headers.utils';
 import { KeyIdParamSchema, FreezeBodySchema, UnfreezeBodySchema } from './freeze.schemas';
@@ -29,7 +31,11 @@ export const httpGetFreezeHistory: AsyncController = async (req, res, next) => {
   } catch (e) { next(e); }
 };
 
-export const httpEmergencyFreeze: AsyncController = async (req, res, next) => {
+export const httpEmergencyFreeze = async (
+  req: AdminRequest,
+  res: Response,
+  next: NextFunction
+) => {
   try {
     const params = KeyIdParamSchema.safeParse(req.params);
     if (!params.success) return sendValidationError(res, 'Invalid keyId', params.error.issues.map(i => ({ field: i.path.join('.'), message: i.message })));
@@ -41,7 +47,11 @@ export const httpEmergencyFreeze: AsyncController = async (req, res, next) => {
   } catch (e) { next(e); }
 };
 
-export const httpInitiateUnfreeze: AsyncController = async (req, res, next) => {
+export const httpInitiateUnfreeze = async (
+  req: AdminRequest,
+  res: Response,
+  next: NextFunction
+) => {
   try {
     const params = KeyIdParamSchema.safeParse(req.params);
     if (!params.success) return sendValidationError(res, 'Invalid keyId', params.error.issues.map(i => ({ field: i.path.join('.'), message: i.message })));

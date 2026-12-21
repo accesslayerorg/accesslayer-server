@@ -47,6 +47,12 @@ export function extractWalletFromRequest(req: Request): string | undefined {
    return undefined;
 }
 
+function getKeyIdFromRequest(req: Request): string | undefined {
+   return [req.params.keyId, req.params.key_id, req.params.id].find(
+      (value): value is string => typeof value === 'string'
+   );
+}
+
 /**
  * POST /v1/keys/:keyId/announcements
  * Schedules or immediately publishes an announcement for a creator key.
@@ -57,7 +63,7 @@ export async function httpCreateAnnouncement(
    next: NextFunction
 ): Promise<void> {
    try {
-      const keyId = req.params.keyId ?? req.params.key_id ?? req.params.id;
+      const keyId = getKeyIdFromRequest(req);
       if (!keyId) {
          sendError(res, 400, ErrorCode.BAD_REQUEST, 'Missing required path parameter: keyId');
          return;
@@ -180,7 +186,12 @@ export async function httpListAnnouncements(
    next: NextFunction
 ): Promise<void> {
    try {
-      const keyId = req.params.keyId ?? req.params.key_id ?? req.params.id;
+      const keyId = getKeyIdFromRequest(req);
+      if (!keyId) {
+         sendError(res, 400, ErrorCode.BAD_REQUEST, 'Missing required path parameter: keyId');
+         return;
+      }
+
       const parsedStatus = AnnouncementStatusSchema.optional().safeParse(
          req.query.status
       );
