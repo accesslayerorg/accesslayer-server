@@ -30,6 +30,10 @@ function isRecord(value: unknown): value is Record<string, unknown> {
    return typeof value === 'object' && value !== null;
 }
 
+function firstPathParam(value: string | string[] | undefined): string | undefined {
+   return Array.isArray(value) ? value[0] : value;
+}
+
 export function extractWalletFromRequest(req: Request): string | undefined {
    if ('walletAddress' in req && typeof req.walletAddress === 'string') {
       return req.walletAddress;
@@ -57,7 +61,9 @@ export async function httpCreateAnnouncement(
    next: NextFunction
 ): Promise<void> {
    try {
-      const keyId = req.params.keyId ?? req.params.key_id ?? req.params.id;
+      const keyId = firstPathParam(
+         req.params.keyId ?? req.params.key_id ?? req.params.id
+      );
       if (!keyId) {
          sendError(res, 400, ErrorCode.BAD_REQUEST, 'Missing required path parameter: keyId');
          return;
@@ -180,7 +186,13 @@ export async function httpListAnnouncements(
    next: NextFunction
 ): Promise<void> {
    try {
-      const keyId = req.params.keyId ?? req.params.key_id ?? req.params.id;
+      const keyId = firstPathParam(
+         req.params.keyId ?? req.params.key_id ?? req.params.id
+      );
+      if (!keyId) {
+         sendError(res, 400, ErrorCode.BAD_REQUEST, 'Missing required path parameter: keyId');
+         return;
+      }
       const parsedStatus = AnnouncementStatusSchema.optional().safeParse(
          req.query.status
       );
