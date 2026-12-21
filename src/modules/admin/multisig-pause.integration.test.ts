@@ -22,9 +22,9 @@ describe("Multi-sig Pause Coordination (#826)", () => {
 
    beforeAll(() => {
       const secret = process.env.JWT_SECRET || "accesslayer_default_development_jwt_secret_key_32_bytes";
-      admin1Token = jwt.sign({ sub: ADMIN_1, role: "admin" }, secret);
-      admin2Token = jwt.sign({ sub: ADMIN_2, role: "admin" }, secret);
-      nonAdminToken = jwt.sign({ sub: NON_ADMIN, role: "user" }, secret);
+      admin1Token = jwt.sign({ sub: ADMIN_1, role: "admin" }, secret, { algorithm: 'HS256', issuer: (process.env.JWT_ISSUER || 'accesslayer-server'), audience: (process.env.JWT_AUDIENCE || 'accesslayer-server') });
+      admin2Token = jwt.sign({ sub: ADMIN_2, role: "admin" }, secret, { algorithm: 'HS256', issuer: (process.env.JWT_ISSUER || 'accesslayer-server'), audience: (process.env.JWT_AUDIENCE || 'accesslayer-server') });
+      nonAdminToken = jwt.sign({ sub: NON_ADMIN, role: "user" }, secret, { algorithm: 'HS256', issuer: (process.env.JWT_ISSUER || 'accesslayer-server'), audience: (process.env.JWT_AUDIENCE || 'accesslayer-server') });
    });
 
    afterEach(() => {

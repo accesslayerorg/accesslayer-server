@@ -17,7 +17,12 @@ jest.mock('../../utils/redis.utils', () => ({
 const prismaMock = {
    keyOwnership: {
       findMany: jest.fn(),
+      findUnique: jest.fn(),
+      update: jest.fn(),
       count: jest.fn(),
+   },
+   keyBuyback: {
+      create: jest.fn(),
    },
    activityLog: {
       create: jest.fn(),
@@ -27,7 +32,11 @@ const prismaMock = {
       findUnique: jest.fn(),
       update: jest.fn(),
    },
-   $transaction: jest.fn(async (ops: unknown[]) => Promise.all(ops)),
+   $transaction: jest.fn(async (arg: unknown) =>
+      typeof arg === 'function'
+         ? (arg as (tx: unknown) => unknown)(prismaMock)
+         : Promise.all(arg as unknown[])
+   ),
 };
 
 jest.mock('../../utils/prisma.utils', () => ({
@@ -45,6 +54,7 @@ jest.mock('../admin/audit-log.service', () => ({
 import {
    dispatchKeySunsetNotifications,
    getKeyDeprecationStatus,
+   processBuyback,
 } from './key-deprecation.service';
 import { KeyNotFoundError } from './key-fees.service';
 
@@ -257,5 +267,41 @@ describe('getKeyDeprecationStatus', () => {
       await expect(getKeyDeprecationStatus('missing')).rejects.toBeInstanceOf(
          KeyNotFoundError
       );
+   });
+});
+
+describe('processBuyback', () => {
+   beforeEach(() => {
+      jest.clearAllMocks();
+   });
+
+   it('records a pending XLM payout and zeroes the holder position', async () => {
+      prismaMock.creatorProfile.findFirst.mockResolvedValue({
+         id: 'creator-1',
+         deprecatedAt: new Date('2026-01-01T00:00:00.000Z'),
+         buybackExpiresAt: new Date('2999-01-01T00:00:00.000Z'),
+         buybackPriceXlm: 2,
+         circulatingSupply: 100,
+      });
+      prismaMock.keyOwnership.findUnique.mockResolvedValue({
+         id: 'own-1',
+         balance: 10,
+      });
+      prismaMock.keyBuyback.create.mockResolvedValue({
+         id: 'buyback-1',
+         status: 'pending',
+         processedAt: new Date('2026-06-01T00:00:00.000Z'),
+      });
+
+      const result = await processBuyback('creator-1', 'GAAAAAA9');
+
+      // The XLM payout is not submitted yet, so the payment stays pending
+      // rather than being reported as settled.
+      expect(result.status).toBe('pending');
+      expect(result.amountXlm).toBe('20');
+      expect(prismaMock.keyOwnership.update).toHaveBeenCalledWith({
+         where: { id: 'own-1' },
+         data: { balance: 0, costBasis: 0 },
+      });
    });
 });

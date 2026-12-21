@@ -29,6 +29,12 @@ export const ErrorCode = {
    DEPENDENCY_UNAVAILABLE: 'dependency_unavailable',
    MISSING_IDEMPOTENCY_KEY: 'missing_idempotency_key',
    REQUEST_IN_PROGRESS: 'request_in_progress',
+   NOT_IMPLEMENTED: 'NOT_IMPLEMENTED',
+   LEGS_EMPTY: 'legs_empty',
+   TOO_MANY_LEGS: 'too_many_legs',
+   DUPLICATE_CREATOR: 'duplicate_creator',
+   DEADLINE_PASSED: 'deadline_passed',
+   INSUFFICIENT_FUNDS: 'insufficient_funds',
 } as const;
 
 export type ErrorCodeType = (typeof ErrorCode)[keyof typeof ErrorCode];

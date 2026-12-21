@@ -1,0 +1,22 @@
+diff --git a/dist/index.d.ts b/dist/index.d.ts
+index eba84980615b309226865d71c8b3b8ea5d9649a4..36fd9bc4c4bda37615521729d4c29a2a8b56471e 100644
+--- a/dist/index.d.ts
++++ b/dist/index.d.ts
+@@ -1,7 +1,5 @@
+-/// <reference lib="dom" />
+-/// <reference lib="dom.iterable" />
+
+-declare type _URLPattern = typeof URLPattern
++declare type _URLPattern = typeof import("urlpattern-polyfill").URLPattern
+
+ declare module '@whatwg-node/fetch' {
+   export const fetch: typeof globalThis.fetch;
+@@ -66,7 +64,7 @@ declare module '@whatwg-node/fetch' {
+     btoa: typeof btoa;
+     TextEncoder: typeof TextEncoder;
+     TextDecoder: typeof TextDecoder;
+-    URLPattern: typeof URLPattern;
++    URLPattern: typeof import("urlpattern-polyfill").URLPattern;
+     URL: typeof URL;
+     URLSearchParams: typeof URLSearchParams;
+   };

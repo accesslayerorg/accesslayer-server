@@ -1,5 +1,6 @@
 import { envConfig } from '../config';
 import { formatIsoTimestamp } from './iso-timestamp.utils';
+import { correlationHeaders } from './als.utils';
 import { logger } from './logger.utils';
 import { elapsedMs, startTimer } from './monotonic-clock.utils';
 import { RpcTimeoutError, withRpcTimeout } from './rpc-timeout.utils';
@@ -55,7 +56,7 @@ export async function horizonRequest(
    const doFetch = () =>
       fetch(url, {
          method,
-         headers: init.headers,
+         headers: { ...correlationHeaders(), ...init.headers },
          body: init.body,
       });
 

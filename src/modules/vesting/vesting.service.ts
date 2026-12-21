@@ -450,10 +450,6 @@ function calculateVestedAmount(
 
   const elapsed = BigInt(currentLedger - start);
   const duration = BigInt(end - start);
-  if (duration <= 0n) {
-    return total;
-  }
-
   return (total * elapsed) / duration;
 }
 
@@ -470,6 +466,15 @@ function toVestingSchedule(
 ): VestingSchedule {
   const total = BigInt(schedule.totalKeys.toString());
   const claimed = BigInt(schedule.claimedKeys.toString());
+  if (
+    schedule.startLedger < 0 ||
+    schedule.endLedger < schedule.startLedger ||
+    total < 0n ||
+    claimed < 0n ||
+    claimed > total
+  ) {
+    throw new RangeError('Invalid vesting schedule');
+  }
   const vested = calculateVestedAmount(
     total,
     schedule.startLedger,

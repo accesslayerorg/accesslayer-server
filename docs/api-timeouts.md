@@ -5,12 +5,21 @@ All values are in milliseconds unless noted.
 
 ## Defaults
 
-| Config key                            | Default  | Source                           | Description                                                                         |
-| ------------------------------------- | -------- | -------------------------------- | ----------------------------------------------------------------------------------- |
-| `RPC_TIMEOUT_MS` (code constant)      | `5000`   | `src/utils/rpc-timeout.utils.ts` | Max wait for outbound RPC calls. Per-call override via `withRpcTimeout` third arg.  |
-| `BACKGROUND_JOB_LOCK_TTL_MS`          | `300000` | `src/config.ts`, `.env`          | How long a background job holds its distributed lock before it is considered stale. |
-| `SHUTDOWN_TIMEOUT_MS` (code constant) | `30000`  | `src/server.ts`                  | Hard deadline for graceful shutdown before `process.exit(1)` is forced.             |
-| `DRAIN_WINDOW_MS` (code constant)     | `5000`   | `src/server.ts`                  | Extra drain period after the HTTP server closes to finish in-flight requests.       |
+| Config key                            | Default  | Source                           | Description                                                                            |
+| ------------------------------------- | -------- | -------------------------------- | -------------------------------------------------------------------------------------- |
+| `RPC_TIMEOUT_MS` (code constant)      | `5000`   | `src/utils/rpc-timeout.utils.ts` | Max wait for outbound RPC calls. Per-call override via `withRpcTimeout` third arg.     |
+| `BACKGROUND_JOB_LOCK_TTL_MS`          | `300000` | `src/config.ts`, `.env`          | How long a background job holds its distributed lock before it is considered stale.    |
+| `SHUTDOWN_TIMEOUT_MS` (code constant) | `30000`  | `src/server.ts`                  | Hard deadline for graceful shutdown before `process.exit(1)` is forced.                |
+| `DRAIN_WINDOW_MS` (code constant)     | `5000`   | `src/server.ts`                  | Extra drain period after the HTTP server closes to finish in-flight requests.          |
+| `HTTP_REQUEST_TIMEOUT_MS`             | `120000` | `src/config.schema.ts`           | Maximum time allowed to receive a complete inbound HTTP request; timeout returns 408.  |
+| `HTTP_HEADERS_TIMEOUT_MS`             | `60000`  | `src/config.schema.ts`           | Maximum time allowed to receive complete inbound HTTP headers.                         |
+| `HTTP_KEEP_ALIVE_TIMEOUT_MS`          | `65000`  | `src/config.schema.ts`           | Idle keep-alive timeout; default is longer than a common 60-second proxy idle timeout. |
+
+The HTTP timeout values are configurable through environment variables. Keep
+`HTTP_KEEP_ALIVE_TIMEOUT_MS` longer than the load balancer's idle timeout to avoid the
+server closing reusable connections first. These timeouts do not limit the duration of
+active responses such as SSE streams. The existing graceful-shutdown flow remains
+responsible for draining active connections on process shutdown.
 
 ## Override examples
 

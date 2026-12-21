@@ -6,8 +6,7 @@ import {
 } from './auth.controllers';
 import { httpStellarChallenge } from './stellar-challenge.controller';
 import { validateBody } from '../../middlewares/validate-body.middleware';
-import { authRateLimit } from '../../middlewares/auth-rate-limit.middleware';
-import { CreateUserWithPasswordSchema } from './auth.schemas';
+import { CreateUserWithPasswordSchema, LoginWithPasswordSchema } from './auth.schemas';
 import passkeyRouter from './passkey.routes';
 
 const authRouter = Router();

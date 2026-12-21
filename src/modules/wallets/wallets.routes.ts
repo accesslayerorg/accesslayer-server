@@ -16,7 +16,7 @@ import { httpGetWalletPerformance } from "./wallet-performance.controllers";
 import { cacheControl } from "../../middlewares/cache-control.middleware";
 import { ACTIVITY_FEED_CACHE_PRESET } from "../../constants/activity-feed-cache.constants";
 import { requireWalletParamMatch } from "../../middlewares/jwt-auth.middleware";
-import { jwtAuth } from "../../middlewares/jwt.middleware";
+import { requireJwtAuth } from "../../middlewares/jwt-auth.middleware";
 
 const walletsRouter = Router();
 
@@ -72,7 +72,7 @@ walletsRouter.get("/:address/gains.csv", httpGetWalletGainsCsv);
  * Returns all creators that the given wallet follows, ordered
  * alphabetically by display name. Requires JWT authentication.
  */
-walletsRouter.get('/:address/following', jwtAuth, httpGetWalletFollowing);
+walletsRouter.get('/:address/following', requireJwtAuth, httpGetWalletFollowing);
 
 /**
  * GET /api/v1/wallets/:address/referrals

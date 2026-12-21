@@ -1,3 +1,4 @@
+import { generateSecureId } from '../../utils/secure-id.utils';
 import { Router } from 'express';
 import { z } from 'zod';
 import {
@@ -503,7 +504,7 @@ adminRouter.post('/protocol/fee', adminGuard, async (req: AdminRequest, res, nex
 
    try {
       const executionNotBefore = new Date(Date.now() + 48 * 60 * 60 * 1000);
-      const proposalId = `tl-fee-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+      const proposalId = generateSecureId('tl-fee');
 
       const proposal = await prisma.timelockProposal.create({
          data: {
@@ -545,6 +546,7 @@ adminRouter.get(
             callers.map(c => ({
                address: c.address,
                addedBy: c.addedBy,
+               status: c.status,
                createdAt: c.createdAt.toISOString(),
             }))
          );
@@ -583,9 +585,8 @@ adminRouter.post(
             return;
          }
 
-         // TODO: submit add_approved_caller contract call via Stellar SDK
-         // On-chain failure should return 502 before reaching this point.
-
+         // The add_approved_caller contract call is not submitted yet, so the
+         // approval is recorded as pending and must not be read as on-chain.
          const caller = await prisma.oracleCaller.create({
             data: { address, addedBy: req.adminId },
          });
@@ -594,9 +595,10 @@ adminRouter.post(
             {
                address: caller.address,
                addedBy: caller.addedBy,
+               status: caller.status,
                createdAt: caller.createdAt.toISOString(),
             },
-            201
+            202
          );
       } catch (error) {
          logger.error({ error }, 'Oracle caller add failed');
@@ -623,11 +625,13 @@ adminRouter.delete(
             return;
          }
 
-         // TODO: submit remove_approved_caller contract call via Stellar SDK
-         // On-chain failure should return 502 before reaching this point.
-
-         await prisma.oracleCaller.delete({ where: { address } });
-         sendSuccess(res, { address, removed: true });
+         // The remove_approved_caller contract call is not submitted yet, so the
+         // caller is marked removing rather than deleted.
+         await prisma.oracleCaller.update({
+            where: { address },
+            data: { status: 'removing' },
+         });
+         sendSuccess(res, { address, status: 'removing' }, 202);
       } catch (error) {
          logger.error(
             { error, address: req.params.address },
@@ -731,7 +735,7 @@ adminRouter.post(
          const proposal = await prisma.governanceProposal.create({
             data: {
                keyId: 'timelock',
-               proposalId: `tl-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+               proposalId: generateSecureId('tl'),
                title: `Timelock: ${changeType}`,
                options: ['execute', 'cancel'],
                totalVotingWeight: '0',
@@ -1162,7 +1166,7 @@ adminRouter.post(
 
          const { durationSeconds } = parsed.data;
          const executionNotBefore = new Date(Date.now() + TIMELock_DELAY_MS);
-         const proposalId = `tl-lockup-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+         const proposalId = generateSecureId('tl-lockup');
 
          logger.info(
             {

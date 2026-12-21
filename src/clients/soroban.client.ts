@@ -1,5 +1,6 @@
 import { logger } from '../utils/logger.utils';
 import { envConfig } from '../config';
+import { correlationHeaders } from '../utils/als.utils';
 import { sorobanRpcCircuitBreaker } from '../utils/circuit-breaker.utils';
 import { RpcPool, parseRpcUrls } from './rpc-pool';
 
@@ -13,7 +14,7 @@ async function defaultPostJson(url: string, body: unknown): Promise<unknown> {
    try {
       const response = await fetch(url, {
          method: 'POST',
-         headers: { 'Content-Type': 'application/json' },
+         headers: { 'Content-Type': 'application/json', ...correlationHeaders() },
          body: JSON.stringify(body),
          signal: controller.signal,
       });
@@ -206,4 +207,30 @@ export async function getLatestLedger(
    postJson: SorobanPostJson = defaultPostJson
 ): Promise<{ sequence?: number }> {
    return callRpc<{ sequence?: number }>('getLatestLedger', {}, postJson);
+}
+
+export interface LedgerEntryResult {
+   /** Base64 `LedgerKey` the entry was requested with. */
+   key: string;
+   /** Base64 `LedgerEntryData` holding the entry's current value. */
+   xdr: string;
+   lastModifiedLedgerSeq?: number;
+   liveUntilLedgerSeq?: number;
+}
+
+export interface GetLedgerEntriesResult {
+   entries?: LedgerEntryResult[] | null;
+   latestLedger?: number;
+}
+
+/**
+ * Reads ledger entries by base64 `LedgerKey`. Goes through the RPC pool when
+ * more than one endpoint is configured, and through the Soroban circuit
+ * breaker otherwise, like every other call in this client.
+ */
+export async function getLedgerEntries(
+   keys: string[],
+   postJson: SorobanPostJson = defaultPostJson
+): Promise<GetLedgerEntriesResult> {
+   return callRpc<GetLedgerEntriesResult>('getLedgerEntries', { keys }, postJson);
 }

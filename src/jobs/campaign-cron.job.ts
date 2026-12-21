@@ -12,17 +12,27 @@ import {
    type CampaignServiceDeps,
 } from '../modules/campaigns';
 
+const MIN_INTERVAL_MS = 1_000;
+
 let evaluationTimer: NodeJS.Timeout | null = null;
 let endCheckTimer: NodeJS.Timeout | null = null;
 
-/**
- * Runs the daily campaign evaluation cycle.
- * Also transitions expired campaigns so active evaluations only run for current campaigns.
- */
-export async function runDailyCampaignEvaluation(
-   deps?: Partial<CampaignServiceDeps>
-) {
-   // Ensure expired campaigns are moved to claimable before evaluation
+let evaluationInFlight: Promise<Awaited<ReturnType<typeof executeDailyEvaluation>>> | null = null;
+let endCheckInFlight: Promise<Awaited<ReturnType<typeof executeCampaignEndCheck>>> | null = null;
+
+let evaluationStopping = false;
+let endCheckStopping = false;
+
+function resolveIntervalMs(rawMs: number, jobName: string): number {
+   if (!Number.isFinite(rawMs) || rawMs <= 0) {
+      logger.warn({ rawMs, jobName }, 'Invalid cron interval; falling back to minimum');
+      return MIN_INTERVAL_MS;
+   }
+   return Math.max(MIN_INTERVAL_MS, rawMs);
+}
+
+async function executeDailyEvaluation(deps?: Partial<CampaignServiceDeps>) {
+   const startedAt = Date.now();
    const transitionResult = await transitionEndedCampaigns(deps);
    const evaluationResult = await evaluateActiveCampaigns(deps);
 
@@ -33,6 +43,7 @@ export async function runDailyCampaignEvaluation(
          qualifiedCount: evaluationResult.qualifiedCount,
          failedCount: evaluationResult.failedCount,
          alreadyQualifiedSkipped: evaluationResult.alreadyQualifiedSkipped,
+         durationMs: Date.now() - startedAt,
       },
       'Daily campaign evaluation job cycle completed'
    );
@@ -43,21 +54,58 @@ export async function runDailyCampaignEvaluation(
    };
 }
 
-/**
- * Runs the campaign expiry transition check.
- */
-export async function runCampaignEndCheck(
-   deps?: Partial<CampaignServiceDeps>
-) {
+async function executeCampaignEndCheck(deps?: Partial<CampaignServiceDeps>) {
+   const startedAt = Date.now();
    const transitionResult = await transitionEndedCampaigns(deps);
+
    logger.info(
       {
          transitionedCampaigns: transitionResult.transitionedCount,
          campaignIds: transitionResult.campaignIds,
+         durationMs: Date.now() - startedAt,
       },
       'Campaign end check cycle completed'
    );
+
    return transitionResult;
+}
+
+/**
+ * Runs the daily campaign evaluation cycle.
+ * Coalesces overlapping runs so concurrent ticks do not double-submit on-chain calls.
+ */
+export async function runDailyCampaignEvaluation(
+   deps?: Partial<CampaignServiceDeps>
+) {
+   if (evaluationInFlight) {
+      logger.debug('Daily campaign evaluation coalesced: cycle in flight');
+      return evaluationInFlight;
+   }
+
+   evaluationInFlight = executeDailyEvaluation(deps).finally(() => {
+      evaluationInFlight = null;
+   });
+
+   return evaluationInFlight;
+}
+
+/**
+ * Runs the campaign expiry transition check.
+ * Coalesces overlapping runs so concurrent ticks do not race transitions.
+ */
+export async function runCampaignEndCheck(
+   deps?: Partial<CampaignServiceDeps>
+) {
+   if (endCheckInFlight) {
+      logger.debug('Campaign end check coalesced: cycle in flight');
+      return endCheckInFlight;
+   }
+
+   endCheckInFlight = executeCampaignEndCheck(deps).finally(() => {
+      endCheckInFlight = null;
+   });
+
+   return endCheckInFlight;
 }
 
 export function startCampaignDailyEvaluationJob(): void {
@@ -66,10 +114,21 @@ export function startCampaignDailyEvaluationJob(): void {
       return;
    }
 
-   const intervalMs =
-      envConfig.CAMPAIGN_EVALUATION_INTERVAL_HOURS * 60 * 60 * 1000;
+   if (evaluationTimer) {
+      logger.warn('Campaign daily evaluation job is already running');
+      return;
+   }
+
+   evaluationStopping = false;
+   const intervalMs = resolveIntervalMs(
+      envConfig.CAMPAIGN_EVALUATION_INTERVAL_HOURS * 60 * 60 * 1000,
+      'campaign-daily-evaluation'
+   );
 
    const run = async () => {
+      if (evaluationStopping) {
+         return;
+      }
       try {
          await runDailyCampaignEvaluation();
       } catch (error) {
@@ -95,14 +154,17 @@ export function startCampaignDailyEvaluationJob(): void {
    );
 }
 
-export function stopCampaignDailyEvaluationJob(): void {
-   if (!evaluationTimer) {
-      return;
+export async function stopCampaignDailyEvaluationJob(drain = false): Promise<void> {
+   evaluationStopping = true;
+   if (evaluationTimer) {
+      clearInterval(evaluationTimer);
+      evaluationTimer = null;
+      logger.info('Campaign daily evaluation job stopped');
    }
 
-   clearInterval(evaluationTimer);
-   evaluationTimer = null;
-   logger.info('Campaign daily evaluation job stopped');
+   if (drain && evaluationInFlight) {
+      await evaluationInFlight.catch(() => undefined);
+   }
 }
 
 export function startCampaignEndJob(): void {
@@ -111,10 +173,21 @@ export function startCampaignEndJob(): void {
       return;
    }
 
-   const intervalMs =
-      envConfig.CAMPAIGN_END_CHECK_INTERVAL_MINUTES * 60 * 1000;
+   if (endCheckTimer) {
+      logger.warn('Campaign end check job is already running');
+      return;
+   }
+
+   endCheckStopping = false;
+   const intervalMs = resolveIntervalMs(
+      envConfig.CAMPAIGN_END_CHECK_INTERVAL_MINUTES * 60 * 1000,
+      'campaign-end-check'
+   );
 
    const run = async () => {
+      if (endCheckStopping) {
+         return;
+      }
       try {
          await runCampaignEndCheck();
       } catch (error) {
@@ -140,14 +213,17 @@ export function startCampaignEndJob(): void {
    );
 }
 
-export function stopCampaignEndJob(): void {
-   if (!endCheckTimer) {
-      return;
+export async function stopCampaignEndJob(drain = false): Promise<void> {
+   endCheckStopping = true;
+   if (endCheckTimer) {
+      clearInterval(endCheckTimer);
+      endCheckTimer = null;
+      logger.info('Campaign end check job stopped');
    }
 
-   clearInterval(endCheckTimer);
-   endCheckTimer = null;
-   logger.info('Campaign end check job stopped');
+   if (drain && endCheckInFlight) {
+      await endCheckInFlight.catch(() => undefined);
+   }
 }
 
 export function startCampaignCronJobs(): void {
@@ -155,7 +231,9 @@ export function startCampaignCronJobs(): void {
    startCampaignEndJob();
 }
 
-export function stopCampaignCronJobs(): void {
-   stopCampaignDailyEvaluationJob();
-   stopCampaignEndJob();
+export async function stopCampaignCronJobs(drain = false): Promise<void> {
+   await Promise.allSettled([
+      stopCampaignDailyEvaluationJob(drain),
+      stopCampaignEndJob(drain),
+   ]);
 }

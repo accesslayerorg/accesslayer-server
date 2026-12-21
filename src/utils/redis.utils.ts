@@ -74,6 +74,19 @@ export function getRedisClient(): Redis | null {
 }
 
 /**
+ * Returns Redis for operations whose state is authoritative in Redis.
+ * Cache callers should continue using the cache helpers below, which degrade
+ * to misses. Primary-data callers must fail instead of reporting success.
+ */
+export function requireRedisClient(): Redis {
+   const client = getRedisClient();
+   if (!client || redisCircuitBreaker.isOpen()) {
+      throw new Error('Redis primary data is unavailable');
+   }
+   return client;
+}
+
+/**
  * Read a string value from Redis. Returns `null` on miss or when Redis is
  * unavailable so callers treat outages as cache misses.
  */

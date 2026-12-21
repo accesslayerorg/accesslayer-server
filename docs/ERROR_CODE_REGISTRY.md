@@ -392,6 +392,33 @@ The response body extends the standard error envelope with top-level
 
 ---
 
+### NOT_IMPLEMENTED
+
+**HTTP Status:** 501 Not Implemented
+
+**Meaning:** The route exists, but the on-chain action it needs cannot be submitted yet and no pending record can be stored safely.
+
+**When to use:**
+
+- A state-changing endpoint whose contract call is still a TODO and where recording a pending row would misrepresent an on-chain state
+- Nothing meaningful can be persisted before the transaction is submitted
+
+Prefer `202 Accepted` with a pending record when the local change can be tracked and reconciled later; use `501` only when even that would be misleading.
+
+**Example:**
+
+```json
+{
+   "success": false,
+   "error": {
+      "code": "NOT_IMPLEMENTED",
+      "message": "Key burn is unavailable: the burn contract call is not implemented yet"
+   }
+}
+```
+
+---
+
 ## Adding New Error Codes
 
 ### When to Add a New Code
