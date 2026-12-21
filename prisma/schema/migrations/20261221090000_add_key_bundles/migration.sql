@@ -1,3 +1,6 @@
+SET lock_timeout = '5s';
+SET statement_timeout = '30s';
+
 CREATE TABLE "KeyBundle" (
     "id" TEXT NOT NULL,
     "keyIds" TEXT[] NOT NULL,
