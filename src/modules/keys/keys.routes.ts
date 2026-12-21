@@ -202,7 +202,7 @@ import {
    getKeyPrice,
    KeyNotFoundError as PriceKeyNotFoundError,
 } from './key-price.service';
-import { getKeyTwap } from './key-twap-window.service';
+import { getKeyTwap, getKeyTwapHistory } from './key-twap-window.service';
 import { getTwapSnapshot } from './key-twap-snapshot.service';
 import {
    DEPTH_DEFAULT_LEVELS,
@@ -1222,15 +1222,62 @@ router.get('/:keyId/auction/bids', async (req, res, next) => {
 // observations than TWAP_MIN_OBSERVATIONS (or none has been indexed).
 
 const twapSnapshotQuerySchema = z.object({
-   window: z.enum(TWAP_WINDOWS, {
+   window: z.enum(['1h', '4h', '24h'], {
       errorMap: () => ({
          message: 'Invalid window param. Must be 1h, 4h, or 24h',
       }),
    }),
 });
 
+const twapHistoryQuerySchema = z.object({
+   window_seconds: z.coerce
+      .number()
+      .int('window_seconds must be an integer')
+      .positive('window_seconds must be positive'),
+});
+
 router.get('/:keyId/twap', async (req, res, next) => {
    const keyId = String(req.params.keyId);
+
+   if (req.query.window_seconds !== undefined) {
+      const historyParsed = twapHistoryQuerySchema.safeParse(req.query);
+      if (!historyParsed.success) {
+         sendError(
+            res,
+            422,
+            ErrorCode.UNPROCESSABLE_ENTITY,
+            'Invalid window_seconds param. Must be a positive integer',
+            zodIssuesToDetails(historyParsed.error.issues)
+         );
+         return;
+      }
+
+      try {
+         const creator = await prisma.creatorProfile.findFirst({
+            where: { OR: [{ id: keyId }, { handle: keyId }] },
+            select: { id: true },
+         });
+         if (!creator) {
+            sendNotFound(res, 'Key');
+            return;
+         }
+
+         const result = await getKeyTwapHistory(
+            creator.id,
+            historyParsed.data.window_seconds
+         );
+         if (!result) {
+            sendNotFound(res, 'Price history');
+            return;
+         }
+
+         sendSuccess(res, result);
+      } catch (error) {
+         next(error);
+      }
+      return;
+   }
+
    const parsed = twapSnapshotQuerySchema.safeParse(req.query);
    if (!parsed.success) {
       sendError(
@@ -1701,6 +1748,8 @@ router.get('/:keyId/proposals', async (req, res, next) => {
  *
  * - Requires a valid JWT (holder wallet from the token)
  * - Accepts optionIndex in the request body, validated within option range
+ * - Records the vote as pending and returns 202; the cast_vote contract call
+ *   is not submitted yet, so the vote is not counted until it is confirmed
  * - Returns 409 if the wallet has already voted
  * - Returns 404 if the proposal does not exist or is already closed
  * - Returns 422 if optionIndex is out of range
@@ -1758,7 +1807,7 @@ router.post(
             wallet
          );
 
-         sendSuccess(res, result, 200);
+         sendSuccess(res, result, 202);
       } catch (error) {
          if (error instanceof HolderNotEligibleError) {
             sendForbidden(res, error.message);
@@ -2405,18 +2454,15 @@ const burnSchema = z.object({
 /**
  * POST /api/v1/keys/:keyId/burn
  *
- * Burn keys held by the authenticated wallet. Validates holder balance,
- * decrements holder balance and circulatingSupply atomically, writes
- * an activity record, and returns updated values.
+ * Burn keys held by the authenticated wallet. The burn contract call is
+ * not implemented yet, so nothing is recorded and the endpoint reports
+ * 501 rather than a success the chain never applied.
  */
 router.post(
    '/:keyId/burn',
    requireJwtAuth,
    async (req: AuthenticatedRequest, res, next) => {
       try {
-         const keyId = String(req.params.keyId);
-         const wallet = req.user!.wallet;
-
          const parsed = burnSchema.safeParse(req.body);
          if (!parsed.success) {
             sendValidationError(
@@ -2427,81 +2473,12 @@ router.post(
             return;
          }
 
-         const { quantity } = parsed.data;
-
-         const creator = await prisma.creatorProfile.findUnique({
-            where: { id: keyId },
-            select: { id: true, circulatingSupply: true },
-         });
-         if (!creator) {
-            sendNotFound(res, 'Key');
-            return;
-         }
-
-         const ownership = await prisma.keyOwnership.findUnique({
-            where: {
-               ownerAddress_creatorId: {
-                  ownerAddress: wallet,
-                  creatorId: keyId,
-               },
-            },
-         });
-
-         const balance = ownership ? BigInt(ownership.balance.toString()) : 0n;
-         if (balance < BigInt(quantity)) {
-            sendError(
-               res,
-               400,
-               ErrorCode.BAD_REQUEST,
-               'Insufficient key balance for burn'
-            );
-            return;
-         }
-
-         // TODO: submit burn contract call via Stellar SDK
-         // On-chain failure should return 502 before reaching this point.
-
-         const newBalance = balance - BigInt(quantity);
-         const currentCirculating = BigInt(
-            creator.circulatingSupply.toString()
+         sendError(
+            res,
+            501,
+            ErrorCode.NOT_IMPLEMENTED,
+            'Key burn is unavailable: the burn contract call is not implemented yet'
          );
-         const newCirculating = currentCirculating - BigInt(quantity);
-
-         await prisma.$transaction([
-            prisma.keyOwnership.update({
-               where: {
-                  ownerAddress_creatorId: {
-                     ownerAddress: wallet,
-                     creatorId: keyId,
-                  },
-               },
-               data: { balance: newBalance.toString() },
-            }),
-            prisma.creatorProfile.update({
-               where: { id: keyId },
-               data: { circulatingSupply: newCirculating.toString() },
-            }),
-            prisma.activity.create({
-               data: {
-                  type: 'KEY_BURNED',
-                  actor: wallet,
-                  creatorId: keyId,
-                  payload: {
-                     keyId,
-                     quantity,
-                     balanceAfter: newBalance.toString(),
-                     circulatingSupplyAfter: newCirculating.toString(),
-                  },
-               },
-            }),
-         ]);
-
-         await invalidateCreatorDashboardCache(keyId);
-
-         sendSuccess(res, {
-            circulatingSupply: newCirculating.toString(),
-            balance: newBalance.toString(),
-         });
       } catch (error) {
          logger.error({ error, keyId: req.params.keyId }, 'Key burn failed');
          next(error);
@@ -2658,9 +2635,10 @@ router.all('/:keyId/deprecation', (_req, res) => {
 /**
  * POST /api/v1/keys/:keyId/buyback
  *
- * Processes the authenticated holder's full-position buyback atomically:
+ * Records the authenticated holder's full-position buyback atomically:
  * zeroes the balance, decrements circulating supply, and writes the payment
- * record in a single transaction.
+ * record in a single transaction. The XLM payout is not submitted yet, so the
+ * record is stored as `pending` and the response is 202.
  */
 router.post(
    '/:keyId/buyback',
@@ -2671,7 +2649,7 @@ router.post(
          const wallet = req.user!.wallet;
          const result = await processBuyback(keyId, wallet);
          await invalidateCreatorDashboardCache(result.keyId);
-         sendSuccess(res, result, 201);
+         sendSuccess(res, result, 202);
       } catch (error) {
          if (error instanceof KeyNotFoundError) {
             sendNotFound(res, 'Key');

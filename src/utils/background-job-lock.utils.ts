@@ -12,6 +12,7 @@ export interface AcquireJobLockParams {
    name: string;
    owner: string;
    ttlMs?: number;
+   nowMs?: number;
 }
 
 export interface AcquireJobLockResult {
@@ -20,14 +21,30 @@ export interface AcquireJobLockResult {
    holder?: string;
 }
 
-export function acquireJobLock({
-   name,
-   owner,
-   ttlMs = envConfig.BACKGROUND_JOB_LOCK_TTL_MS,
-}: AcquireJobLockParams): AcquireJobLockResult {
-   const nowMs = Date.now();
-   const existing = locks.get(name);
+export interface RenewJobLockParams {
+   name: string;
+   owner: string;
+   ttlMs?: number;
+   nowMs?: number;
+}
 
+function normalizeRequiredKey(value: string, label: string): string {
+   const trimmed = value.trim();
+   if (!trimmed) {
+      throw new Error(`Job lock ${label} must be a non-empty string`);
+   }
+   return trimmed;
+}
+
+function normalizeTtlMs(ttlMs: number): number {
+   if (!Number.isFinite(ttlMs) || ttlMs <= 0) {
+      throw new Error('Job lock ttlMs must be a positive finite number');
+   }
+   return Math.floor(ttlMs);
+}
+
+function pruneExpiredLock(name: string, nowMs: number): void {
+   const existing = locks.get(name);
    if (existing && existing.expiresAtMs <= nowMs) {
       logger.warn(
          {
@@ -40,9 +57,22 @@ export function acquireJobLock({
       );
       locks.delete(name);
    }
+}
 
-   if (locks.has(name)) {
-      const current = locks.get(name)!;
+export function acquireJobLock({
+   name,
+   owner,
+   ttlMs = envConfig.BACKGROUND_JOB_LOCK_TTL_MS,
+   nowMs = Date.now(),
+}: AcquireJobLockParams): AcquireJobLockResult {
+   const lockName = normalizeRequiredKey(name, 'name');
+   const lockOwner = normalizeRequiredKey(owner, 'owner');
+   const safeTtlMs = normalizeTtlMs(ttlMs);
+
+   pruneExpiredLock(lockName, nowMs);
+
+   const current = locks.get(lockName);
+   if (current) {
       return {
          acquired: false,
          expiresAt: new Date(current.expiresAtMs).toISOString(),
@@ -50,8 +80,8 @@ export function acquireJobLock({
       };
    }
 
-   const expiresAtMs = nowMs + ttlMs;
-   locks.set(name, { owner, expiresAtMs });
+   const expiresAtMs = nowMs + safeTtlMs;
+   locks.set(lockName, { owner: lockOwner, expiresAtMs });
 
    return {
       acquired: true,
@@ -59,15 +89,56 @@ export function acquireJobLock({
    };
 }
 
-export function releaseJobLock(name: string, owner?: string): boolean {
-   const current = locks.get(name);
+export function renewJobLock({
+   name,
+   owner,
+   ttlMs = envConfig.BACKGROUND_JOB_LOCK_TTL_MS,
+   nowMs = Date.now(),
+}: RenewJobLockParams): AcquireJobLockResult {
+   const lockName = normalizeRequiredKey(name, 'name');
+   const lockOwner = normalizeRequiredKey(owner, 'owner');
+   const safeTtlMs = normalizeTtlMs(ttlMs);
+
+   pruneExpiredLock(lockName, nowMs);
+
+   const current = locks.get(lockName);
+   if (!current) {
+      return { acquired: false };
+   }
+
+   if (current.owner !== lockOwner) {
+      return {
+         acquired: false,
+         expiresAt: new Date(current.expiresAtMs).toISOString(),
+         holder: current.owner,
+      };
+   }
+
+   const expiresAtMs = nowMs + safeTtlMs;
+   locks.set(lockName, { owner: lockOwner, expiresAtMs });
+
+   return {
+      acquired: true,
+      expiresAt: new Date(expiresAtMs).toISOString(),
+   };
+}
+
+export function releaseJobLock(
+   name: string,
+   owner?: string,
+   nowMs: number = Date.now()
+): boolean {
+   const lockName = normalizeRequiredKey(name, 'name');
+   pruneExpiredLock(lockName, nowMs);
+
+   const current = locks.get(lockName);
    if (!current) return false;
 
-   if (owner && current.owner !== owner) {
+   if (owner !== undefined && current.owner !== owner) {
       return false;
    }
 
-   locks.delete(name);
+   locks.delete(lockName);
    return true;
 }
 

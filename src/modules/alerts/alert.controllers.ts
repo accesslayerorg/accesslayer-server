@@ -1,10 +1,12 @@
 import { Request, Response, NextFunction } from 'express';
-import { CreateAlertSchema } from './alert.schemas';
+import { CreateAlertSchema, CreateAlertInput } from './alert.schemas';
 import {
    createAlert,
    listAlerts,
    deleteAlert,
    triggerAlert,
+   AlertConflictError,
+   AlertForbiddenError,
 } from './alert.service';
 import {
    sendSuccess,
@@ -46,17 +48,18 @@ export async function httpCreateAlert(
          return;
       }
 
-      if (!parsed.data.wallet_address) {
+      const walletAddress = parsed.data.wallet_address;
+      if (!walletAddress) {
          sendValidationError(res, 'Invalid alert input', [
             { field: 'wallet_address', message: 'wallet_address is required' },
          ]);
          return;
       }
 
-      const alert = await createAlert(parsed.data as any);
+      const alert = await createAlert(parsed.data as CreateAlertInput);
       sendSuccess(res, alert, 201);
-   } catch (error: any) {
-      if (error?.statusCode === 409 || error?.code === 'DUPLICATE_ALERT') {
+   } catch (error) {
+      if (error instanceof AlertConflictError) {
          sendError(res, 409, ErrorCode.CONFLICT, error.message);
          return;
       }
@@ -123,8 +126,8 @@ export async function httpTriggerAlert(
       }
 
       sendSuccess(res, result);
-   } catch (error: any) {
-      if (error?.statusCode === 403 || error?.code === 'FORBIDDEN') {
+   } catch (error) {
+      if (error instanceof AlertForbiddenError) {
          sendError(res, 403, ErrorCode.FORBIDDEN, error.message);
          return;
       }
@@ -163,8 +166,8 @@ export async function httpDeleteAlert(
       }
 
       sendSuccess(res, result);
-   } catch (error: any) {
-      if (error?.statusCode === 403 || error?.code === 'FORBIDDEN') {
+   } catch (error) {
+      if (error instanceof AlertForbiddenError) {
          sendError(res, 403, ErrorCode.FORBIDDEN, error.message);
          return;
       }

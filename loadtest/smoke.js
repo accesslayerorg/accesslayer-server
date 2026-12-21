@@ -1,6 +1,8 @@
 import http from 'k6/http';
 import { check, sleep } from 'k6';
 import { getAuthHeaders } from './lib/auth.js';
+import { searchScenario } from './search.js';
+import { discoveryScenario } from './discovery.js';
 
 const BASE_URL = __ENV.BASE_URL || 'http://localhost:3000';
 const WALLET_ADDRESS =
@@ -34,6 +36,18 @@ export const options = {
          duration: '60s',
          exec: 'ordersScenario',
       },
+      search: {
+         executor: 'constant-vus',
+         vus: 3,
+         duration: '60s',
+         exec: 'searchScenario',
+      },
+      discovery: {
+         executor: 'constant-vus',
+         vus: 3,
+         duration: '60s',
+         exec: 'discoveryScenario',
+      },
    },
    thresholds: {
       // Read routes: p95 under 300ms, error rate under 1%
@@ -43,6 +57,12 @@ export const options = {
       // Write routes: p95 under 600ms, error rate under 1%
       'http_req_duration{type:write}': ['p(95)<600'],
       'http_req_failed{type:write}': ['rate<0.01'],
+
+      // Search and discovery feeds
+      'http_req_duration{name:GET /v1/keys/search}': ['p(95)<400'],
+      'http_req_failed{name:GET /v1/keys/search}': ['rate<0.01'],
+      'http_req_duration{name:GET /v1/discovery/trending}': ['p(95)<500'],
+      'http_req_duration{name:GET /v1/keys/leaderboard}': ['p(95)<500'],
 
       // Overall test sanity
       checks: ['rate>0.99'],
@@ -144,3 +164,5 @@ export function handleSummary(data) {
       'loadtest-summary.json': JSON.stringify(data, null, 2),
    };
 }
+
+export { searchScenario, discoveryScenario };

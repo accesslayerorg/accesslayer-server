@@ -7,9 +7,13 @@ import {
    queueMetrics,
    retentionMetrics,
    rpcPoolMetrics,
+   ledgerGapMetrics,
+   prometheusMetrics,
 } from './metrics.controllers';
 
 const router = Router();
+
+router.get('/', prometheusMetrics);
 
 // Queue depth metrics for all indexer worker queues
 router.get('/queues', queueMetrics);
@@ -31,5 +35,8 @@ router.get('/push', pushMetrics);
 
 // RPC pool health/failover metrics (#1336).
 router.get('/rpc-pool', rpcPoolMetrics);
+
+// Ledger gap detection metrics (#1466).
+router.get('/ledger-gap', ledgerGapMetrics);
 
 export default router;

@@ -9,6 +9,11 @@ import { ErrorCode } from '../../constants/error.constants';
 import { CreateWebhookSchema, UpdateWebhookSchema } from './webhook.schemas';
 import * as webhookService from './webhook.service';
 import type { WalletSignedRequest } from './webhook-signature.middleware';
+import type { ErrorCodeType } from '../../constants/error.constants';
+
+function isErrorCodeType(value: unknown): value is ErrorCodeType {
+   return Object.values(ErrorCode).some(code => code === value);
+}
 
 export async function registerWebhookHandler(
    req: WalletSignedRequest,
@@ -34,11 +39,17 @@ export async function registerWebhookHandler(
       });
       sendSuccess(res, result, 201, 'Webhook registered successfully');
    } catch (error) {
-      if (error instanceof Error && 'statusCode' in error) {
+      if (
+         error instanceof Error &&
+         'statusCode' in error &&
+         typeof error.statusCode === 'number' &&
+         'code' in error &&
+         isErrorCodeType(error.code)
+      ) {
          sendError(
             res,
-            (error as any).statusCode,
-            (error as any).code,
+            error.statusCode,
+            error.code,
             error.message
          );
          return;

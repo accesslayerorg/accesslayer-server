@@ -41,11 +41,21 @@ const auditCreate = prisma.auditLog.create as jest.Mock;
 
 const adminToken = jwt.sign(
    { sub: 'admin-1', role: 'admin' },
-   envConfig.JWT_SECRET
+   envConfig.JWT_SECRET,
+   {
+      algorithm: 'HS256',
+      issuer: envConfig.JWT_ISSUER,
+      audience: envConfig.JWT_AUDIENCE,
+   }
 );
 const userToken = jwt.sign(
    { sub: 'user-1', role: 'user' },
-   envConfig.JWT_SECRET
+   envConfig.JWT_SECRET,
+   {
+      algorithm: 'HS256',
+      issuer: envConfig.JWT_ISSUER,
+      audience: envConfig.JWT_AUDIENCE,
+   }
 );
 const auth = (token: string) => ({ Authorization: `Bearer ${token}` });
 

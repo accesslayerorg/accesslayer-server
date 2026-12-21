@@ -3,11 +3,11 @@ import { logger } from '../../utils/logger.utils';
 import { CreatorProfile } from '../../types/profile.types';
 import { CreatorListQueryType } from './creators.schemas';
 import { buildCreatorFeedCacheKey } from './creators-cache-key.utils';
+import { BoundedCache } from '../../utils/bounded-cache';
 
 type CreatorListCacheEntry = {
    creators: CreatorProfile[];
    total: number;
-   expiresAt: number;
 };
 
 type CreatorListCacheStats = {
@@ -15,53 +15,14 @@ type CreatorListCacheStats = {
    misses: number;
 };
 
-const creatorListCache = new Map<string, CreatorListCacheEntry>();
+const MAX_CREATOR_LIST_CACHE_ENTRIES = 250;
+const creatorListCache = new BoundedCache<string, CreatorListCacheEntry>(MAX_CREATOR_LIST_CACHE_ENTRIES, CREATOR_PUBLIC_ROUTE_CACHE_MAX_AGE_SECONDS.publicRead * 1000);
 const creatorListCacheStats: CreatorListCacheStats = {
    hits: 0,
    misses: 0,
 };
-const MAX_CREATOR_LIST_CACHE_ENTRIES = 250;
 
-function getCreatorListCacheTtlMs(): number {
-   return CREATOR_PUBLIC_ROUTE_CACHE_MAX_AGE_SECONDS.publicRead * 1000;
-}
-
-function pruneCreatorListCache(now: number): void {
-   for (const [cacheKey, entry] of creatorListCache.entries()) {
-      if (entry.expiresAt <= now) {
-         creatorListCache.delete(cacheKey);
-         logger.debug({
-            msg: 'Creator list cache eviction',
-            event: 'creator_list_cache_eviction',
-            cache_key: cacheKey,
-            reason: 'ttl_expired',
-            cache_size_after: creatorListCache.size,
-            evicted_at: new Date(now).toISOString(),
-         });
-      }
-   }
-
-   if (creatorListCache.size <= MAX_CREATOR_LIST_CACHE_ENTRIES) {
-      return;
-   }
-
-   const overflow = creatorListCache.size - MAX_CREATOR_LIST_CACHE_ENTRIES;
-   const oldestEntries = [...creatorListCache.entries()]
-      .sort((left, right) => left[1].expiresAt - right[1].expiresAt)
-      .slice(0, overflow);
-
-   for (const [cacheKey] of oldestEntries) {
-      creatorListCache.delete(cacheKey);
-      logger.debug({
-         msg: 'Creator list cache eviction',
-         event: 'creator_list_cache_eviction',
-         cache_key: cacheKey,
-         reason: 'capacity_overflow',
-         cache_size_after: creatorListCache.size,
-         evicted_at: new Date(now).toISOString(),
-      });
-   }
-}
+export function getCreatorListCacheMetrics() { return creatorListCache.metrics(); }
 
 function logCreatorListCacheLookup(input: {
    cacheKey: string;
@@ -85,7 +46,7 @@ function logCreatorListCacheLookup(input: {
       cacheHits: creatorListCacheStats.hits,
       cacheMisses: creatorListCacheStats.misses,
       cacheHitRatio: hitRatio,
-      ttlMs: getCreatorListCacheTtlMs(),
+      ttlMs: CREATOR_PUBLIC_ROUTE_CACHE_MAX_AGE_SECONDS.publicRead * 1000,
       limit: input.query.limit,
       offset: input.query.offset,
       sort: input.query.sort,
@@ -100,9 +61,7 @@ export function getCachedCreatorList(
 ): { creators: CreatorProfile[]; total: number } | null {
    const cacheKey = buildCreatorFeedCacheKey(query);
    const cachedEntry = creatorListCache.get(cacheKey);
-   const now = Date.now();
-
-   if (cachedEntry && cachedEntry.expiresAt > now) {
+   if (cachedEntry) {
       creatorListCacheStats.hits += 1;
       logCreatorListCacheLookup({
          cacheKey,
@@ -115,20 +74,6 @@ export function getCachedCreatorList(
          total: cachedEntry.total,
       };
    }
-
-   if (cachedEntry) {
-      creatorListCache.delete(cacheKey);
-      logger.debug({
-         msg: 'Creator list cache eviction',
-         event: 'creator_list_cache_eviction',
-         cache_key: cacheKey,
-         reason: 'ttl_expired',
-         cache_size_after: creatorListCache.size,
-         evicted_at: new Date(now).toISOString(),
-      });
-   }
-
-   pruneCreatorListCache(now);
 
    creatorListCacheStats.misses += 1;
    logCreatorListCacheLookup({
@@ -146,15 +91,10 @@ export function setCachedCreatorList(
    total: number
 ): void {
    const cacheKey = buildCreatorFeedCacheKey(query);
-   const now = Date.now();
-
    creatorListCache.set(cacheKey, {
       creators: [...creators],
       total,
-      expiresAt: now + getCreatorListCacheTtlMs(),
    });
-
-   pruneCreatorListCache(now);
 }
 
 export function resetCreatorListCache(): void {

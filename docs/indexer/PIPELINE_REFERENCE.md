@@ -72,10 +72,10 @@ If this call succeeds, the next fetch will start from `ledger + 1`. If it fails,
 
 ### Gap Detection
 
-The function `detectLedgerGap()` in `src/modules/indexer/ledger-gap-detection.service.ts` compares the server's `IndexedLedger.ledger` against the Stellar network head. If the gap exceeds **10 ledgers** (~50 seconds at 5 s/ledger):
+The function `detectLedgerGap()` in `src/modules/indexer/ledger-gap-detection.service.ts` compares the server's `IndexedLedger.ledger` against the Stellar network head from Soroban RPC `getLatestLedger()`. If the gap exceeds `INDEXER_LEDGER_GAP_THRESHOLD_LEDGERS` (default **50 ledgers**, ~250 seconds at 5 s/ledger):
 
 ```typescript
-if (networkHeadLedger - indexedLedger.ledger > 10) {
+if (networkHeadLedger - indexedLedger.ledger > thresholdLedgers) {
    logger.warn(
       { gap, indexedLedger: indexedLedger.ledger },
       'Large ledger gap detected'
@@ -83,7 +83,7 @@ if (networkHeadLedger - indexedLedger.ledger > 10) {
 }
 ```
 
-**Note:** In development, the network head is mocked to `12_400`. A `// TODO` comment marks where the real RPC call will go. Do not rely on this in production until resolved.
+When the RPC call fails or times out, detection returns `status: "unknown"` instead of stopping the indexer.
 
 ### Cursor Staleness
 
@@ -273,7 +273,7 @@ If step 3 fails, the batch is retried. If steps 1–2 partially succeed but step
 
 ### Indexer Falls Behind (Large Ledger Gap)
 
-**Symptom**: `detectLedgerGap()` logs show gap > 10 ledgers
+**Symptom**: `detectLedgerGap()` logs show gap > 50 ledgers
 
 **Possible causes**:
 

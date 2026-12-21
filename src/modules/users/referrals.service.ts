@@ -4,6 +4,10 @@
 
 import { prisma } from '../../utils/prisma.utils';
 import {
+   decimalToStroops,
+   stroopsToXlmNumber,
+} from '../../utils/stroops.utils';
+import {
    encodeCursor,
    decodeCursor,
    CursorChecksumError,
@@ -25,6 +29,8 @@ export interface ReferralEventInput {
    keyId: string;
    creatorId?: string | null;
    amount: number;
+   /** Reward amount in integer stroops; overrides `amount` when present. */
+   amountStroops?: bigint;
    txHash?: string | null;
    eventIndex?: number | null;
    createdAt?: Date;
@@ -43,6 +49,8 @@ export async function recordReferralEvent(
          keyId: input.keyId,
          ...(input.creatorId ? { creatorId: input.creatorId } : {}),
          amount: input.amount,
+         amountStroops:
+            input.amountStroops ?? decimalToStroops(input.amount.toFixed(7)),
          ...(input.txHash ? { txHash: input.txHash } : {}),
          ...(input.eventIndex !== undefined && input.eventIndex !== null
             ? { eventIndex: input.eventIndex }
@@ -60,12 +68,21 @@ export async function getReferralSummary(
 ): Promise<ReferralSummary> {
    const aggregate = await prisma.referralEvent.aggregate({
       where: { walletAddress: wallet },
-      _sum: { amount: true },
+      _sum: { amount: true, amountStroops: true },
       _count: { _all: true },
    });
 
+   const sum = aggregate._sum as {
+      amountStroops?: bigint | number | null;
+      amount?: unknown;
+   };
+   const totalStroops =
+      sum.amountStroops !== null && sum.amountStroops !== undefined
+         ? BigInt(sum.amountStroops)
+         : decimalToStroops(String(sum.amount ?? '0'));
+
    return {
-      totalEarned: Number(aggregate._sum.amount ?? 0),
+      totalEarned: stroopsToXlmNumber(totalStroops),
       referralCount: aggregate._count._all,
    };
 }
@@ -132,7 +149,11 @@ export async function getReferralBreakdown(
       creatorName:
          (row.creatorId ? nameByIdentifier.get(row.creatorId) : undefined) ??
          null,
-      amount: Number(row.amount),
+      amount: stroopsToXlmNumber(
+         row.amountStroops !== null && row.amountStroops !== undefined
+            ? BigInt(row.amountStroops)
+            : decimalToStroops(String(row.amount))
+      ),
       timestamp: row.createdAt.toISOString(),
    }));
 
