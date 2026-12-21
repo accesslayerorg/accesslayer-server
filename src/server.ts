@@ -81,6 +81,10 @@ import {
    stopRefreshKeyMetricsJob,
 } from './jobs/refresh-key-metrics.job';
 import {
+   startBundleExpiryJob,
+   stopBundleExpiryJob,
+} from './jobs/bundle-expiry.job';
+import {
    startKeyAnalyticsLeaderboardJob,
    stopKeyAnalyticsLeaderboardJob,
 } from './jobs/key-analytics-leaderboard.job';
@@ -206,6 +210,7 @@ async function startServer() {
       startAnnouncementPublisherWorker();
       startLpRewardAccrualJob();
       startRefreshKeyMetricsJob();
+      startBundleExpiryJob();
       startKeyAnalyticsLeaderboardJob();
       startPushEventListeners();
       initKeyCreationMetadataSync();
@@ -262,6 +267,7 @@ function createGracefulShutdownHandler(server: ReturnType<typeof app.listen>) {
       stopAnnouncementPublisherWorker();
       stopLpRewardAccrualJob();
       stopRefreshKeyMetricsJob();
+      stopBundleExpiryJob();
       stopKeyAnalyticsLeaderboardJob();
       stopPushEventListeners();
       stopAutoInvestListener();

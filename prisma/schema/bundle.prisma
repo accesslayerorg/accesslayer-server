@@ -1,0 +1,38 @@
+// prisma/schema/bundle.prisma
+// Key bundles (issue #1536): a group of creator keys offered together at a
+// combined discount, purchased atomically in a single on-chain settlement.
+//
+// Distinct from `BundleTrade` in bundle-trade.prisma, which is the indexed
+// on-chain history of executed bundles. This model is the offer; that one is
+// the receipt.
+
+enum BundleStatus {
+  active
+  purchased
+  expired
+}
+
+model Bundle {
+  id          String       @id @default(cuid())
+  /// Creator key ids (CreatorProfile.id) in this bundle, in offer order.
+  keyIds      String[]     @map("key_ids")
+  /// Combined discount applied to every leg, in basis points (10000 = 100%).
+  discountBps Int          @map("discount_bps")
+  expiryAt    DateTime     @map("expiry_at")
+  status      BundleStatus @default(active)
+  /// Wallet that created the offer.
+  createdBy   String       @map("created_by")
+  /// Wallet that purchased it; null until settlement succeeds.
+  purchasedBy String?      @map("purchased_by")
+  purchasedAt DateTime?    @map("purchased_at")
+  /// Settlement transaction hash of the single atomic bundle buy.
+  txHash      String?      @map("tx_hash")
+  createdAt   DateTime     @default(now()) @map("created_at")
+  updatedAt   DateTime     @updatedAt @map("updated_at")
+
+  @@index([status])
+  @@index([expiryAt])
+  @@index([createdBy])
+  @@index([purchasedBy])
+  @@map("bundles")
+}

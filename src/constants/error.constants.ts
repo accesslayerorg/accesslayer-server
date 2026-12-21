@@ -28,6 +28,9 @@ export const ErrorCode = {
    TRANSFER_BLOCKED: 'TransferBlocked',
    DEPENDENCY_UNAVAILABLE: 'dependency_unavailable',
    MISSING_IDEMPOTENCY_KEY: 'missing_idempotency_key',
+   BUNDLE_EXPIRED: 'bundle_expired',
+   BUNDLE_NOT_PURCHASABLE: 'bundle_not_purchasable',
+   BUNDLE_KEY_NOT_TRADEABLE: 'bundle_key_not_tradeable',
    REQUEST_IN_PROGRESS: 'request_in_progress',
    NOT_IMPLEMENTED: 'NOT_IMPLEMENTED',
 } as const;
