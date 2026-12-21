@@ -30,7 +30,7 @@ export const httpGetFreezeHistory: AsyncController = async (req, res, next) => {
   } catch (e) { next(e); }
 };
 
-export const httpEmergencyFreeze: AsyncController = async (req, res, next) => {
+export const httpEmergencyFreeze: AsyncController = async (req: AdminRequest, res, next) => {
   try {
     const params = KeyIdParamSchema.safeParse(req.params);
     if (!params.success) return sendValidationError(res, 'Invalid keyId', params.error.issues.map(i => ({ field: i.path.join('.'), message: i.message })));
@@ -42,7 +42,7 @@ export const httpEmergencyFreeze: AsyncController = async (req, res, next) => {
   } catch (e) { next(e); }
 };
 
-export const httpInitiateUnfreeze: AsyncController = async (req, res, next) => {
+export const httpInitiateUnfreeze: AsyncController = async (req: AdminRequest, res, next) => {
   try {
     const params = KeyIdParamSchema.safeParse(req.params);
     if (!params.success) return sendValidationError(res, 'Invalid keyId', params.error.issues.map(i => ({ field: i.path.join('.'), message: i.message })));

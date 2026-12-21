@@ -48,7 +48,8 @@ export async function httpCreateAlert(
          return;
       }
 
-      if (!parsed.data.wallet_address) {
+      const walletAddress = parsed.data.wallet_address;
+      if (!walletAddress) {
          sendValidationError(res, 'Invalid alert input', [
             { field: 'wallet_address', message: 'wallet_address is required' },
          ]);
