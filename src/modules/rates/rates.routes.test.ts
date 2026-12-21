@@ -1,7 +1,7 @@
-// src/routes/rates.routes.test.ts
+// src/modules/rates/rates.routes.test.ts
 
-jest.mock('../services/fiat-rate.service', () => {
-   const actual = jest.requireActual('../services/fiat-rate.service');
+jest.mock('../../services/fiat-rate.service', () => {
+   const actual = jest.requireActual('../../services/fiat-rate.service');
    return {
       ...actual,
       fiatRateService: { getRates: jest.fn() },
@@ -14,7 +14,7 @@ import ratesRouter, { createXlmRatesRateLimit } from './rates.routes';
 import {
    FiatRateUpstreamError,
    fiatRateService,
-} from '../services/fiat-rate.service';
+} from '../../services/fiat-rate.service';
 
 const FETCHED_AT = '2026-11-20T10:00:00.000Z';
 

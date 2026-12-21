@@ -44,11 +44,21 @@ describe('ACL whitelist management (#966)', () => {
          'accesslayer_default_development_jwt_secret_key_32_bytes';
       adminToken = jwt.sign(
          { sub: 'GAADMINACLTESTWALLET1111111111111111111111111111111', role: 'admin' },
-         secret
+         secret,
+         {
+            algorithm: 'HS256',
+            issuer: process.env.JWT_ISSUER || 'accesslayer-server',
+            audience: process.env.JWT_AUDIENCE || 'accesslayer-server',
+         }
       );
       nonAdminToken = jwt.sign(
          { sub: 'GANONADMINACLTESTWALLET222222222222222222222222222', role: 'user' },
-         secret
+         secret,
+         {
+            algorithm: 'HS256',
+            issuer: process.env.JWT_ISSUER || 'accesslayer-server',
+            audience: process.env.JWT_AUDIENCE || 'accesslayer-server',
+         }
       );
       signer1 = Keypair.random();
       signer2 = Keypair.random();

@@ -81,9 +81,9 @@ The response returns a JSON object following the API error pattern:
 
 Most endpoints only use the global limit described above. The endpoints below add a stricter per-endpoint limiter that is evaluated **in addition to** the global limit — a request must satisfy both to succeed.
 
-| Endpoint                                       | Limit | Window       | Key       | Source                                                                                       |
-| :--------------------------------------------- | :---- | :----------- | :-------- | :------------------------------------------------------------------------------------------- |
-| `GET /v1/rates/xlm`<br>`GET /api/v1/rates/xlm` | `60`  | `60` seconds | Client IP | [rates.routes.ts](file:///c:/Users/PC/Desktop/accesslayer-server/src/routes/rates.routes.ts) |
+| Endpoint                                       | Limit | Window       | Key       | Source                                                  |
+| :--------------------------------------------- | :---- | :----------- | :-------- | :------------------------------------------------------ |
+| `GET /v1/rates/xlm`<br>`GET /api/v1/rates/xlm` | `60`  | `60` seconds | Client IP | [rates.routes.ts](../src/modules/rates/rates.routes.ts) |
 
 Notes on the fiat-rate limiter:
 

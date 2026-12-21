@@ -14,9 +14,42 @@ export interface WalletAccessTokenPayload extends JwtPayload {
    wallet: string;
 }
 
-/** Error thrown when a token is missing, malformed, expired, or invalid. */
+/** The single signing algorithm accepted for access tokens (HS256). */
+export const JWT_ALGORITHM = 'HS256' as const;
+
+/**
+ * Shared verification options. Every JWT verification in the server pins the
+ * algorithm (preventing `alg: none` / algorithm-confusion attacks) and requires
+ * the issuer and audience claims in addition to expiry.
+ */
+export function getJwtVerifyOptions(
+   overrides: { ignoreExpiration?: boolean } = {}
+): jwt.VerifyOptions {
+   return {
+      algorithms: [JWT_ALGORITHM],
+      issuer: envConfig.JWT_ISSUER,
+      audience: envConfig.JWT_AUDIENCE,
+      ...overrides,
+   };
+}
+
+export type JwtVerifyErrorKind =
+   | 'missing_token'
+   | 'expired_token'
+   | 'invalid_signature'
+   | 'invalid_payload';
+
+/**
+ * Error thrown when a token is missing, malformed, expired, or invalid.
+ * `kind` lets the auth middleware emit the same structured rejection logs as
+ * the retired jwt.middleware implementation (#767, #1402).
+ */
 export class JwtVerifyError extends Error {
-   constructor(message: string) {
+   constructor(
+      message: string,
+      public readonly kind: JwtVerifyErrorKind = 'invalid_signature',
+      public readonly expiredAt?: Date
+   ) {
       super(message);
       this.name = 'JwtVerifyError';
    }
@@ -35,8 +68,10 @@ export function signWalletAccessToken(
    expiresInSeconds: number = envConfig.JWT_ACCESS_TOKEN_TTL_SECONDS
 ): string {
    const options: SignOptions = {
+      algorithm: JWT_ALGORITHM,
       expiresIn: expiresInSeconds,
       issuer: envConfig.JWT_ISSUER,
+      audience: envConfig.JWT_AUDIENCE,
    };
 
    return jwt.sign(
@@ -54,23 +89,37 @@ export function signWalletAccessToken(
  */
 export function verifyWalletAccessToken(token: string): WalletAccessTokenPayload {
    if (!token || typeof token !== 'string') {
-      throw new JwtVerifyError('Missing bearer token');
+      throw new JwtVerifyError('Missing bearer token', 'missing_token');
    }
 
    let decoded: JwtPayload | string;
    try {
-      decoded = jwt.verify(token, envConfig.JWT_SECRET, {
-         issuer: envConfig.JWT_ISSUER,
-      });
+      decoded = jwt.verify(token, envConfig.JWT_SECRET, getJwtVerifyOptions());
    } catch (error) {
       if (error instanceof jwt.TokenExpiredError) {
-         throw new JwtVerifyError('Access token has expired');
+         throw new JwtVerifyError(
+            'Access token has expired',
+            'expired_token',
+            error.expiredAt
+         );
       }
-      throw new JwtVerifyError('Invalid access token');
+      throw new JwtVerifyError('Invalid access token', 'invalid_signature');
    }
 
-   if (typeof decoded === 'string' || typeof decoded.wallet !== 'string' || !decoded.wallet) {
-      throw new JwtVerifyError('Access token payload missing wallet claim');
+   if (typeof decoded !== 'object' || decoded === null) {
+      throw new JwtVerifyError('Invalid access token payload', 'invalid_payload');
+   }
+   if (typeof decoded.wallet !== 'string' || !decoded.wallet) {
+      throw new JwtVerifyError(
+         'Access token payload missing wallet claim',
+         'invalid_payload'
+      );
+   }
+   if (typeof decoded.sub !== 'string' || !decoded.sub) {
+      throw new JwtVerifyError(
+         'Access token payload missing subject claim',
+         'invalid_payload'
+      );
    }
 
    return decoded as WalletAccessTokenPayload;
