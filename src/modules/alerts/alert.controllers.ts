@@ -5,6 +5,8 @@ import {
    listAlerts,
    deleteAlert,
    triggerAlert,
+   AlertConflictError,
+   AlertForbiddenError,
 } from './alert.service';
 import {
    sendSuccess,
@@ -53,10 +55,10 @@ export async function httpCreateAlert(
          return;
       }
 
-      const alert = await createAlert(parsed.data as any);
+      const alert = await createAlert(parsed.data);
       sendSuccess(res, alert, 201);
-   } catch (error: any) {
-      if (error?.statusCode === 409 || error?.code === 'DUPLICATE_ALERT') {
+   } catch (error) {
+      if (error instanceof AlertConflictError) {
          sendError(res, 409, ErrorCode.CONFLICT, error.message);
          return;
       }
@@ -123,8 +125,8 @@ export async function httpTriggerAlert(
       }
 
       sendSuccess(res, result);
-   } catch (error: any) {
-      if (error?.statusCode === 403 || error?.code === 'FORBIDDEN') {
+   } catch (error) {
+      if (error instanceof AlertForbiddenError) {
          sendError(res, 403, ErrorCode.FORBIDDEN, error.message);
          return;
       }
@@ -163,8 +165,8 @@ export async function httpDeleteAlert(
       }
 
       sendSuccess(res, result);
-   } catch (error: any) {
-      if (error?.statusCode === 403 || error?.code === 'FORBIDDEN') {
+   } catch (error) {
+      if (error instanceof AlertForbiddenError) {
          sendError(res, 403, ErrorCode.FORBIDDEN, error.message);
          return;
       }
