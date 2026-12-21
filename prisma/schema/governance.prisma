@@ -106,6 +106,29 @@ model GovernanceVote {
   @@map("proposal_votes")
 }
 
+/// Signed for/against/abstain vote weighted by the wallet's key balance at the
+/// proposal's snapshot ledger (#1528).
+///
+/// Kept apart from `proposal_votes`, whose weights come from staked balances
+/// or current holdings and must not be summed with snapshot key balances.
+model ProposalSnapshotVote {
+  id             String   @id @default(cuid())
+  /// GovernanceProposal.id of the proposal voted on.
+  proposalId     String
+  wallet         String
+  /// for | against | abstain
+  vote           String
+  /// Key balance of `wallet` at `snapshotLedger`.
+  weight         Decimal  @db.Decimal(20, 7)
+  snapshotLedger Int
+  /// Base64 Ed25519 signature authorising the vote, kept for audit.
+  signature      String
+  createdAt      DateTime @default(now())
+
+  @@unique([proposalId, wallet])
+  @@map("proposal_snapshot_votes")
+}
+
 model TimelockProposal {
   id                 String    @id @default(cuid())
   proposalId         String    @unique

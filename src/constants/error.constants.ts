@@ -30,6 +30,8 @@ export const ErrorCode = {
    MISSING_IDEMPOTENCY_KEY: 'missing_idempotency_key',
    REQUEST_IN_PROGRESS: 'request_in_progress',
    NOT_IMPLEMENTED: 'NOT_IMPLEMENTED',
+   ALREADY_VOTED: 'AlreadyVoted',
+   VOTING_CLOSED: 'VotingClosed',
 } as const;
 
 export type ErrorCodeType = (typeof ErrorCode)[keyof typeof ErrorCode];

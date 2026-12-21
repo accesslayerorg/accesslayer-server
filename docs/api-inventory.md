@@ -173,6 +173,14 @@ the status transitions `active` → `passed` / `failed` / `quorum_not_met`.
 | `POST` | `/governance/proposals/:id/vote`   | Cast a vote weighted by the wallet's snapshot staked balance (requires JWT).                 |
 | `GET`  | `/governance/proposals/escalating` | List proposals currently in quorum escalation (#935).                                        |
 
+Signed votes weighted by key balance at the snapshot block (#1528). See
+[Snapshot-weighted proposal votes](./api/proposal-snapshot-votes.md).
+
+| Method | Path                   | Description                                                            |
+| :----- | :--------------------- | :--------------------------------------------------------------------- |
+| `POST` | `/proposals/:id/vote`  | Record a signed for/against/abstain vote.                              |
+| `GET`  | `/proposals/:id/tally` | Return weight per vote type and quorum against supply at the snapshot. |
+
 ## Traders Module
 
 Volume fee discount tiers and trader 30-day rolling volume lookups (#1030).

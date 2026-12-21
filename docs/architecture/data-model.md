@@ -2,7 +2,7 @@
 
 Generated from [prisma/schema](../../prisma/schema). Run `pnpm docs:data-model` to regenerate.
 
-<!-- Schema SHA-256: eb906e8f0c2d3f59f3dc829c80230ff10a0c2bbbe3a4abc0d16c1b7dd2dc58c7 -->
+<!-- Schema SHA-256: 1c9df967feec34ecb4e181f77e71f87bde3ac135fda299f40001eed9ac7394e0 -->
 
 ## Domains
 
@@ -732,6 +732,7 @@ On-chain badge mints indexed by their original chain position.
 
 - `@@unique([holder, keyId, ledger])`
 - `@@index([holder, keyId, ledger])`
+- `@@index([keyId, holder, ledger])`
 - `@@index([timestamp])`
 - `@@map("balance_checkpoints")`
 
@@ -2303,6 +2304,26 @@ Per-wallet voting weight frozen at proposal creation (#878).  The server cannot 
 - `@@unique([keyId, proposalId, voter])`
 - `@@index([keyId, proposalId])`
 - `@@map("proposal_votes")`
+
+### ProposalSnapshotVote
+
+Signed for/against/abstain vote weighted by the wallet's key balance at the proposal's snapshot ledger (#1528).  Kept apart from `proposal_votes`, whose weights come from staked balances or current holdings and must not be summed with snapshot key balances.
+
+| Field | Type | Attributes | Description |
+| --- | --- | --- | --- |
+| `id` | `String` | `@id @default(cuid())` |  |
+| `proposalId` | `String` |  | GovernanceProposal.id of the proposal voted on. |
+| `wallet` | `String` |  |  |
+| `vote` | `String` |  | for &#124; against &#124; abstain |
+| `weight` | `Decimal` | `@db.Decimal(20, 7)` | Key balance of `wallet` at `snapshotLedger`. |
+| `snapshotLedger` | `Int` |  |  |
+| `signature` | `String` |  | Base64 Ed25519 signature authorising the vote, kept for audit. |
+| `createdAt` | `DateTime` | `@default(now())` |  |
+
+**Model attributes**
+
+- `@@unique([proposalId, wallet])`
+- `@@map("proposal_snapshot_votes")`
 
 ### TimelockProposal
 
@@ -4594,6 +4615,28 @@ Cached account funding source: the account that issued the `create_account` oper
 ## revenue.prisma
 
 [Schema source](../../prisma/schema/revenue.prisma)
+
+### CreatorRevenueEvent
+
+Idempotent creator revenue ledger populated by indexers and confirmed claims.
+
+| Field | Type | Attributes | Description |
+| --- | --- | --- | --- |
+| `id` | `String` | `@id @default(cuid())` |  |
+| `wallet` | `String` |  |  |
+| `type` | `String` |  |  |
+| `amount` | `Decimal` | `@db.Decimal(30, 0)` |  |
+| `timestamp` | `DateTime` |  |  |
+| `txHash` | `String` |  |  |
+| `eventIndex` | `Int` | `@default(0)` |  |
+| `sources` | `Json?` |  |  |
+| `createdAt` | `DateTime` | `@default(now())` |  |
+
+**Model attributes**
+
+- `@@unique([txHash, eventIndex])`
+- `@@index([wallet, timestamp(sort: Desc), id(sort: Desc)])`
+- `@@map("creator_revenue_events")`
 
 ### RevenueCycle
 
