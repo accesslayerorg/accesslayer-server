@@ -11,8 +11,11 @@ discount down.
 - GET /api/v1/bundles/:id: read the bundle and its indicative quote.
 - POST /api/v1/bundles/:id/purchase: authenticated, with
   `transaction_xdr` containing one signed `bundle_buy` invocation.
-  Transaction expiry may not exceed bundle expiry. The buyer, ordered keys,
-  amounts, contract and maximum prices are verified before submission.
+  The transaction must have finite ledger-time bounds (creation/read responses
+  include `created_at`): its lower bound must
+  be at or after creation and no later than submission, and its upper bound
+  must be after submission and no later than bundle expiry. The buyer, ordered
+  keys, amounts, contract and maximum prices are verified before submission.
 
 The pinned contract revision in contracts-revision.txt implements atomic
 `bundle_buy(buyer, items)` with per-leg maximum prices. It has no arbitrary
@@ -27,12 +30,18 @@ price ceilings instead of silently overcharging.
 The intermediate purchasing state prevents concurrent submissions to the
 same bundle. Confirmed success marks purchased. A confirmed FAILED RPC result
 permits reopening before expiry, because the entire invocation reverted.
-Ambiguous transport failures remain purchasing, for periodic reconciliation
-against the chain; they never permit another potentially duplicate purchase.
-An operator recovery policy for transactions that are never observed is still
-needed. The current draft accepts directly buyer-signed transactions only,
+Ambiguous transport failures remain purchasing until periodic reconciliation
+finds a confirmed transaction or proves that the entire signed time window is
+contained in the RPC server's retained, closed ledger history and the transaction
+is absent. Only then may an offer reopen (or expire). Missing, truncated or stale
+history is insufficient and retains the reservation. This follows Stellar RPC
+[getTransaction](https://developers.stellar.org/docs/data/apis/rpc/api-reference/methods/getTransaction)
+retention semantics; operators must investigate any unresolved reservation whose
+validity window has fallen outside the retained history. The current draft accepts directly buyer-signed transactions only,
 not fee-bump or multisig authorization flows.
 
-The local tests cover exact discount arithmetic, schema validation, and
-tampered signed envelopes. Database-backed route integration and live
-settlement tests remain required before review/merge.
+The local tests cover exact discount arithmetic, schema validation, tampered
+signed envelopes, competing buyers, duplicate reservations, confirmed failure,
+expiry, lost RPC responses, and conservative ledger-window reconciliation. The
+service tests use mocked database and RPC boundaries; database-backed route
+integration and live settlement tests remain required before review/merge.

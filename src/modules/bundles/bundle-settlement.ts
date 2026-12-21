@@ -5,6 +5,8 @@ import {
    xdr,
 } from '@stellar/stellar-base';
 
+import type { GetTransactionResult } from '../../clients/soroban.client';
+
 export interface BundleLeg {
    creatorAddress: string;
    maximum: bigint;
@@ -18,6 +20,51 @@ export function discountedPrice(price: bigint, bps: number): bigint {
    return price - (price * BigInt(bps)) / 10_000n;
 }
 
+export interface BundleEnvelope {
+   hash: string;
+   validFrom: Date;
+   validUntil: Date;
+}
+
+/**
+ * NOT_FOUND is not evidence of failure unless the same RPC response proves
+ * the retained ledger history covers the entire signed validity window.
+ * Never infer a revert from wall-clock time or a truncated history.
+ * https://developers.stellar.org/docs/data/apis/rpc/api-reference/methods/getTransaction
+ */
+export function isProvenUnsettled(
+   result: GetTransactionResult,
+   validFrom: Date | null,
+   validUntil: Date | null
+): boolean {
+   if (result.status !== 'NOT_FOUND' || !validFrom || !validUntil) return false;
+   const oldest = Number(result.oldestLedgerCloseTime);
+   const latest = Number(result.latestLedgerCloseTime);
+   if (
+      !result.oldestLedgerCloseTime ||
+      !result.latestLedgerCloseTime ||
+      !Number.isSafeInteger(oldest) ||
+      !Number.isSafeInteger(latest) ||
+      oldest <= 0 ||
+      latest <= oldest ||
+      !Number.isSafeInteger(result.oldestLedger) ||
+      !Number.isSafeInteger(result.latestLedger) ||
+      result.oldestLedger! <= 0 ||
+      result.latestLedger! <= result.oldestLedger!
+   )
+      return false;
+   const min = validFrom.getTime() / 1000;
+   const max = validUntil.getTime() / 1000;
+   return (
+      Number.isSafeInteger(min) &&
+      Number.isSafeInteger(max) &&
+      min > 0 &&
+      max > min &&
+      oldest < min &&
+      latest > max
+   );
+}
+
 /** Never accept a caller-controlled operation, buyer, leg count, or price. */
 export function inspectBundleEnvelope(
    envelopeXdr: string,
@@ -25,9 +72,10 @@ export function inspectBundleEnvelope(
    contractId: string,
    buyer: string,
    legs: BundleLeg[],
+   created: Date,
    expiry: Date,
    now: Date
-): string {
+): BundleEnvelope {
    const tx = TransactionBuilder.fromXDR(envelopeXdr, network);
    if (
       'innerTransaction' in tx ||
@@ -44,13 +92,21 @@ export function inspectBundleEnvelope(
    ) {
       throw new Error('Buyer signature required');
    }
+   const minTime = Number(tx.timeBounds?.minTime);
    const maxTime = Number(tx.timeBounds?.maxTime);
    if (
+      !Number.isSafeInteger(minTime) ||
+      minTime <= 0 ||
+      minTime < Math.floor(created.getTime() / 1000) ||
+      minTime > now.getTime() / 1000 ||
       !Number.isSafeInteger(maxTime) ||
+      maxTime <= minTime ||
       maxTime <= now.getTime() / 1000 ||
       maxTime > Math.floor(expiry.getTime() / 1000)
    ) {
-      throw new Error('Transaction must expire no later than the bundle');
+      throw new Error(
+         'Transaction must have finite time bounds within the bundle validity window'
+      );
    }
    const op = tx.operations[0];
    if (
@@ -104,5 +160,9 @@ export function inspectBundleEnvelope(
       if (cap <= 0n || cap > legs[i].maximum)
          throw new Error('Invalid bundle leg price ceiling');
    }
-   return hash.toString('hex');
+   return {
+      hash: hash.toString('hex'),
+      validFrom: new Date(minTime * 1000),
+      validUntil: new Date(maxTime * 1000),
+   };
 }

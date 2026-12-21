@@ -2,7 +2,7 @@
 
 Generated from [prisma/schema](../../prisma/schema). Run `pnpm docs:data-model` to regenerate.
 
-<!-- Schema SHA-256: af209d2dc814ceae33c6e364f9c522cedfb3f0759efd9e7a35278a7b1f9e6c51 -->
+<!-- Schema SHA-256: 8b88898cb935947dab232d6eae449d22f5779b1c3a0fc7acb748814fdf02b195 -->
 
 ## Domains
 
@@ -2677,6 +2677,8 @@ Off-chain bundle offer and its single atomic settlement transaction.
 | `status` | `String` | `@default("active")` |  |
 | `buyerWallet` | `String?` |  |  |
 | `txHash` | `String?` | `@unique` |  |
+| `purchaseValidFrom` | `DateTime?` |  |  |
+| `purchaseValidUntil` | `DateTime?` |  |  |
 | `purchasedAt` | `DateTime?` |  |  |
 | `createdAt` | `DateTime` | `@default(now())` |  |
 

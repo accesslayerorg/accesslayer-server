@@ -8,6 +8,8 @@ model KeyBundle {
   status       String   @default("active")
   buyerWallet  String?
   txHash       String?  @unique
+  purchaseValidFrom DateTime?
+  purchaseValidUntil DateTime?
   purchasedAt  DateTime?
   createdAt    DateTime @default(now())
 

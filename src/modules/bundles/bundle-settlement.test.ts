@@ -8,7 +8,11 @@ import {
    nativeToScVal,
    xdr,
 } from '@stellar/stellar-base';
-import { discountedPrice, inspectBundleEnvelope } from './bundle-settlement';
+import {
+   discountedPrice,
+   inspectBundleEnvelope,
+   isProvenUnsettled,
+} from './bundle-settlement';
 import { createBundleSchema } from './bundle.schemas';
 
 const buyer = Keypair.random();
@@ -16,6 +20,7 @@ const creators = [Keypair.random(), Keypair.random()];
 // Build a valid contract address from arbitrary contract bytes, not a wallet.
 const contract = new Contract(Address.contract(Buffer.alloc(32, 2)).toString());
 const now = new Date('2026-12-21T00:00:00Z');
+const created = new Date('2026-12-20T23:59:00Z');
 const expiry = new Date('2026-12-21T00:10:00Z');
 const legs = creators.map(creator => ({
    creatorAddress: creator.publicKey(),
@@ -28,6 +33,7 @@ function transaction(
       cap?: bigint;
       functionName?: string;
       expiry?: number;
+      minTime?: number;
       signer?: Keypair;
       reverse?: boolean;
    } = {}
@@ -53,7 +59,7 @@ function transaction(
       fee: '100',
       networkPassphrase: Networks.TESTNET,
       timebounds: {
-         minTime: 0,
+         minTime: options.minTime ?? Math.floor(now.getTime() / 1000),
          maxTime: options.expiry ?? Math.floor(expiry.getTime() / 1000),
       },
    })
@@ -76,6 +82,7 @@ function inspect(tx: ReturnType<typeof transaction>) {
       contract.contractId(),
       buyer.publicKey(),
       legs,
+      created,
       expiry,
       now
    );
@@ -108,7 +115,11 @@ describe('bundle settlement boundary', () => {
    });
    test('accepts a single signed invocation that matches every leg', () => {
       const tx = transaction();
-      expect(inspect(tx)).toBe(tx.hash().toString('hex'));
+      expect(inspect(tx)).toEqual({
+         hash: tx.hash().toString('hex'),
+         validFrom: now,
+         validUntil: expiry,
+      });
    });
    test.each([
       { amount: 2 },
@@ -117,9 +128,46 @@ describe('bundle settlement boundary', () => {
       { reverse: true },
       { functionName: 'buy_keys' },
       { expiry: 0 },
+      { minTime: 0 },
+      { minTime: Math.floor(created.getTime() / 1000) - 1 },
+      { minTime: Math.floor(now.getTime() / 1000) + 1 },
       { expiry: Math.floor(expiry.getTime() / 1000) + 1 },
       { signer: Keypair.random() },
    ])('rejects tampering with signed settlement: %o', options => {
       expect(() => inspect(transaction(options))).toThrow();
+   });
+});
+
+describe('ledger-backed proof of non-settlement', () => {
+   const full = {
+      status: 'NOT_FOUND' as const,
+      oldestLedger: 10,
+      latestLedger: 150,
+      oldestLedgerCloseTime: String(now.getTime() / 1000 - 1),
+      latestLedgerCloseTime: String(expiry.getTime() / 1000 + 1),
+   };
+   test('allows recovery only with complete retained history and a closed validity window', () => {
+      expect(isProvenUnsettled(full, now, expiry)).toBe(true);
+   });
+   test.each([
+      { oldestLedgerCloseTime: String(now.getTime() / 1000) },
+      { latestLedgerCloseTime: String(expiry.getTime() / 1000) },
+      { oldestLedgerCloseTime: undefined },
+      { latestLedgerCloseTime: 'not-a-time' },
+      { latestLedger: 9 },
+      { oldestLedger: undefined },
+      { status: 'SUCCESS' as const },
+      { status: 'FAILED' as const },
+   ])(
+      'never releases based on incomplete or non-missing history: %o',
+      patch => {
+         expect(isProvenUnsettled({ ...full, ...patch }, now, expiry)).toBe(
+            false
+         );
+      }
+   );
+   test('legacy reservation without bounds stays locked', () => {
+      expect(isProvenUnsettled(full, null, expiry)).toBe(false);
+      expect(isProvenUnsettled(full, now, null)).toBe(false);
    });
 });

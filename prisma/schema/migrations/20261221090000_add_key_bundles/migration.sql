@@ -10,6 +10,8 @@ CREATE TABLE "KeyBundle" (
     "status" TEXT NOT NULL DEFAULT 'active' CHECK ("status" IN ('active', 'purchasing', 'purchased', 'expired')),
     "buyerWallet" TEXT,
     "txHash" TEXT,
+    "purchaseValidFrom" TIMESTAMP(3),
+    "purchaseValidUntil" TIMESTAMP(3),
     "purchasedAt" TIMESTAMP(3),
     "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
     CONSTRAINT "KeyBundle_pkey" PRIMARY KEY ("id")

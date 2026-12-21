@@ -12,7 +12,12 @@ import { assertWalletNotSuspended } from '../indexer/flash-loan-guard-indexer.se
 import { resolveCreatorKeyChainRef } from '../keys/creator-keys-contract';
 import { getKeyPrice } from '../keys/key-price.service';
 import { submitContractCall } from '../contracts/contract.service';
-import { discountedPrice, inspectBundleEnvelope } from './bundle-settlement';
+import {
+   discountedPrice,
+   inspectBundleEnvelope,
+   isProvenUnsettled,
+   type BundleEnvelope,
+} from './bundle-settlement';
 
 export class BundleError extends Error {
    constructor(
@@ -86,6 +91,7 @@ async function format(bundle: KeyBundle) {
       key_ids: bundle.keyIds,
       discount_bps: bundle.discountBps,
       expiry_at: bundle.expiryAt,
+      created_at: bundle.createdAt,
       status: bundle.status,
       tx_hash: bundle.txHash,
       items: legs,
@@ -145,6 +151,7 @@ export async function createBundle(
       key_ids: bundle.keyIds,
       discount_bps: bundle.discountBps,
       expiry_at: bundle.expiryAt,
+      created_at: bundle.createdAt,
       status: bundle.status,
       items: legs,
       total: legs
@@ -158,11 +165,20 @@ export async function readBundle(id: string) {
    return format(await getBundle(id));
 }
 
-/** A confirmed FAILED RPC result, unlike a timeout, proves all legs reverted. */
+/**
+ * Reopen only after an explicit on-chain failure or a NOT_FOUND response
+ * whose retained ledger history spans the complete signed validity window.
+ * A stale or incomplete RPC result never releases the reservation.
+ */
 async function reconcile(bundle: KeyBundle) {
    if (!bundle.txHash || bundle.status !== 'purchasing') return;
    const tx = await getTransaction(bundle.txHash);
-   if (tx.status === 'SUCCESS' || tx.status === 'FAILED') {
+   if (tx.txHash && tx.txHash !== bundle.txHash) return;
+   if (
+      tx.status === 'SUCCESS' ||
+      tx.status === 'FAILED' ||
+      isProvenUnsettled(tx, bundle.purchaseValidFrom, bundle.purchaseValidUntil)
+   ) {
       await prisma.keyBundle.updateMany({
          where: { id: bundle.id, status: 'purchasing', txHash: bundle.txHash },
          data:
@@ -173,18 +189,31 @@ async function reconcile(bundle: KeyBundle) {
                        bundle.expiryAt <= new Date() ? 'expired' : 'active',
                     txHash: null,
                     buyerWallet: null,
+                    purchaseValidFrom: null,
+                    purchaseValidUntil: null,
                  },
       });
    }
 }
 
 export async function reconcileBundles() {
-   const pending = await prisma.keyBundle.findMany({
-      where: { status: 'purchasing' },
-      take: 100,
-      orderBy: { createdAt: 'asc' },
-   });
-   await Promise.allSettled(pending.map(reconcile));
+   // Keyset pagination prevents old unresolved reservations from starving
+   // newer ones. Limit concurrent RPC requests without discarding later rows.
+   let after: string | undefined;
+   for (;;) {
+      const pending = await prisma.keyBundle.findMany({
+         where: {
+            status: 'purchasing',
+            ...(after ? { id: { gt: after } } : {}),
+         },
+         take: 25,
+         orderBy: { id: 'asc' },
+      });
+      if (!pending.length) break;
+      await Promise.allSettled(pending.map(reconcile));
+      if (pending.length < 25) break;
+      after = pending[pending.length - 1].id;
+   }
 }
 
 export async function purchaseBundle(
@@ -216,9 +245,9 @@ export async function purchaseBundle(
          'BundleContractUnavailable',
          'Bundle contract not configured'
       );
-   let hash: string;
+   let envelope: BundleEnvelope;
    try {
-      hash = inspectBundleEnvelope(
+      envelope = inspectBundleEnvelope(
          transactionXdr,
          envConfig.STELLAR_NETWORK === 'mainnet'
             ? Networks.PUBLIC
@@ -229,6 +258,7 @@ export async function purchaseBundle(
             creatorAddress: leg.creatorAddress,
             maximum: BigInt(leg.discounted_price),
          })),
+         bundle.createdAt,
          bundle.expiryAt,
          new Date()
       );
@@ -239,6 +269,7 @@ export async function purchaseBundle(
          'Transaction does not match the bundle or its price/expiry limits'
       );
    }
+   const { hash, validFrom, validUntil } = envelope;
    // A unique hash and a conditional state transition prevent reusing the
    // same settlement or racing two buyers through this endpoint.
    const existing = await getTransaction(hash);
@@ -248,16 +279,44 @@ export async function purchaseBundle(
          'BundleTransactionUsed',
          'Transaction already submitted'
       );
-   const reserved = await prisma.keyBundle.updateMany({
-      where: { id, status: 'active', expiryAt: { gt: new Date() } },
-      data: { status: 'purchasing', txHash: hash, buyerWallet: buyer },
-   });
-   if (reserved.count !== 1)
+   if (validUntil <= new Date())
+      throw new BundleError(
+         400,
+         'BundleInvalidTransaction',
+         'Signed transaction has expired'
+      );
+   const reservation = {
+      status: 'purchasing',
+      txHash: hash,
+      buyerWallet: buyer,
+      purchaseValidFrom: validFrom,
+      purchaseValidUntil: validUntil,
+   };
+   let reserved: { count: number };
+   try {
+      reserved = await prisma.keyBundle.updateMany({
+         where: { id, status: 'active', expiryAt: { gt: new Date() } },
+         data: reservation,
+      });
+   } catch (error) {
+      if ((error as { code?: string } | null)?.code === 'P2002')
+         throw new BundleError(
+            409,
+            'BundleTransactionUsed',
+            'Transaction already reserved for another bundle'
+         );
+      throw error;
+   }
+   if (reserved.count !== 1) {
+      const current = await getBundle(id);
+      if (current.status === 'expired')
+         throw new BundleError(410, 'BundleExpired', 'Bundle has expired');
       throw new BundleError(
          409,
          'BundleUnavailable',
          'Bundle is no longer active'
       );
+   }
    // Never submit separate leg transactions, and never mutate indexed holdings
    // here. A lost RPC response is ambiguous: retain purchasing and reconcile.
    try {
@@ -271,13 +330,16 @@ export async function purchaseBundle(
             data: { status: 'purchased', purchasedAt: new Date() },
          });
       } else {
-         await reconcile({ ...bundle, status: 'purchasing', txHash: hash });
+         await reconcile({ ...bundle, ...reservation });
       }
    } catch {
       // Retain the reservation until chain reconciliation establishes the result.
    }
    const updated = await prisma.keyBundle.findUniqueOrThrow({ where: { id } });
-   if (updated.status !== 'purchased' && updated.status !== 'purchasing')
+   if (
+      updated.txHash !== hash ||
+      (updated.status !== 'purchased' && updated.status !== 'purchasing')
+   )
       throw new BundleError(
          409,
          'BundleSettlementFailed',
