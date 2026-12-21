@@ -7,6 +7,7 @@ import {
 } from '../../constants/notifications.constants';
 
 import { getTraderDiscount } from '../traders/trader-discount.service';
+import { NotFoundError } from '../../errors/app-error';
 
 export type KeyFees = {
    protocolFeeBps: number;
@@ -18,10 +19,9 @@ export type KeyFees = {
    volumeTierDiscountBps?: number;
 };
 
-export class KeyNotFoundError extends Error {
+export class KeyNotFoundError extends NotFoundError {
    constructor(keyId: string) {
       super(`Key not found: ${keyId}`);
-      this.name = 'KeyNotFoundError';
    }
 }
 
