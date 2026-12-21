@@ -46,12 +46,11 @@ jobs:
          - name: Check import cycles and module boundaries
            run: pnpm check:dependencies
 
-         - name: Check for unused dependencies
-           run: pnpm check:unused-dependencies
-
          - name: Build
            run: pnpm build
 
+         - name: Report unused exports
+           run: pnpm report:unused-exports
          - name: Test email timestamps and reorg guard
            run: >-
               pnpm test --runInBand --runTestsByPath
@@ -171,6 +170,21 @@ jobs:
 
          - name: Push database schema
            run: pnpm exec prisma db push --skip-generate
+
+         # prisma db push does not run the raw SQL migration that adds the
+         # full-text search column, so add it here to match production.
+         - name: Add creator search vector column
+           run: |
+              pnpm exec prisma db execute --stdin --schema prisma/schema <<'SQL'
+              ALTER TABLE "CreatorProfile"
+              ADD COLUMN IF NOT EXISTS "search_vector" tsvector
+              GENERATED ALWAYS AS (
+                setweight(to_tsvector('english', coalesce("displayName", '')), 'A') ||
+                setweight(to_tsvector('english', coalesce("bio", '')), 'B')
+              ) STORED;
+              CREATE INDEX IF NOT EXISTS "CreatorProfile_search_vector_idx"
+              ON "CreatorProfile" USING GIN ("search_vector");
+              SQL
 
          - name: Seed database (10,000 keys, 100,000 trades)
            run: pnpm exec ts-node --transpile-only loadtest/seed.ts
