@@ -6,7 +6,11 @@ import {
 } from './auth.controllers';
 import { httpStellarChallenge } from './stellar-challenge.controller';
 import { validateBody } from '../../middlewares/validate-body.middleware';
-import { CreateUserWithPasswordSchema, LoginWithPasswordSchema } from './auth.schemas';
+import {
+   CreateUserWithPasswordSchema,
+   LoginWithPasswordSchema,
+} from './auth.schemas';
+import { authRateLimit } from '../../middlewares/auth-rate-limit.middleware';
 import passkeyRouter from './passkey.routes';
 
 const authRouter = Router();
@@ -16,7 +20,12 @@ authRouter.post(
    authRateLimit({ scope: 'challenge' }),
    httpStellarChallenge
 );
-authRouter.post('/login', authRateLimit({ scope: 'login' }), httpLogin);
+authRouter.post(
+   '/login',
+   authRateLimit({ scope: 'login' }),
+   validateBody(LoginWithPasswordSchema),
+   httpLogin
+);
 authRouter.post(
    '/register',
    authRateLimit({ scope: 'register' }),
