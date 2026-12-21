@@ -2,6 +2,10 @@ import { randomUUID } from 'crypto';
 import { getRedis } from '../../utils/redis.utils';
 import { envConfig } from '../../config';
 import {
+   ConflictError,
+   ServiceUnavailableError,
+} from '../../errors/app-error';
+import {
   Subscription,
   SubscriptionTopic,
   SUBSCRIPTION_KEY_PREFIX,
@@ -35,6 +39,8 @@ function walletSubsKey(walletAddress: string): string {
   return `${WALLET_SUBSCRIPTIONS_KEY_PREFIX}${walletAddress}`;
 }
 
+function topicSubsKey(topic: string): string { return `sse:topic:${topic}`; }
+
 function generateSubscriptionId(): string {
   return `sub_${randomUUID().replace(/-/g, '').slice(0, 24)}`;
 }
@@ -45,17 +51,14 @@ export async function createSubscription(
 ): Promise<Subscription> {
   const redis = getRedis();
   if (!redis) {
-    throw new Error('Redis is unavailable; subscriptions require a Redis connection');
+    throw new ServiceUnavailableError('Subscriptions are temporarily unavailable');
   }
 
   const walletKey = walletSubsKey(walletAddress);
 
   const currentCount = await redis.zcard(walletKey);
   if (currentCount >= MAX_SUBSCRIPTIONS) {
-    throw Object.assign(new Error('Subscription limit reached'), {
-      statusCode: 409,
-      code: 'subscription_limit_reached',
-    });
+    throw new ConflictError('Subscription limit reached');
   }
 
   const subscriptionId = generateSubscriptionId();
@@ -80,6 +83,7 @@ export async function createSubscription(
 
   pipeline.zadd(walletKey, now, subscriptionId);
   pipeline.expire(walletKey, SUBSCRIPTION_TTL_S);
+  for (const topic of topics) pipeline.sadd(topicSubsKey(topic), subscriptionId);
 
   await pipeline.exec();
 
@@ -112,6 +116,7 @@ export async function deleteSubscription(subscriptionId: string): Promise<void> 
   pipeline.del(subKey(subscriptionId));
   pipeline.del(cursorKey(subscriptionId));
   pipeline.zrem(walletSubsKey(sub.walletAddress), subscriptionId);
+  for (const topic of sub.topics) pipeline.srem(topicSubsKey(topic), subscriptionId);
   await pipeline.exec();
 }
 
@@ -193,22 +198,14 @@ export async function getSubscriptionsByTopic(
 ): Promise<Subscription[]> {
   const redis = getRedis();
   if (!redis) return [];
-  const ids = await redis.keys(`${SUBSCRIPTION_KEY_PREFIX}*`);
+  const ids = await redis.smembers(topicSubsKey(topic));
   const subs: Subscription[] = [];
 
-  for (const key of ids) {
-    const data = await redis.hgetall(key);
-    if (!data.walletAddress) continue;
-
-    const topics = JSON.parse(data.topics) as SubscriptionTopic[];
-    if (topics.includes(topic as SubscriptionTopic)) {
-      subs.push({
-        subscriptionId: key.replace(SUBSCRIPTION_KEY_PREFIX, ''),
-        walletAddress: data.walletAddress,
-        topics,
-        createdAt: Number(data.createdAt),
-      });
-    }
+  for (const id of ids) {
+    const sub = await getSubscription(id);
+    if (!sub) { await redis.srem(topicSubsKey(topic), id); continue; }
+    if (sub.topics.includes(topic as SubscriptionTopic)) subs.push(sub);
+    else await redis.srem(topicSubsKey(topic), id);
   }
 
   return subs;
@@ -217,20 +214,52 @@ export async function getSubscriptionsByTopic(
 export async function pruneExpiredSubscriptions(): Promise<number> {
   const redis = getRedis();
   if (!redis) return 0;
-  const walletKeys = await redis.keys(`${WALLET_SUBSCRIPTIONS_KEY_PREFIX}*`);
-
   let pruned = 0;
-  for (const wk of walletKeys) {
+  let cursor = '0';
+  do {
+    const [next, walletKeys] = await redis.scan(cursor, 'MATCH', `${WALLET_SUBSCRIPTIONS_KEY_PREFIX}*`, 'COUNT', 500);
+    cursor = next;
+    for (const wk of walletKeys) {
     const ids = await redis.zrange(wk, '0', '-1');
     for (const id of ids) {
       const exists = await redis.exists(subKey(id));
       if (exists === 0) {
         await redis.zrem(wk, id);
         await redis.del(cursorKey(id));
+        let topicCursor = '0';
+        do {
+          const [nextTopicCursor, topicKeys] = await redis.scan(topicCursor, 'MATCH', 'sse:topic:*', 'COUNT', 500);
+          topicCursor = nextTopicCursor;
+          for (const topicKey of topicKeys) await redis.srem(topicKey, id);
+        } while (topicCursor !== '0');
         pruned++;
       }
     }
-  }
+    }
+  } while (cursor !== '0');
 
   return pruned;
+}
+
+/** Rebuild topic indexes during deployment from existing subscription hashes. */
+export async function rebuildTopicSubscriptionIndexes(): Promise<number> {
+  const redis = getRedis();
+  if (!redis) return 0;
+  let cursor = '0'; let indexed = 0;
+  do {
+    const [next, keys] = await redis.scan(cursor, 'MATCH', `${SUBSCRIPTION_KEY_PREFIX}*`, 'COUNT', 500);
+    cursor = next;
+    for (const key of keys) {
+      const data = await redis.hgetall(key);
+      if (!data.walletAddress) continue;
+      const id = key.slice(SUBSCRIPTION_KEY_PREFIX.length);
+      const topics = JSON.parse(data.topics) as SubscriptionTopic[];
+      if (topics.length) {
+        const pipe = redis.pipeline();
+        for (const topic of topics) pipe.sadd(topicSubsKey(topic), id);
+        await pipe.exec(); indexed++;
+      }
+    }
+  } while (cursor !== '0');
+  return indexed;
 }

@@ -9,6 +9,7 @@ See also:
 - [Retry and Backoff](./RETRY_BACKOFF.md) — retry strategy and exhaustion behaviour
 - [Dead-Letter Queue Workflow](./DLQ_WORKFLOW.md) — DLQ investigation runbook
 - [Feature Flags](./FEATURE_FLAGS.md) — startup validation and flag reference
+- [Backfill Runbook](./BACKFILL.md) — reprocessing historical ledger ranges in parallel
 
 ---
 
@@ -56,7 +57,7 @@ interface ChainEvent {
 
 **Progress tracking** — this server maintains a single-row `IndexedLedger` table (`id = 1`) with fields `ledger`, `cursor`, and `updatedAt`. After a batch is fully written, the external worker calls `updateIndexedLedger(ledger, cursor)` in `src/modules/indexer/ledger-gap-detection.service.ts` to advance the opaque cursor.
 
-**Gap detection** — `detectLedgerGap()` in the same file compares `IndexedLedger.ledger` against the Stellar network head and emits a structured `warn` log when the gap exceeds 10 ledgers (~50 seconds at 5 s/ledger). In development the network head is a mock value (`12_400`); a `// TODO: Replace with actual Stellar RPC call` comment marks where the real RPC call will go. Do not rely on this value in production until that TODO is resolved.
+**Gap detection** — `detectLedgerGap()` in the same file compares `IndexedLedger.ledger` against the Stellar network head from Soroban RPC `getLatestLedger()` and emits a structured `warn` log when the gap exceeds `INDEXER_LEDGER_GAP_THRESHOLD_LEDGERS` (default 50 ledgers, ~250 seconds at 5 s/ledger). RPC errors and timeouts return `status: "unknown"` without stopping the indexer. The last result is shown on `GET /api/v1/health/indexer` and metrics are exposed at `GET /api/v1/metrics/ledger-gap`.
 
 **Cursor staleness** — `checkIndexerCursorStalenessFromStore()` in `src/utils/indexer-cursor-staleness.utils.ts` reads `IndexedLedger.updatedAt` and emits a warn log when the lag exceeds `INDEXER_CURSOR_STALE_AGE_WARNING_MS` (default: 5 minutes). Controlled by the `ENABLE_INDEXER_CURSOR_STALENESS_WARNING` feature flag.
 

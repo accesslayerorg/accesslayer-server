@@ -94,6 +94,11 @@ model GovernanceVote {
   voter       String
   optionIndex Int
   weight      Decimal  @default(0)
+  /// Voting records are written as `pending` and only folded into the
+  /// proposal tally once the cast_vote transaction is confirmed; `txHash`
+  /// is set when it lands.
+  status      String   @default("pending") // pending | confirmed
+  txHash      String?
   createdAt   DateTime @default(now())
 
   @@unique([keyId, proposalId, voter])
@@ -113,5 +118,22 @@ model TimelockProposal {
 
   @@index([status])
   @@map("timelock_proposals")
+}
+
+/// Append-only feed of privileged protocol configuration changes.
+model GovernanceEvent {
+  id         String   @id @default(cuid())
+  type       String
+  actor      String
+  target     String?
+  payload    Json
+  ledger     Int?
+  txHash     String
+  eventIndex Int
+  createdAt  DateTime @default(now())
+
+  @@unique([txHash, eventIndex])
+  @@index([type, ledger])
+  @@index([createdAt])
 }
 

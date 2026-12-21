@@ -1,0 +1,352 @@
+[
+   {
+      "id": "GHSA-27r3-jxmh-p828",
+      "package": "body-parser",
+      "riskTier": "dos",
+      "reason": "Pending upstream fix for body-parser vulnerable to Denial of Service via trailing bytes after a compressed request body",
+      "approvedBy": "security-team",
+      "approvedAt": "2026-12-18",
+      "expires": "2027-05-31",
+      "reviewCadenceDays": 30
+   },
+   {
+      "id": "GHSA-3jxr-9vmj-r5cp",
+      "package": "brace-expansion",
+      "riskTier": "dos",
+      "reason": "Pending upstream fix for brace-expansion: DoS via exponential-time expansion of consecutive non-expanding {} groups",
+      "approvedBy": "security-team",
+      "approvedAt": "2026-12-18",
+      "expires": "2027-05-31",
+      "reviewCadenceDays": 30
+   },
+   {
+      "id": "GHSA-6j4f-fj2g-mc7p",
+      "package": "brace-expansion",
+      "riskTier": "dos",
+      "reason": "Pending upstream fix for brace-expansion: DoS via uncontrolled recursion in parseCommaParts causing stack exhaustion",
+      "approvedBy": "security-team",
+      "approvedAt": "2026-12-18",
+      "expires": "2027-05-31",
+      "reviewCadenceDays": 30
+   },
+   {
+      "id": "GHSA-mh99-v99m-4gvg",
+      "package": "brace-expansion",
+      "riskTier": "dos",
+      "reason": "Pending upstream fix for brace-expansion: DoS via unbounded expansion length causing an out-of-memory process crash",
+      "approvedBy": "security-team",
+      "approvedAt": "2026-12-18",
+      "expires": "2027-05-31",
+      "reviewCadenceDays": 30
+   },
+   {
+      "id": "GHSA-qhr7-859c-m2p7",
+      "package": "brace-expansion",
+      "riskTier": "dos",
+      "reason": "Pending upstream fix for brace-expansion: DoS via uncontrolled recursion on nested brace groups causing stack exhaustion",
+      "approvedBy": "security-team",
+      "approvedAt": "2026-12-18",
+      "expires": "2027-05-31",
+      "reviewCadenceDays": 30
+   },
+   {
+      "id": "GHSA-rgw5-rvv9-x895",
+      "package": "brace-expansion",
+      "riskTier": "dos",
+      "reason": "Pending upstream fix for brace-expansion: DoS via unbounded intermediate arrays, bypassing the CVE-2026-14257 mitigation",
+      "approvedBy": "security-team",
+      "approvedAt": "2026-12-18",
+      "expires": "2027-05-31",
+      "reviewCadenceDays": 30
+   },
+   {
+      "id": "GHSA-73wf-gq98-2v4g",
+      "package": "browserslist",
+      "riskTier": "high",
+      "reason": "Pending upstream fix for Browserslist: Uncaught crash / prototype write via untrusted browserslist-stats.json custom stats (normalizeStats)",
+      "approvedBy": "security-team",
+      "approvedAt": "2026-12-18",
+      "expires": "2027-05-31",
+      "reviewCadenceDays": 30
+   },
+   {
+      "id": "GHSA-c83g-rgw3-j3cx",
+      "package": "browserslist",
+      "riskTier": "dos",
+      "reason": "Pending upstream fix for Browserslist: Unbounded memory growth (no cache eviction) via distinct query results, leading to eventual OOM",
+      "approvedBy": "security-team",
+      "approvedAt": "2026-12-18",
+      "expires": "2027-05-31",
+      "reviewCadenceDays": 30
+   },
+   {
+      "id": "GHSA-ggr8-5vv4-36mx",
+      "package": "deepmerge-ts",
+      "riskTier": "dos",
+      "reason": "Pending upstream fix for DeepmergeTS has stack exhaustion when merging recursive object graphs",
+      "approvedBy": "security-team",
+      "approvedAt": "2026-12-18",
+      "expires": "2027-05-31",
+      "reviewCadenceDays": 30
+   },
+   {
+      "id": "GHSA-7589-6fvf-x4pw",
+      "package": "effect",
+      "riskTier": "dos",
+      "reason": "Pending upstream fix for Effect: ReDoS in Schema.TemplateLiteral compiled regex",
+      "approvedBy": "security-team",
+      "approvedAt": "2026-12-18",
+      "expires": "2027-05-31",
+      "reviewCadenceDays": 30
+   },
+   {
+      "id": "GHSA-4c8g-83qw-93j6",
+      "package": "fast-uri",
+      "riskTier": "high",
+      "reason": "Pending upstream fix for fast-uri vulnerable to host confusion via failed IDN canonicalization",
+      "approvedBy": "security-team",
+      "approvedAt": "2026-12-18",
+      "expires": "2027-05-31",
+      "reviewCadenceDays": 30
+   },
+   {
+      "id": "GHSA-7p8r-x3mc-p8w7",
+      "package": "fast-uri",
+      "riskTier": "high",
+      "reason": "Pending upstream fix for fast-uri vulnerable to host confusion via backslash authority introducer",
+      "approvedBy": "security-team",
+      "approvedAt": "2026-12-18",
+      "expires": "2027-05-31",
+      "reviewCadenceDays": 30
+   },
+   {
+      "id": "GHSA-f65p-4m7j-42xc",
+      "package": "fast-uri",
+      "riskTier": "high",
+      "reason": "Pending upstream fix for fast-uri vulnerable to server-side request forgery via malformed IPv6 normalization",
+      "approvedBy": "security-team",
+      "approvedAt": "2026-12-18",
+      "expires": "2027-05-31",
+      "reviewCadenceDays": 30
+   },
+   {
+      "id": "GHSA-fph4-wmhf-6fwf",
+      "package": "fast-uri",
+      "riskTier": "high",
+      "reason": "Pending upstream fix for fast-uri vulnerable to server-side request forgery via repeated hostname percent-decoding",
+      "approvedBy": "security-team",
+      "approvedAt": "2026-12-18",
+      "expires": "2027-05-31",
+      "reviewCadenceDays": 30
+   },
+   {
+      "id": "GHSA-jqff-g426-hqxp",
+      "package": "fast-uri",
+      "riskTier": "high",
+      "reason": "Pending upstream fix for fast-uri vulnerable to host confusion via percent-encoded scheme normalization",
+      "approvedBy": "security-team",
+      "approvedAt": "2026-12-18",
+      "expires": "2027-05-31",
+      "reviewCadenceDays": 30
+   },
+   {
+      "id": "GHSA-qw65-cvwx-89v3",
+      "package": "fast-uri",
+      "riskTier": "high",
+      "reason": "Pending upstream fix for fast-uri vulnerable to authority injection via an unvalidated port in serialize",
+      "approvedBy": "security-team",
+      "approvedAt": "2026-12-18",
+      "expires": "2027-05-31",
+      "reviewCadenceDays": 30
+   },
+   {
+      "id": "GHSA-v2hh-gcrm-f6hx",
+      "package": "fast-uri",
+      "riskTier": "high",
+      "reason": "Pending upstream fix for fast-uri vulnerable to host confusion via literal backslash authority delimiter",
+      "approvedBy": "security-team",
+      "approvedAt": "2026-12-18",
+      "expires": "2027-05-31",
+      "reviewCadenceDays": 30
+   },
+   {
+      "id": "GHSA-8r9p-f939-6h3c",
+      "package": "follow-redirects",
+      "riskTier": "high",
+      "reason": "Pending upstream fix for follow-redirects sensitiveHeaders regex escaping can expose credential headers",
+      "approvedBy": "security-team",
+      "approvedAt": "2026-12-18",
+      "expires": "2027-05-31",
+      "reviewCadenceDays": 30
+   },
+   {
+      "id": "GHSA-mrwp-f3q8-3g9p",
+      "package": "follow-redirects",
+      "riskTier": "high",
+      "reason": "Pending upstream fix for follow-redirects: Cross-realm sensitiveHeaders arrays are discarded and custom credentials can follow redirects",
+      "approvedBy": "security-team",
+      "approvedAt": "2026-12-18",
+      "expires": "2027-05-31",
+      "reviewCadenceDays": 30
+   },
+   {
+      "id": "GHSA-q3jh-wrc6-jgq8",
+      "package": "follow-redirects",
+      "riskTier": "high",
+      "reason": "Pending upstream fix for follow-redirects array-form headers bypass cross-origin credential stripping",
+      "approvedBy": "security-team",
+      "approvedAt": "2026-12-18",
+      "expires": "2027-05-31",
+      "reviewCadenceDays": 30
+   },
+   {
+      "id": "GHSA-8r5x-fm3f-whwj",
+      "package": "handlebars",
+      "riskTier": "high",
+      "reason": "Pending upstream fix for Handlebars: JavaScript Injection via AST Type Confusion in compile (bypass of CVE-2026-33937)",
+      "approvedBy": "security-team",
+      "approvedAt": "2026-12-18",
+      "expires": "2027-05-31",
+      "reviewCadenceDays": 30
+   },
+   {
+      "id": "GHSA-p8wg-vrv2-v86f",
+      "package": "handlebars",
+      "riskTier": "high",
+      "reason": "Pending upstream fix for Handlebars: JavaScript Injection via Own Property Check Bypass",
+      "approvedBy": "security-team",
+      "approvedAt": "2026-12-18",
+      "expires": "2027-05-31",
+      "reviewCadenceDays": 30
+   },
+   {
+      "id": "GHSA-hvp5-3mrg-q5hg",
+      "package": "http-proxy-middleware",
+      "riskTier": "dos",
+      "reason": "Pending upstream fix for http-proxy-middleware: Unauthenticated remote gateway crash via Upgrade request outside pathFilter with ws: true",
+      "approvedBy": "security-team",
+      "approvedAt": "2026-12-18",
+      "expires": "2027-05-31",
+      "reviewCadenceDays": 30
+   },
+   {
+      "id": "GHSA-mwp4-54f8-5fhr",
+      "package": "ip-address",
+      "riskTier": "high",
+      "reason": "Pending upstream fix for ip-address: Address4 decodes leading-zero octets as decimal while resolvers decode them as octal, allowing SSRF and trust-boundary bypass",
+      "approvedBy": "security-team",
+      "approvedAt": "2026-12-18",
+      "expires": "2027-05-31",
+      "reviewCadenceDays": 30
+   },
+   {
+      "id": "GHSA-2883-xcg3-v3hh",
+      "package": "js-yaml",
+      "riskTier": "dos",
+      "reason": "Pending upstream fix for js-yaml: maxTotalMergeKeys does not limit CPU use for empty merge sources",
+      "approvedBy": "security-team",
+      "approvedAt": "2026-12-18",
+      "expires": "2027-05-31",
+      "reviewCadenceDays": 30
+   },
+   {
+      "id": "GHSA-5p4m-2wfm-xmqj",
+      "package": "js-yaml",
+      "riskTier": "dos",
+      "reason": "Pending upstream fix for JS-YAML: Quadratic CPU consumption in !!omap resolution (3.x and 4.x) — CVE-2026-59870 fix not backported",
+      "approvedBy": "security-team",
+      "approvedAt": "2026-12-18",
+      "expires": "2027-05-31",
+      "reviewCadenceDays": 30
+   },
+   {
+      "id": "GHSA-2x7j-588g-ccc2",
+      "package": "nodemailer",
+      "riskTier": "dos",
+      "reason": "Pending upstream fix for Nodemailer: Quadratic (O(n²)) time complexity in addressparser allows remote denial of service via a crafted address list",
+      "approvedBy": "security-team",
+      "approvedAt": "2026-12-18",
+      "expires": "2027-05-31",
+      "reviewCadenceDays": 30
+   },
+   {
+      "id": "GHSA-p6gq-j5cr-w38f",
+      "package": "nodemailer",
+      "riskTier": "high",
+      "reason": "Pending upstream fix for Nodemailer: Message-level raw option bypasses disableFileAccess/disableUrlAccess, enabling arbitrary file read and full-response SSRF in the delivered message",
+      "approvedBy": "security-team",
+      "approvedAt": "2026-12-18",
+      "expires": "2027-05-31",
+      "reviewCadenceDays": 30
+   },
+   {
+      "id": "GHSA-r7g4-qg5f-qqm2",
+      "package": "nodemailer",
+      "riskTier": "high",
+      "reason": "Pending upstream fix for Nodemailer: Improper TLS Certificate Validation in OAuth2 Token Fetch Enables Credential Interception",
+      "approvedBy": "security-team",
+      "approvedAt": "2026-12-18",
+      "expires": "2027-05-31",
+      "reviewCadenceDays": 30
+   },
+   {
+      "id": "GHSA-v53p-9fqp-m79j",
+      "package": "nodemailer",
+      "riskTier": "dos",
+      "reason": "Pending upstream fix for Nodemailer: Quadratic backtracking in the addressparser free-text fallback allows remote denial of service",
+      "approvedBy": "security-team",
+      "approvedAt": "2026-12-18",
+      "expires": "2027-05-31",
+      "reviewCadenceDays": 30
+   },
+   {
+      "id": "GHSA-jqcg-44mw-7w3h",
+      "package": "proxy-addr",
+      "riskTier": "high",
+      "reason": "Pending upstream fix for proxy-addr vulnerable to IP spoofing via IPv4-mapped IPv6 trust subnet",
+      "approvedBy": "security-team",
+      "approvedAt": "2026-12-18",
+      "expires": "2027-05-31",
+      "reviewCadenceDays": 30
+   },
+   {
+      "id": "GHSA-5gmw-xhrv-c9v3",
+      "package": "tinypool",
+      "riskTier": "high",
+      "reason": "Pending upstream fix for Tinypool: Prototype Pollution gadget in worker options leads to Remote Code Execution",
+      "approvedBy": "security-team",
+      "approvedAt": "2026-12-18",
+      "expires": "2027-05-31",
+      "reviewCadenceDays": 30
+   },
+   {
+      "id": "GHSA-85c8-ppgw-ccpr",
+      "package": "tinypool",
+      "riskTier": "high",
+      "reason": "Pending upstream fix for Tinypool: Prototype Pollution Gadget to RCE in run() options",
+      "approvedBy": "security-team",
+      "approvedAt": "2026-12-18",
+      "expires": "2027-05-31",
+      "reviewCadenceDays": 30
+   },
+   {
+      "id": "GHSA-37g9-w4hg-h9qr",
+      "package": "ws",
+      "riskTier": "dos",
+      "reason": "Pending upstream fix for ws: Memory exhaustion DoS via unbounded automatic pong responses",
+      "approvedBy": "security-team",
+      "approvedAt": "2026-12-18",
+      "expires": "2027-05-31",
+      "reviewCadenceDays": 30
+   },
+   {
+      "id": "GHSA-mrhx-c7xc-m3w5",
+      "package": "zod",
+      "riskTier": "dos",
+      "reason": "Pending upstream fix for Zod can exhaust memory while validating oversized constrained collections",
+      "approvedBy": "security-team",
+      "approvedAt": "2026-12-18",
+      "expires": "2027-05-31",
+      "reviewCadenceDays": 30
+   }
+]

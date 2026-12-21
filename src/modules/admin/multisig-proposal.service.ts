@@ -2,12 +2,14 @@
 // Multi-sig proposal queue for admin operations requiring multi-sig approval.
 // Supports configurable threshold (default 2-of-3) with signature tracking.
 
+import { generateSecureId } from '../../utils/secure-id.utils';
 import { prisma } from '../../utils/prisma.utils';
 import { logger } from '../../utils/logger.utils';
 import { envConfig } from '../../config';
 import { emitAuditEvent } from '../../utils/audit.utils';
 import { createAuditEntry } from './audit-log.service';
 import { Prisma } from '@prisma/client';
+import { ValidationError } from '../../errors/app-error';
 
 export const DEFAULT_MULTISIG_THRESHOLD = 2;
 export const DEFAULT_MULTISIG_TOTAL_SIGNERS = 3;
@@ -142,18 +144,20 @@ export async function createMultisigProposal(
   const totalSigners = input.totalSigners ?? DEFAULT_MULTISIG_TOTAL_SIGNERS;
 
   if (threshold < 1 || threshold > totalSigners) {
-    throw new Error('Invalid threshold: must be between 1 and totalSigners');
+    throw new ValidationError(
+      'Invalid threshold: must be between 1 and totalSigners'
+    );
   }
 
   if (totalSigners < 1) {
-    throw new Error('Invalid totalSigners: must be at least 1');
+    throw new ValidationError('Invalid totalSigners: must be at least 1');
   }
 
   if (!validateStellarAddress(input.proposedBy)) {
-    throw new Error('Invalid proposer address');
+    throw new ValidationError('Invalid proposer address');
   }
 
-  const proposalId = `msig-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+  const proposalId = generateSecureId('msig');
 
   const proposal = await prisma.multisigProposal.create({
     data: {
@@ -290,7 +294,7 @@ export async function signMultisigProposal(
   const { proposalId, signer } = input;
 
   if (!validateStellarAddress(signer)) {
-    throw new Error('Invalid signer address');
+    throw new ValidationError('Invalid signer address');
   }
 
   if (!isAuthorizedSigner(signer)) {
@@ -329,24 +333,20 @@ export async function signMultisigProposal(
     const thresholdMet = approvalCount >= proposal.threshold;
 
     let updatedProposal = proposal;
-    let executed = false;
 
     if (thresholdMet) {
       updatedProposal = await tx.multisigProposal.update({
         where: { proposalId },
-        data: {
-          status: 'executed',
-          executedAt: new Date(),
-        },
+        data: { status: 'pending_execution' },
         include: { signatures: true },
       });
-      executed = true;
 
-      await executeProposal(updatedProposal, signer);
-
+      // The change is approved but not submitted on-chain. The executor (and
+      // its transaction hash) is recorded separately once the contract call
+      // lands, so this is an approval, not an execution.
       await emitAuditEvent({
         actor: signer,
-        action: 'multisig_proposal_executed',
+        action: 'multisig_proposal_approved',
         target: 'MultisigProposal',
         targetId: proposalId,
         metadata: {
@@ -361,7 +361,7 @@ export async function signMultisigProposal(
 
       await createAuditEntry({
         actorWallet: signer,
-        actionType: 'multisig_proposal_executed',
+        actionType: 'multisig_proposal_approved',
         targetId: proposalId,
         payload: {
           proposalId,
@@ -405,9 +405,11 @@ export async function signMultisigProposal(
         signer,
         approvalCount,
         threshold: proposal.threshold,
-        executed,
+        status: updatedProposal.status,
       },
-      executed ? 'Multisig proposal executed' : 'Multisig proposal signed'
+      thresholdMet
+        ? 'Multisig proposal approved, awaiting on-chain execution'
+        : 'Multisig proposal signed'
     );
 
     return {
@@ -415,7 +417,7 @@ export async function signMultisigProposal(
       status: updatedProposal.status,
       approvalCount,
       threshold: proposal.threshold,
-      executed,
+      executed: false,
       signature: {
         id: signature.id,
         proposalId: signature.proposalId,
@@ -432,7 +434,7 @@ export async function rejectMultisigProposal(
   const { proposalId, rejector, reason } = input;
 
   if (!validateStellarAddress(rejector)) {
-    throw new Error('Invalid rejector address');
+    throw new ValidationError('Invalid rejector address');
   }
 
   if (!isAuthorizedSigner(rejector)) {
@@ -508,29 +510,6 @@ export async function rejectMultisigProposal(
       rejectionReason: reason ?? null,
     };
   });
-}
-
-async function executeProposal(
-  proposal: {
-    proposalId: string;
-    changeType: string;
-    payload: Prisma.JsonValue;
-  },
-  _executor: string
-): Promise<void> {
-  logger.info(
-    {
-      proposalId: proposal.proposalId,
-      changeType: proposal.changeType,
-      payload: proposal.payload,
-    },
-    'Executing multisig proposal (placeholder - implement actual execution logic)'
-  );
-
-  // TODO: Implement actual execution logic based on changeType
-  // This would typically interact with the Stellar network via Soroban SDK
-  // to submit the transaction corresponding to the changeType and payload.
-  // For now, we just log the execution.
 }
 
 function serializeProposal(

@@ -28,6 +28,7 @@ const BASE_ENV = {
    GOOGLE_CLIENT_SECRET: 'google-secret',
    BACKEND_URL: 'http://localhost:3000',
    FRONTEND_URL: 'http://localhost:5173',
+   PUBLIC_SITE_URL: 'https://accesslayer.example',
    CLOUDINARY_CLOUD_NAME: 'cloud',
    CLOUDINARY_API_KEY: 'api-key',
    CLOUDINARY_API_SECRET: 'api-secret',
@@ -45,6 +46,28 @@ describe('Config Validation and Source Precedence', () => {
          );
          expect(defaults.API_VERSION).toBe('1.0.0');
          expect(defaults.ENABLE_INDEXER_DEDUPE).toBe(true);
+         expect(defaults.INDEXER_LEDGER_GAP_THRESHOLD_LEDGERS).toBe(50);
+         expect(defaults.HTTP_REQUEST_TIMEOUT_MS).toBe(120_000);
+         expect(defaults.HTTP_HEADERS_TIMEOUT_MS).toBe(60_000);
+         expect(defaults.HTTP_KEEP_ALIVE_TIMEOUT_MS).toBe(65_000);
+      });
+
+      it('validates inbound HTTP timeout ordering', () => {
+         expect(
+            envSchema.safeParse({
+               ...BASE_ENV,
+               HTTP_REQUEST_TIMEOUT_MS: '30000',
+               HTTP_HEADERS_TIMEOUT_MS: '60000',
+            }).success
+         ).toBe(false);
+      });
+
+      it('accepts an explicit ledger gap threshold', () => {
+         const parsed = envSchema.parse({
+            ...BASE_ENV,
+            INDEXER_LEDGER_GAP_THRESHOLD_LEDGERS: '25',
+         });
+         expect(parsed.INDEXER_LEDGER_GAP_THRESHOLD_LEDGERS).toBe(25);
       });
 
       it('Valid explicit config is accepted', () => {

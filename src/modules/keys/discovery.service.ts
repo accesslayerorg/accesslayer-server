@@ -9,14 +9,14 @@
 // so stale data is never served after either of those write paths.
 
 import { prisma } from '../../utils/prisma.utils';
+import { BoundedCache } from '../../utils/bounded-cache';
 
 // ─── Cache ────────────────────────────────────────────────────────────────────
 
-const DISCOVERY_TTL_MS = 5 * 60 * 1000; // 5-minute TTL per acceptance criteria
+export const DISCOVERY_CACHE_TTL_MS = 5 * 60 * 1000;
 const MAX_CACHE_ENTRIES = 50;
 
-type CacheEntry<T> = { body: T; expiresAt: number };
-const _cache = new Map<string, CacheEntry<unknown>>();
+const _cache = new BoundedCache<string, unknown>(MAX_CACHE_ENTRIES, DISCOVERY_CACHE_TTL_MS);
 
 /** Bumped on trade events and new key deployments to bust all discovery cache entries. */
 let generation = 0;
@@ -25,27 +25,31 @@ export function invalidateDiscoveryCache(): void {
    generation += 1;
    _cache.clear();
 }
+export function getDiscoveryCacheMetrics() { return _cache.metrics(); }
 
-function cacheGet<T>(key: string): T | undefined {
-   const entry = _cache.get(key) as CacheEntry<T> | undefined;
-   if (!entry) return undefined;
-   if (entry.expiresAt <= Date.now()) {
-      _cache.delete(key);
-      return undefined;
-   }
-   return entry.body;
+export type DiscoveryCacheQuery = 'trending' | 'new' | 'graduating';
+
+export function buildDiscoveryCacheKey(
+   query: DiscoveryCacheQuery,
+   limit: number
+): string {
+   return `discovery:${query}:${limit}:g${generation}`;
 }
 
-function cacheSet<T>(key: string, body: T, ttlMs: number = DISCOVERY_TTL_MS): void {
-   if (_cache.size >= MAX_CACHE_ENTRIES) {
-      const sorted = [..._cache.entries()].sort(
-         (a, b) => a[1].expiresAt - b[1].expiresAt
-      );
-      for (let i = 0; i < Math.min(5, sorted.length); i++) {
-         _cache.delete(sorted[i][0]);
-      }
-   }
-   _cache.set(key, { body, expiresAt: Date.now() + ttlMs });
+export function getDiscoveryCacheRemainingTtlMs(key: string): number {
+   return _cache.get(key) === undefined ? 0 : DISCOVERY_CACHE_TTL_MS;
+}
+
+function cacheGet<T>(key: string): T | undefined {
+   return _cache.get(key) as T | undefined;
+}
+
+function cacheSet<T>(
+   key: string,
+   body: T,
+   _ttlMs: number = DISCOVERY_CACHE_TTL_MS
+): void {
+   _cache.set(key, body);
 }
 
 // ─── Shared types ──────────────────────────────────────────────────────────────
@@ -182,7 +186,7 @@ export interface TrendingResponse {
 }
 
 export async function getTrending(limit: number): Promise<TrendingResponse> {
-   const cacheKey = `discovery:trending:${limit}:g${generation}`;
+   const cacheKey = buildDiscoveryCacheKey('trending', limit);
    const hit = cacheGet<TrendingResponse>(cacheKey);
    if (hit) return hit;
 
@@ -199,7 +203,9 @@ export async function getTrending(limit: number): Promise<TrendingResponse> {
       .flatMap(([id, vol]) => {
          const p = profiles.get(id);
          if (!p) return [];
-         return [{ ...baseKey(p, vol), velocity_badge: velocityBadge(vol, topVolume) }];
+         return [
+            { ...baseKey(p, vol), velocity_badge: velocityBadge(vol, topVolume) },
+         ];
       });
 
    const body: TrendingResponse = { items, cached_at: Date.now() };
@@ -217,7 +223,7 @@ export interface NewResponse {
 const NEW_KEY_WINDOW_MS = 7 * 24 * 60 * 60 * 1_000;
 
 export async function getNewKeys(limit: number): Promise<NewResponse> {
-   const cacheKey = `discovery:new:${limit}:g${generation}`;
+   const cacheKey = buildDiscoveryCacheKey('new', limit);
    const hit = cacheGet<NewResponse>(cacheKey);
    if (hit) return hit;
 
@@ -252,7 +258,7 @@ export interface GraduatingResponse {
 
 /** Keys whose circulating supply is within 10 % of their final supply milestone. */
 export async function getGraduating(limit: number): Promise<GraduatingResponse> {
-   const cacheKey = `discovery:graduating:${limit}:g${generation}`;
+   const cacheKey = buildDiscoveryCacheKey('graduating', limit);
    const hit = cacheGet<GraduatingResponse>(cacheKey);
    if (hit) return hit;
 
@@ -301,7 +307,6 @@ export async function getGraduating(limit: number): Promise<GraduatingResponse> 
    cacheSet(cacheKey, body);
    return body;
 }
-
 
 // ─── GET /discovery/spotlight ─────────────────────────────────────────────────
 

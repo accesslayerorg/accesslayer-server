@@ -58,7 +58,9 @@ const rejectProposalSchema = z.object({
 });
 
 const queueQuerySchema = z.object({
-   status: z.enum(['pending', 'executed', 'rejected']).optional(),
+   status: z
+      .enum(['pending', 'pending_execution', 'executed', 'rejected'])
+      .optional(),
    page: z.coerce.number().int().positive().optional().default(1),
    limit: z.coerce.number().int().positive().max(100).optional().default(20),
 });
@@ -174,7 +176,14 @@ export const httpSignMultisigProposal: AsyncController = async (
          signer: parsed.data.signer,
       });
 
-      sendSuccess(res, result);
+      // A threshold that is met only approves the proposal: the change is not
+      // executed until it is submitted on-chain, so respond 202 while it
+      // awaits execution.
+      sendSuccess(
+         res,
+         result,
+         result.status === 'pending_execution' ? 202 : 200
+      );
    } catch (error) {
       if (error instanceof NonceAlreadyConsumedError) {
          sendConflict(res, error.message);

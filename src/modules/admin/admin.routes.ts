@@ -1,3 +1,4 @@
+import { generateSecureId } from '../../utils/secure-id.utils';
 import { Router } from 'express';
 import { z } from 'zod';
 import {
@@ -7,9 +8,17 @@ import {
    httpUpdateProtocolFee,
    httpGetAuditLog,
 } from './admin.controllers';
+import {
+   httpListReferralHolds,
+   httpResolveReferralHold,
+} from './referral-holds.controllers';
 import { getFlaggedSessions } from './session-security.service';
 import { safeIntParam } from '../../utils/query.utils';
 import { httpSyncKeyState } from './key-sync.controllers';
+import {
+   allowlistCsvUpload,
+   httpImportKeyAllowlist,
+} from './key-allowlist.controller';
 import {
    httpCreateMultisigProposal,
    httpGetMultisigProposalQueue,
@@ -28,6 +37,14 @@ import {
 import { getProtocolLpOverview } from './lp-overview.service';
 import { flashLoanViolationsQuerySchema } from './flash-loan-violations.schemas';
 import { getFlashLoanViolations } from './flash-loan-violations.service';
+import {
+   sellBlocksQuerySchema,
+   sellBlocksSummaryQuerySchema,
+} from './sell-blocks.schemas';
+import {
+   getSellBlocks,
+   getSellBlocksSummary,
+} from './sell-blocks.service';
 import {
    adminGuard,
    AdminRequest,
@@ -51,6 +68,17 @@ import { prisma } from '../../utils/prisma.utils';
 import { logger } from '../../utils/logger.utils';
 import { invalidateKeyVestingCache } from '../vesting/vesting.service';
 import { treasuryRouter } from '../treasury/treasury.routes';
+import { adminFlagRouter } from '../flags/feature-flags.routes';
+import {
+   httpDeleteDlqEntry,
+   httpListDlq,
+   httpReplayDlqBatch,
+   httpReplayDlqEntry,
+} from './dlq.controllers';
+import {
+   httpEndImpersonation,
+   httpStartImpersonation,
+} from './impersonation.controllers';
 
 function isValidStellarAddress(address: string): boolean {
    return typeof address === 'string' && /^G[A-Z2-7]{55}$/.test(address);
@@ -123,13 +151,42 @@ function serializeTimelockAction(action: any) {
 
 const adminRouter = Router();
 
+adminRouter.use(adminFlagRouter);
+
 adminRouter.patch('/creators/:id/metadata', httpUpdateCreatorMetadata);
 adminRouter.post('/indexer/replay', adminGuard, httpReplayIndexerEvents);
+adminRouter.post(
+   '/keys/:keyId/allowlist/import',
+   adminGuard,
+   allowlistCsvUpload,
+   httpImportKeyAllowlist
+);
 adminRouter.post('/keys/:keyId/pause', adminGuard, httpSetKeyTradingPaused);
 adminRouter.post('/keys/:keyId/resume', adminGuard, httpSetKeyTradingPaused);
 adminRouter.post('/keys/:keyId/sync', adminGuard, httpSyncKeyState);
 adminRouter.patch('/protocol-fee', adminGuard, httpUpdateProtocolFee);
 adminRouter.get('/audit-log', adminGuard, httpGetAuditLog);
+
+// ── Indexer dead-letter queue (#1341) ─────────────────────────
+// GET lists live failed jobs. POST .../replay re-runs a job once through its
+// registered handler. DELETE removes an entry and requires a reason.
+adminRouter.get('/dlq', adminGuard, httpListDlq);
+adminRouter.post('/dlq/replay', adminGuard, httpReplayDlqBatch);
+adminRouter.post('/dlq/:id/replay', adminGuard, httpReplayDlqEntry);
+adminRouter.delete('/dlq/:id', adminGuard, httpDeleteDlqEntry);
+
+// ── Read-only impersonation (#1342) ───────────────────────────
+// POST starts a 15-minute read-only session for a wallet's user and needs a
+// fresh second factor (mfa_at claim). DELETE ends a session immediately.
+adminRouter.post('/impersonate', adminGuard, httpStartImpersonation);
+adminRouter.delete('/impersonate', adminGuard, httpEndImpersonation);
+
+// ── Referral abuse review (#1241) ─────────────────────────────
+// GET /admin/referral-holds?status=&limit=&cursor= lists withheld referral
+// rewards. PATCH /admin/referral-holds/:id with { status: 'RELEASED' |
+// 'REJECTED' } resolves a PENDING hold; releasing pays the reward once.
+adminRouter.get('/referral-holds', adminGuard, httpListReferralHolds);
+adminRouter.patch('/referral-holds/:id', adminGuard, httpResolveReferralHold);
 
 // ── Security monitoring (#1035) ───────────────────────────────
 
@@ -249,6 +306,64 @@ adminRouter.get(
          sendSuccess(res, await getFlashLoanViolations(parsed.data));
       } catch (error) {
          logger.error({ error }, 'Flash loan violations lookup failed');
+         next(error);
+      }
+   }
+);
+
+/**
+ * GET /api/v1/admin/sell-blocks?wallet=&keyId=&cursor=&limit=
+ *
+ * Lists blocked same-ledger sells with optional wallet/key filters and
+ * cursor-based pagination. Requires admin authorization.
+ */
+adminRouter.get(
+   '/sell-blocks',
+   adminGuard,
+   async (req: AdminRequest, res, next) => {
+      const parsed = sellBlocksQuerySchema.safeParse(req.query);
+      if (!parsed.success) {
+         sendValidationError(
+            res,
+            'Invalid sell blocks query',
+            zodIssuesToDetails(parsed.error.issues)
+         );
+         return;
+      }
+
+      try {
+         sendSuccess(res, await getSellBlocks(parsed.data));
+      } catch (error) {
+         logger.error({ error }, 'Sell blocks lookup failed');
+         next(error);
+      }
+   }
+);
+
+/**
+ * GET /api/v1/admin/sell-blocks/summary?window=24h
+ *
+ * Summarizes blocked sells by wallet and key, most frequent wallets first.
+ * Requires admin authorization.
+ */
+adminRouter.get(
+   '/sell-blocks/summary',
+   adminGuard,
+   async (req: AdminRequest, res, next) => {
+      const parsed = sellBlocksSummaryQuerySchema.safeParse(req.query);
+      if (!parsed.success) {
+         sendValidationError(
+            res,
+            'Invalid sell blocks summary query',
+            zodIssuesToDetails(parsed.error.issues)
+         );
+         return;
+      }
+
+      try {
+         sendSuccess(res, await getSellBlocksSummary(parsed.data));
+      } catch (error) {
+         logger.error({ error }, 'Sell blocks summary failed');
          next(error);
       }
    }
@@ -389,7 +504,7 @@ adminRouter.post('/protocol/fee', adminGuard, async (req: AdminRequest, res, nex
 
    try {
       const executionNotBefore = new Date(Date.now() + 48 * 60 * 60 * 1000);
-      const proposalId = `tl-fee-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+      const proposalId = generateSecureId('tl-fee');
 
       const proposal = await prisma.timelockProposal.create({
          data: {
@@ -431,6 +546,7 @@ adminRouter.get(
             callers.map(c => ({
                address: c.address,
                addedBy: c.addedBy,
+               status: c.status,
                createdAt: c.createdAt.toISOString(),
             }))
          );
@@ -469,9 +585,8 @@ adminRouter.post(
             return;
          }
 
-         // TODO: submit add_approved_caller contract call via Stellar SDK
-         // On-chain failure should return 502 before reaching this point.
-
+         // The add_approved_caller contract call is not submitted yet, so the
+         // approval is recorded as pending and must not be read as on-chain.
          const caller = await prisma.oracleCaller.create({
             data: { address, addedBy: req.adminId },
          });
@@ -480,9 +595,10 @@ adminRouter.post(
             {
                address: caller.address,
                addedBy: caller.addedBy,
+               status: caller.status,
                createdAt: caller.createdAt.toISOString(),
             },
-            201
+            202
          );
       } catch (error) {
          logger.error({ error }, 'Oracle caller add failed');
@@ -509,11 +625,13 @@ adminRouter.delete(
             return;
          }
 
-         // TODO: submit remove_approved_caller contract call via Stellar SDK
-         // On-chain failure should return 502 before reaching this point.
-
-         await prisma.oracleCaller.delete({ where: { address } });
-         sendSuccess(res, { address, removed: true });
+         // The remove_approved_caller contract call is not submitted yet, so the
+         // caller is marked removing rather than deleted.
+         await prisma.oracleCaller.update({
+            where: { address },
+            data: { status: 'removing' },
+         });
+         sendSuccess(res, { address, status: 'removing' }, 202);
       } catch (error) {
          logger.error(
             { error, address: req.params.address },
@@ -617,7 +735,7 @@ adminRouter.post(
          const proposal = await prisma.governanceProposal.create({
             data: {
                keyId: 'timelock',
-               proposalId: `tl-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+               proposalId: generateSecureId('tl'),
                title: `Timelock: ${changeType}`,
                options: ['execute', 'cancel'],
                totalVotingWeight: '0',
@@ -1048,7 +1166,7 @@ adminRouter.post(
 
          const { durationSeconds } = parsed.data;
          const executionNotBefore = new Date(Date.now() + TIMELock_DELAY_MS);
-         const proposalId = `tl-lockup-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+         const proposalId = generateSecureId('tl-lockup');
 
          logger.info(
             {

@@ -4,6 +4,7 @@
 import { prisma } from '../../utils/prisma.utils';
 import { encodeCursor, decodeCursor } from '../../utils/cursor.utils';
 import { cacheGetJson, cacheSetJson } from '../../utils/redis.utils';
+import { ValidationError } from '../../errors/app-error';
 
 const DEFAULT_KEYS_PAGE_SIZE = 20;
 const MAX_KEYS_PAGE_SIZE = 100;
@@ -23,11 +24,25 @@ export interface CreatorPublicProfileResult {
    totalVolume: string;
    avgRating: number;
    isVerified: boolean;
+   /** Verification badge (#1324); same value as `isVerified`. */
+   verified: boolean;
+   /** When the creator's verification was approved, or null. */
+   verifiedAt: string | null;
    handle: string | null;
    displayName: string | null;
    bio: string | null;
    avatarUrl: string | null;
    stats: CreatorPublicProfileStats;
+}
+
+/** Earliest approval time among verified profiles, as ISO text, or null. */
+export function earliestVerifiedAt(
+   profiles: ReadonlyArray<{ isVerified: boolean; verifiedAt?: Date | null }>
+): string | null {
+   const times = profiles
+      .filter(profile => profile.isVerified && profile.verifiedAt)
+      .map(profile => (profile.verifiedAt as Date).getTime());
+   return times.length > 0 ? new Date(Math.min(...times)).toISOString() : null;
 }
 
 export interface CreatorDeployedKeyItem {
@@ -37,6 +52,10 @@ export interface CreatorDeployedKeyItem {
    bio: string | null;
    avatarUrl: string | null;
    isVerified: boolean;
+   /** Verification badge (#1324); same value as `isVerified`. */
+   verified: boolean;
+   /** When the key's creator was verified, or null. */
+   verifiedAt: string | null;
    holderCount: number;
    totalTradingVolume: string;
    status: string;
@@ -91,6 +110,7 @@ async function resolveWalletProfiles(wallet: string) {
          website: true,
          discord: true,
          isVerified: true,
+         verifiedAt: true,
          tradingPaused: true,
          deprecatedAt: true,
          followersCount: true,
@@ -196,6 +216,8 @@ export async function getCreatorPublicProfile(
       totalVolume: totalTradingVolume.toString(),
       avgRating: clampedRating,
       isVerified,
+      verified: isVerified,
+      verifiedAt: earliestVerifiedAt(profiles),
       handle: primaryProfile?.handle ?? null,
       displayName: primaryProfile?.displayName ?? null,
       bio: primaryProfile?.bio ?? null,
@@ -226,7 +248,7 @@ export async function getCreatorDeployedKeys(
       requestedLimit < 1 ||
       requestedLimit > MAX_KEYS_PAGE_SIZE
    ) {
-      throw new Error('Invalid keys pagination limit');
+      throw new ValidationError('Invalid keys pagination limit');
    }
 
    let cursor: DeployedKeysCursor | undefined;
@@ -239,11 +261,11 @@ export async function getCreatorDeployedKeys(
             typeof decoded.createdAt !== 'string' ||
             Number.isNaN(Date.parse(decoded.createdAt))
          ) {
-            throw new Error('Invalid cursor payload');
+            throw new ValidationError('Invalid cursor payload');
          }
          cursor = decoded;
       } catch {
-         throw new Error('Invalid keys pagination cursor');
+         throw new ValidationError('Invalid keys pagination cursor');
       }
    }
 
@@ -285,6 +307,7 @@ export async function getCreatorDeployedKeys(
          bio: true,
          avatarUrl: true,
          isVerified: true,
+         verifiedAt: true,
          tradingPaused: true,
          deprecatedAt: true,
          createdAt: true,
@@ -334,6 +357,8 @@ export async function getCreatorDeployedKeys(
             bio: p.bio,
             avatarUrl: p.avatarUrl,
             isVerified: p.isVerified,
+            verified: p.isVerified,
+            verifiedAt: p.verifiedAt ? p.verifiedAt.toISOString() : null,
             holderCount,
             totalTradingVolume: totalTradingVolume.toString(),
             status,

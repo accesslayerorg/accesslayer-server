@@ -18,6 +18,8 @@ The server is responsible for:
 - a centralised Soroban contract interaction service that wraps all on-chain submissions with retry, error classification, transaction tracking, and resolution events ([Soroban Contract Service Reference](./docs/soroban-contract-service.md))
 - automatic key NFT badge awards triggered by qualifying on-chain activity (first buy, whale swap, governance vote, long-term hold, top trade) ([Badge Minting Trigger Service](./docs/badge-minting.md))
 
+See the [Prisma Data Model Reference](./docs/architecture/data-model.md) for the full schema.
+
 See [Backend Domain Model and Endpoint Boundaries](./docs/architecture/domain-boundaries.md) for a technical overview, [Creator Data Model Reference](./docs/architecture/creator-data-model.md) for creator field definitions, [API Versioning](./docs/api-versioning.md) for details on schema versioning, [API Timeout Configuration](./docs/api-timeouts.md) for timeout defaults, [Rate Limiting Configuration](./docs/rate-limiting.md) for rate limit defaults and guidelines, and [Trade Webhooks Reference](./docs/webhooks.md) for webhook payload and delivery behavior.
 
 ## Tech
@@ -253,4 +255,9 @@ Invoice protocol endpoints, contract configuration, and worker integration: [Inv
 
 - Queue metrics: `GET /metrics/queues`
 - Creator read metrics: `GET /metrics/creators`
+- Cache warmer metrics: `GET /metrics/cache-warm`
+
+The cache warmer reports `cache_warm_duration_seconds` (a histogram) and
+`cache_warm_failures_total` (a counter), both labelled by target. Metrics use
+the server's existing in-process JSON reporting pattern.
 ```

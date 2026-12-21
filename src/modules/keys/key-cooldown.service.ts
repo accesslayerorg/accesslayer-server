@@ -10,6 +10,7 @@ import {
 } from '../../utils/redis.utils';
 import { logger } from '../../utils/logger.utils';
 import { KeyNotFoundError } from './key-fees.service';
+import { ValidationError } from '../../errors/app-error';
 
 /** Approximate seconds per Stellar ledger. */
 const SECONDS_PER_LEDGER = 5;
@@ -328,7 +329,7 @@ export async function getBatchCooldowns(
    )[]
 > {
    if (keyIds.length > 50) {
-      throw new Error('Batch request exceeds maximum of 50 key IDs');
+      throw new ValidationError('Batch request exceeds maximum of 50 key IDs');
    }
 
    return Promise.all(

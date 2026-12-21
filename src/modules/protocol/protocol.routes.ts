@@ -24,8 +24,34 @@ import {
    loadFeeTierConfig,
 } from './fee-tier.service';
 import { logger } from '../../utils/logger.utils';
+import { getState } from './upgrade.service';
+import {
+   getIndexedProtocolStatus,
+   IndexedProtocolStatus,
+} from './protocol-status.service';
+import {
+   getProtocolFeesState,
+   getProtocolFeesHistory,
+} from './fee-change.service';
 
 const router = Router();
+
+router.get('/version', async (_req: Request, res: Response) => {
+   const key = 'protocol:version';
+   try {
+      const cached = await cacheGetJson<{ current: string; pending: unknown }>(key);
+      if (cached !== null) {
+         sendSuccess(res, cached);
+         return;
+      }
+      const state = await getState();
+      await cacheSetJson(key, state, 15);
+      sendSuccess(res, state);
+   } catch (error) {
+      logger.error({ error }, 'Failed to fetch protocol version');
+      sendError(res, 500, ErrorCode.INTERNAL_ERROR, 'Failed to fetch protocol version');
+   }
+});
 
 const updateFeeTierBodySchema = z.object({
    tiers: z
@@ -48,45 +74,15 @@ const updateFeeTierBodySchema = z.object({
 const PROTOCOL_STATUS_CACHE_KEY = 'protocol:status';
 const PROTOCOL_STATUS_CACHE_TTL = 30;
 
-interface OnChainProtocolStatus {
-   globalTradingPaused: boolean;
-   protocolFeeBps: number;
-   treasuryAddress: string;
-   lockupDurationSeconds: number;
-   minInvestmentAmount: string;
-}
-
-interface ProtocolStatusResponse {
-   globalTradingPaused: boolean;
-   pausedAt: string | null;
-   protocolFeeBps: number;
-   treasuryAddress: string;
-   lockupDurationSeconds: number;
-   minInvestmentAmount: string;
-}
-
-/**
- * Reads the protocol status from the Soroban contract view function.
- *
- * TODO: replace with actual Soroban contract call via stellar-sdk once the
- * get_protocol_status view function is deployed. The current implementation
- * returns a sensible default so the endpoint can be tested end-to-end.
- */
-async function readOnChainProtocolStatus(): Promise<OnChainProtocolStatus> {
-   // TODO: submit get_protocol_status contract view call via Stellar SDK
-   return {
-      globalTradingPaused: false,
-      protocolFeeBps: 500,
-      treasuryAddress: '',
-      lockupDurationSeconds: 0,
-      minInvestmentAmount: '0',
-   };
-}
-
 /**
  * GET /protocol/status
  *
- * Returns global trading pause state and protocol-wide configuration values.
+ * Returns global trading pause state and protocol configuration from indexed
+ * contract events (pause / unpause events and the latest effective fee
+ * configuration), with the ledger and time of the newest event so clients can
+ * judge freshness. Fields with no indexed source are `null` and listed in
+ * `unavailableFields`; nothing is defaulted. Before any protocol event has been
+ * indexed the endpoint answers 503 `PROTOCOL_STATUS_UNAVAILABLE`.
  * No authentication required.
  *
  * Response is cached in Redis for 30 seconds. The cache is invalidated
@@ -95,7 +91,7 @@ async function readOnChainProtocolStatus(): Promise<OnChainProtocolStatus> {
  */
 router.get('/status', async (_req: Request, res: Response) => {
    try {
-      const cached = await cacheGetJson<ProtocolStatusResponse>(
+      const cached = await cacheGetJson<IndexedProtocolStatus>(
          PROTOCOL_STATUS_CACHE_KEY
       );
       if (cached !== null) {
@@ -103,22 +99,16 @@ router.get('/status', async (_req: Request, res: Response) => {
          return;
       }
 
-      const [onChain, config] = await Promise.all([
-         readOnChainProtocolStatus(),
-         prisma.protocolConfig.findUnique({ where: { id: 'default' } }),
-      ]);
-
-      const protocolStatus: ProtocolStatusResponse = {
-         globalTradingPaused: onChain.globalTradingPaused,
-         pausedAt:
-            onChain.globalTradingPaused && config?.pausedAt
-               ? config.pausedAt.toISOString()
-               : null,
-         protocolFeeBps: onChain.protocolFeeBps,
-         treasuryAddress: onChain.treasuryAddress,
-         lockupDurationSeconds: onChain.lockupDurationSeconds,
-         minInvestmentAmount: onChain.minInvestmentAmount,
-      };
+      const protocolStatus = await getIndexedProtocolStatus();
+      if (!protocolStatus) {
+         sendError(
+            res,
+            503,
+            ErrorCode.SERVICE_UNAVAILABLE,
+            'Protocol status is not available yet: no protocol events have been indexed'
+         );
+         return;
+      }
 
       await cacheSetJson(
          PROTOCOL_STATUS_CACHE_KEY,
@@ -328,5 +318,52 @@ router.patch(
       }
    }
 );
+
+/**
+ * GET /v1/protocol/fees
+ * Returns the current protocol fee configuration and any pending timelocked
+ * change with its execution ledger and estimated execution time (#1308).
+ */
+router.get('/fees', async (_req: Request, res: Response) => {
+   try {
+      const state = await getProtocolFeesState();
+      sendSuccess(res, state);
+   } catch (error) {
+      logger.error({ error }, 'Failed to fetch protocol fees');
+      sendError(
+         res,
+         500,
+         ErrorCode.INTERNAL_ERROR,
+         'Failed to fetch protocol fees'
+      );
+   }
+});
+
+/**
+ * GET /v1/protocol/fees/history?cursor=
+ * Returns cursor-paginated past protocol fee configurations with effective ledgers (#1308).
+ */
+router.get('/fees/history', async (req: Request, res: Response) => {
+   const cursor =
+      typeof req.query.cursor === 'string' && req.query.cursor.trim()
+         ? req.query.cursor.trim()
+         : undefined;
+   const rawLimit = req.query.limit ? Number(req.query.limit) : undefined;
+   const limit =
+      rawLimit !== undefined && Number.isFinite(rawLimit) ? rawLimit : undefined;
+
+   try {
+      const history = await getProtocolFeesHistory({ cursor, limit });
+      sendSuccess(res, history);
+   } catch (error) {
+      logger.error({ error }, 'Failed to fetch protocol fee history');
+      sendError(
+         res,
+         500,
+         ErrorCode.INTERNAL_ERROR,
+         'Failed to fetch protocol fee history'
+      );
+   }
+});
 
 export default router;

@@ -5,15 +5,28 @@ import { z } from 'zod';
  *
  * Configuration Source Precedence (highest to lowest):
  * 1. Environment Variables (.env file or system environment)
- * 2. Schema Defaults (defined below with .default())
- * 3. Validation Failure (startup fails if required field missing)
+ * 2. Schema Defaults (defined in domain sub-schemas under src/config/)
+ * 3. Validation Failure (startup fails if a required field is missing)
  *
- * Extracted into its own module so tests can validate the schema
- * in isolation (via `.safeParse()`) without triggering the eager
- * `envSchema.parse(process.env)` side-effect in `config.ts`.
+ * Domain sub-schemas:
+ *   src/config/server.schema.ts       — HTTP server, URLs, body limits
+ *   src/config/auth.schema.ts         — JWT, Google OAuth, VAPID
+ *   src/config/database.schema.ts     — PostgreSQL connection and pool
+ *   src/config/redis.schema.ts        — Redis connection and cache
+ *   src/config/services.schema.ts     — Gmail, Cloudinary, Paystack, Pinata
+ *   src/config/stellar.schema.ts      — Stellar network, Soroban, contracts
+ *   src/config/protocol.schema.ts     — Trading rules, referrals, governance
+ *   src/config/indexer.schema.ts      — Indexer pipeline and leaderboard
+ *   src/config/jobs.schema.ts         — Background jobs and cron schedules
+ *   src/config/observability.schema.ts — Logging, SSE, webhooks, query cost
+ *
+ * Extracted into its own module so tests can validate the schema in isolation
+ * (via `.safeParse()`) without triggering the eager `envSchema.parse(process.env)`
+ * side-effect in `config.ts`.
  *
  * See docs/configuration.md for complete documentation.
  * See docs/CONFIG_SOURCE_PRECEDENCE.md for visual reference.
+ * See docs/ENVIRONMENT_VARIABLES.md for the full variable reference.
  */
 /**
  * Helper to correctly coerce boolean strings from environment variables.
@@ -40,6 +53,23 @@ const optionalNonEmptyString = z.preprocess(val => {
 export const envSchema = z
    .object({
       PORT: z.coerce.number().default(3000),
+      // Inbound HTTP server timeouts, in milliseconds. Keep the keep-alive
+      // timeout above the default 60-second load-balancer idle timeout.
+      HTTP_REQUEST_TIMEOUT_MS: z.coerce
+         .number()
+         .int()
+         .positive()
+         .default(120_000),
+      HTTP_HEADERS_TIMEOUT_MS: z.coerce
+         .number()
+         .int()
+         .positive()
+         .default(60_000),
+      HTTP_KEEP_ALIVE_TIMEOUT_MS: z.coerce
+         .number()
+         .int()
+         .positive()
+         .default(65_000),
       MODE: z
          .enum(['development', 'production', 'test'])
          .default('development'),
@@ -64,6 +94,11 @@ export const envSchema = z
          .string()
          .url('FRONTEND_URL must be a valid URL')
          .min(1, 'FRONTEND_URL is required'),
+      // Public origin of the website, used for absolute sitemap and robots.txt URLs
+      PUBLIC_SITE_URL: z
+         .string()
+         .url('PUBLIC_SITE_URL must be a valid URL')
+         .min(1, 'PUBLIC_SITE_URL is required'),
 
       // Cloudinary
       CLOUDINARY_CLOUD_NAME: z
@@ -80,6 +115,9 @@ export const envSchema = z
          .string()
          .min(1, 'PAYSTACK_SECRET_KEY is required for payment processing'),
       PAYSTACK_PUBLIC_KEY: optionalNonEmptyString,
+      VAPID_PUBLIC_KEY: optionalNonEmptyString,
+      VAPID_PRIVATE_KEY: optionalNonEmptyString,
+      VAPID_SUBJECT: optionalNonEmptyString,
       ENABLE_RESPONSE_TIMING: booleanCoerce.default(true),
       API_VERSION: z.string().default('1.0.0'),
       ENABLE_API_VERSION_HEADER: booleanCoerce.default(true),
@@ -90,6 +128,14 @@ export const envSchema = z
       DB_POOL_WAIT_ERROR_MS: z.coerce.number().int().positive().default(5000),
       WEBHOOK_MAX_PER_CREATOR: z.coerce.number().int().positive().default(5),
       WEBHOOK_RETRY_MAX_ATTEMPTS: z.coerce.number().int().positive().default(3),
+      // Token rescues above this amount (base units) send one alert. Unset disables alerts (#1271).
+      TOKEN_RESCUE_ALERT_THRESHOLD: optionalNonEmptyString,
+      // Ledgers after a protocol pause before escape redemptions open (#1265).
+      PROTOCOL_ESCAPE_DELAY_LEDGERS: z.coerce
+         .number()
+         .int()
+         .nonnegative()
+         .default(17280),
 
       APP_SECRET: z
          .string()
@@ -102,6 +148,7 @@ export const envSchema = z
          .min(32, 'JWT_SECRET should be at least 32 characters')
          .default('accesslayer_default_development_jwt_secret_key_32_bytes'),
       JWT_ISSUER: z.string().default('accesslayer-server'),
+      JWT_AUDIENCE: z.string().default('accesslayer-server'),
       JWT_EXPIRES_IN: z.string().default('15m'),
       JWT_ACCESS_TOKEN_TTL_SECONDS: z.coerce
          .number()
@@ -138,6 +185,12 @@ export const envSchema = z
       // paid to the referrer, in basis points (500 = 5%). Paid once per
       // referee, on their first trade only (see src/modules/referrals).
       REFERRAL_REWARD_BPS: z.coerce.number().int().nonnegative().default(500),
+
+      // Referral abuse detection (#1241): comma-separated Stellar addresses
+      // of known high-volume funders (exchange or anchor hot wallets). Wallets
+      // funded by these accounts are not treated as sharing a funding source
+      // or forming a sybil cluster, since many unrelated users share them.
+      REFERRAL_ABUSE_FUNDER_ALLOWLIST: optionalNonEmptyString,
 
       // 2-of-3 admin multisig set for key deprecation (#882). Comma-separated
       // Stellar addresses of the admin quorum. When unset, deprecation still
@@ -178,6 +231,13 @@ export const envSchema = z
          .number()
          .positive()
          .default(300000),
+      // Ledger gap detection (#1466): warn and report a gap when the last
+      // indexed ledger is more than this many ledgers behind the network head.
+      INDEXER_LEDGER_GAP_THRESHOLD_LEDGERS: z.coerce
+         .number()
+         .int()
+         .nonnegative()
+         .default(50),
 
       // Indexer feature flags
       ENABLE_INDEXER_DEDUPE: booleanCoerce.default(true),
@@ -207,6 +267,35 @@ export const envSchema = z
             'STELLAR_SOROBAN_RPC_URL must be a valid URL (e.g. https://soroban-testnet.stellar.org)'
          )
          .default('https://soroban-testnet.stellar.org'),
+      // Comma-separated Soroban RPC endpoints for health-based failover (#1336).
+      // Falls back to STELLAR_SOROBAN_RPC_URL when unset.
+      SOROBAN_RPC_URLS: optionalNonEmptyString,
+      RPC_POOL_PROBE_INTERVAL_MS: z.coerce
+         .number()
+         .int()
+         .positive()
+         .default(15000),
+      RPC_POOL_COOLDOWN_MS: z.coerce.number().int().positive().default(60000),
+      RPC_POOL_MAX_LEDGER_LAG: z.coerce.number().int().nonnegative().default(5),
+      RPC_POOL_ERROR_RATE_THRESHOLD: z.coerce
+         .number()
+         .min(0)
+         .max(1)
+         .default(0.5),
+      RPC_POOL_MIN_SAMPLES_FOR_ERROR_RATE: z.coerce
+         .number()
+         .int()
+         .positive()
+         .default(5),
+      RPC_POOL_HEDGE_DELAY_MS: z.coerce.number().int().positive().default(750),
+
+      // Limit-order keeper: required profit over simulated network fee.
+      ORDER_KEEPER_PROFIT_MARGIN_BPS: z.coerce
+         .number()
+         .int()
+         .nonnegative()
+         .safe()
+         .default(1000),
 
       // Soroban contract interaction service (#899): submission retries with
       // exponential backoff, confirmation polling, and resolution events.
@@ -246,6 +335,20 @@ export const envSchema = z
          .positive()
          .default(300),
 
+      // Key price velocity circuit breaker (#1195): after each indexed trade
+      // the key is paused when its price moved more than this percentage, in
+      // either direction, against the price WINDOW_SIZE trades earlier.
+      KEY_PRICE_VELOCITY_THRESHOLD_PCT: z.coerce
+         .number()
+         .positive()
+         .default(50),
+      KEY_PRICE_VELOCITY_WINDOW_SIZE: z.coerce
+         .number()
+         .int()
+         .min(1)
+         .max(500)
+         .default(10),
+
       // Key content gate config cache (#1150)
       GATE_CONFIG_CACHE_TTL_SECONDS: z.coerce
          .number()
@@ -253,9 +356,13 @@ export const envSchema = z
          .positive()
          .default(60),
 
-      
       // Dynamic fee contract (#1055)
       DYNAMIC_FEE_CONTRACT_ID: optionalNonEmptyString,
+
+      // Shared creator-keys contract (#1468). Key metadata, auction and
+      // staking reads use it when a key has no registered contract of its
+      // own. When neither is set, those reads use database state.
+      CREATOR_KEYS_CONTRACT_ID: optionalNonEmptyString,
 
       // Nonce registry contract (#1039): deployed contract id holding the
       // on-chain single-use nonce registry, and short TTL for cached nonces.
@@ -268,6 +375,18 @@ export const envSchema = z
 
       // LP position registry contract
       LP_CONTRACT_ID: optionalNonEmptyString,
+
+      // Key LP reward accrual (#1196): share of each key's trading volume, in
+      // basis points, that funds its LP reward pool. The hourly accrual job
+      // distributes the pool pro-rata by lp_tokens; it catches up at most
+      // LP_REWARD_ACCRUAL_MAX_CATCHUP_EPOCHS missed epochs per key per run.
+      LP_FEE_BPS: z.coerce.number().int().min(0).max(10_000).default(30),
+      LP_REWARD_ACCRUAL_ENABLED: booleanCoerce.default(true),
+      LP_REWARD_ACCRUAL_MAX_CATCHUP_EPOCHS: z.coerce
+         .number()
+         .int()
+         .positive()
+         .default(24),
 
       // Staking contract (#1086): deployed staking contract used for live
       // get_stake_rewards simulation calls. When unset, accrued rewards
@@ -339,6 +458,18 @@ export const envSchema = z
          .int()
          .positive()
          .default(60),
+      // Daily bounded retention worker. Keep dry-run enabled until an
+      // operator explicitly opts into deleting production data.
+      RETENTION_WORKER_ENABLED: booleanCoerce.default(true),
+      RETENTION_DRY_RUN: booleanCoerce.default(true),
+      // Partition maintenance (#1333)
+      PARTITION_MANAGER_ENABLED: booleanCoerce.default(true),
+      PARTITION_RETENTION_MONTHS: z.coerce
+         .number()
+         .int()
+         .positive()
+         .default(12),
+      PARTITION_PRECREATE_MONTHS: z.coerce.number().int().positive().default(3),
       SESSION_ANOMALY_RATE_WINDOW_MINUTES: z.coerce
          .number()
          .int()
@@ -430,6 +561,9 @@ export const envSchema = z
       QUERY_COST_MAP_JSON: optionalNonEmptyString,
       // Comma-separated wallet addresses that bypass the governor entirely.
       QUERY_COST_ADMIN_WALLETS: optionalNonEmptyString,
+      // Comma-separated wallet addresses allowed to triage key reports via
+      // the /admin/reports moderator queue (#1226).
+      MODERATOR_WALLETS: optionalNonEmptyString,
       HORIZON_WEBHOOK_SECRET: optionalNonEmptyString,
       WEBHOOK_RETRY_BASE_DELAY_MS: z.coerce
          .number()
@@ -663,17 +797,50 @@ export const envSchema = z
       // Single-swap size (XLM) that earns the WHALE_HOLDER badge.
       BADGE_WHALE_THRESHOLD_XLM: z.coerce.number().positive().default(10000),
       // Continuous hold (days) that earns the DIAMOND_HANDS badge.
-      BADGE_HOLD_MILESTONE_DAYS: z.coerce.number().int().positive().default(365),
+      BADGE_HOLD_MILESTONE_DAYS: z.coerce
+         .number()
+         .int()
+         .positive()
+         .default(365),
       // Highest leaderboard rank (inclusive) that earns the TOP_TRADER badge.
       BADGE_TOP_TRADER_MAX_RANK: z.coerce.number().int().positive().default(10),
       // Max mint attempts before a transient failure is treated as terminal.
       BADGE_MINT_MAX_ATTEMPTS: z.coerce.number().int().positive().default(3),
+
+      // Lending vault health monitor and liquidation keeper. Liquidations stay
+      // disabled until the contract id and keeper secret are both set.
+      VAULT_HEALTH_MONITOR_ENABLED: booleanCoerce.default(true),
+      VAULT_LIQUIDATION_KEEPER_ENABLED: booleanCoerce.default(true),
+      VAULT_LENDING_CONTRACT_ID: optionalNonEmptyString,
+      LIQUIDATION_KEEPER_SECRET: optionalNonEmptyString,
       // Slow request threshold (#754): warn-level log for requests exceeding this duration
-      SLOW_REQUEST_THRESHOLD_MS: z.coerce.number().int().positive().default(2000),
+      SLOW_REQUEST_THRESHOLD_MS: z.coerce
+         .number()
+         .int()
+         .positive()
+         .default(2000),
+
+      // PII scrubbing (src/lib/scrub.ts). Extra comma-separated field names
+      // are redacted from logs and error reports in addition to the defaults.
+      SCRUB_EXTRA_FIELDS: z.string().default(''),
+      // Keys the wallet-address salt. Unset means a random per-process key,
+      // so hashed wallets only correlate within one process lifetime.
+      SCRUB_WALLET_HASH_SECRET: optionalNonEmptyString,
+      // How often the wallet-address salt rotates.
+      SCRUB_WALLET_SALT_ROTATION_DAYS: z.coerce.number().positive().default(7),
    })
    .passthrough()
    .catchall(z.any())
    .superRefine((data, ctx) => {
+      if (data.HTTP_HEADERS_TIMEOUT_MS > data.HTTP_REQUEST_TIMEOUT_MS) {
+         ctx.addIssue({
+            code: z.ZodIssueCode.custom,
+            path: ['HTTP_HEADERS_TIMEOUT_MS'],
+            message:
+               'HTTP_HEADERS_TIMEOUT_MS must not exceed HTTP_REQUEST_TIMEOUT_MS',
+         });
+      }
+
       if (data.MODE === 'production' && data.STELLAR_NETWORK === 'testnet') {
          ctx.addIssue({
             code: z.ZodIssueCode.custom,
