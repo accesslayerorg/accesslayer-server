@@ -1,7 +1,9 @@
+import { z } from 'zod';
 import { prisma } from '../../utils/prisma.utils';
 import { logger } from '../../utils/logger.utils';
 import { buildLogFields } from '../../utils/log-fields.utils';
 import { guardChainEvent, ChainEvent } from '../../utils/indexer-dedupe.utils';
+import { safeJsonParse } from '../../utils/safe-json.utils';
 
 export interface BundleItem {
    /** Key / Creator ID of the token */
@@ -111,11 +113,13 @@ export function normalizeBundleEvent(event: Partial<BundleExecutedEvent>): {
 
    let rawItems = event.items || event.legs;
    if (typeof rawItems === 'string') {
-      try {
-         rawItems = JSON.parse(rawItems);
-      } catch {
+      const parsed = safeJsonParse(rawItems, z.array(z.unknown()), {
+         source: 'indexer.bundle_trade.items',
+      });
+      if (!parsed.ok) {
          return null;
       }
+      rawItems = parsed.data as BundleItem[];
    }
 
    if (!Array.isArray(rawItems) || rawItems.length === 0) {
