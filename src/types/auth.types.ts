@@ -53,4 +53,4 @@ export type AsyncController = (
    req: Request,
    res: Response,
    next: NextFunction
-) => Promise<any>;
+) => Promise<unknown>;
