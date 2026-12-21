@@ -57,6 +57,23 @@ jobs:
               src/utils/mail.utils.test.ts
               src/modules/indexer/reorg-guard.service.test.ts
 
+         - name: Validate alert rules and runbooks
+           run: node scripts/validate-alert-rules.mjs
+
+         - name: Test content-access, co-creators, share, price-stream, safe-json, and alert rules
+           run: >-
+              pnpm test --runInBand --runTestsByPath
+              src/modules/content-access/content-access.service.test.ts
+              src/modules/content-access/content-access.routes.test.ts
+              src/modules/co-creators/co-creators.service.test.ts
+              src/modules/co-creators/co-creators.routes.test.ts
+              src/modules/share/share.service.test.ts
+              src/modules/share/share.routes.test.ts
+              src/modules/price-stream/price-stream.gateway.test.ts
+              src/utils/safe-json.utils.test.ts
+              src/utils/redis.cache-json.test.ts
+              src/__tests__/alert-rules.test.ts
+
          - name: Check OpenAPI spec is up to date
            run: |
               pnpm docs:generate
