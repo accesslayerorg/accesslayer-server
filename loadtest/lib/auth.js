@@ -33,6 +33,7 @@ export function base64UrlEncode(str) {
  * @param {object} [options] - Optional overrides.
  * @param {string} [options.secret] - JWT secret.
  * @param {string} [options.issuer] - JWT issuer.
+ * @param {string} [options.audience] - JWT audience.
  * @param {number} [options.expiresInSeconds] - Token TTL in seconds.
  * @returns {string} Signed JWT string.
  */
@@ -51,12 +52,19 @@ export function generateSignedWalletToken(walletAddress, options = {}) {
            ? process.env.JWT_ISSUER
            : undefined;
 
+   const envAudience =
+      typeof __ENV !== 'undefined'
+         ? __ENV.JWT_AUDIENCE
+         : typeof process !== 'undefined' && process.env
+           ? process.env.JWT_AUDIENCE
+           : undefined;
+
    const secret =
       options.secret ||
       envSecret ||
       'accesslayer_default_development_jwt_secret_key_32_bytes';
    const issuer = options.issuer || envIssuer || 'accesslayer-server';
-   const audience = options.audience || 'accesslayer-server';
+   const audience = options.audience || envAudience || 'accesslayer-server';
    const ttl = options.expiresInSeconds || 3600;
    const now = Math.floor(Date.now() / 1000);
 
