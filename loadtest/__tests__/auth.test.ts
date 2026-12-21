@@ -28,6 +28,7 @@ describe('loadtest/lib/auth.js', () => {
       expect(payload.wallet).toBe(testWallet);
       expect(payload.sub).toBe(testWallet);
       expect(payload.iss).toBe('accesslayer-server');
+      expect(payload.aud).toBe('accesslayer-server');
    });
 
    it('returns valid auth headers for k6 HTTP requests', () => {

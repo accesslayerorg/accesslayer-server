@@ -57,8 +57,9 @@ export async function httpCreateAnnouncement(
    next: NextFunction
 ): Promise<void> {
    try {
-      const keyId = req.params.keyId ?? req.params.key_id ?? req.params.id;
-      if (typeof keyId !== 'string' || !keyId) {
+      const keyIdParam = req.params.keyId ?? req.params.key_id ?? req.params.id;
+      const keyId = Array.isArray(keyIdParam) ? keyIdParam[0] : keyIdParam;
+      if (!keyId) {
          sendError(res, 400, ErrorCode.BAD_REQUEST, 'Missing required path parameter: keyId');
          return;
       }
@@ -180,9 +181,10 @@ export async function httpListAnnouncements(
    next: NextFunction
 ): Promise<void> {
    try {
-      const keyId = req.params.keyId ?? req.params.key_id ?? req.params.id;
-      if (typeof keyId !== 'string' || !keyId) {
-         sendError(res, 400, ErrorCode.BAD_REQUEST, 'Missing required path parameter: keyId');
+      const keyIdParam = req.params.keyId ?? req.params.key_id ?? req.params.id;
+      const keyId = Array.isArray(keyIdParam) ? keyIdParam[0] : keyIdParam;
+      if (!keyId) {
+         sendError(res, 400, ErrorCode.BAD_REQUEST, 'Missing keyId');
          return;
       }
       const parsedStatus = AnnouncementStatusSchema.optional().safeParse(

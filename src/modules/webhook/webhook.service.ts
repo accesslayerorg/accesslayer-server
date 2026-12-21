@@ -12,7 +12,7 @@ export async function upsertWebhookSubscription(url: string, events: string[]) {
 
 export async function findMatchingSubscriptions(
    eventType: 'buy' | 'sell'
-): Promise<Array<{ url: string }>> {
+): Promise<{ url: string; events?: string[] }[]> {
    // Keep in sync with upsertWebhookSubscription's temporary schema exception.
    return (prisma as any).webhookSubscription.findMany({
       where: {
@@ -20,5 +20,5 @@ export async function findMatchingSubscriptions(
             has: eventType,
          },
       },
-   });
+   }) as { url: string; events?: string[] }[];
 }
