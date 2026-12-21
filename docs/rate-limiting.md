@@ -77,6 +77,56 @@ The response returns a JSON object following the API error pattern:
 
 ---
 
+## Authentication Endpoint Rate Limits
+
+The credential endpoints have a dedicated, stricter Redis-backed limiter
+(`src/middlewares/auth-rate-limit.middleware.ts`). It is mounted on:
+
+- `POST /api/v1/auth/login`
+- `POST /api/v1/auth/register`
+- `POST /api/v1/auth/refresh`
+- `POST /api/v1/auth/challenge`
+- `/api/v1/auth/passkey/*`
+
+Counters use Redis sorted sets so limits are shared across all API
+instances, and each route has its own namespace (`login`, `register`,
+`refresh`, `challenge`, `passkey`).
+
+### Keying
+
+Each request is counted against two buckets:
+
+- **IP:** the client IP (`req.ip`, with `trust proxy` configured in
+  `src/app.ts`).
+- **Account / wallet:** when available from the request (`wallet_address`,
+  `walletAddress`, `wallet`, `email`, or `account` fields) or from the JWT
+  `wallet`/`sub` claim in the `Authorization` header or refresh token body.
+
+A request is rejected if **either** bucket exceeds its limit.
+
+### Defaults
+
+| Variable                                  | Default  | Meaning                                                      |
+| :---------------------------------------- | :------- | :----------------------------------------------------------- |
+| `AUTH_RATE_LIMIT_WINDOW_MS`               | `900000` | Sliding window in milliseconds (15 minutes).                 |
+| `AUTH_RATE_LIMIT_MAX`                     | `20`     | Maximum requests per IP per route in the window.             |
+| `AUTH_RATE_LIMIT_ACCOUNT_MAX`             | `10`     | Maximum requests per account/wallet per route in the window. |
+| `AUTH_RATE_LIMIT_VIOLATION_LOG_THRESHOLD` | `3`      | Rejections from one IP before escalating the security log.   |
+
+These defaults are stricter than the global limiter (1,000 requests per
+15 minutes in production). All four values are validated in
+`src/config.schema.ts`.
+
+### Responses and monitoring
+
+Rejected requests return HTTP `429` using the shared rate-limit error format
+(`sendRateLimitError`), including the `Retry-After` header. Every rejection is
+logged as `auth_rate_limit_exceeded`; once the same IP reaches
+`AUTH_RATE_LIMIT_VIOLATION_LOG_THRESHOLD` rejections in the window, the event
+is escalated to `auth_rate_limit_repeated_violation` for security monitoring.
+
+---
+
 ## Custom Per-Endpoint Thresholds
 
 Most endpoints only use the global limit described above. The endpoints below add a stricter per-endpoint limiter that is evaluated **in addition to** the global limit — a request must satisfy both to succeed.
@@ -84,6 +134,8 @@ Most endpoints only use the global limit described above. The endpoints below ad
 | Endpoint                                       | Limit | Window       | Key       | Source                                                                                       |
 | :--------------------------------------------- | :---- | :----------- | :-------- | :------------------------------------------------------------------------------------------- |
 | `GET /v1/rates/xlm`<br>`GET /api/v1/rates/xlm` | `60`  | `60` seconds | Client IP | [rates.routes.ts](../src/modules/rates/rates.routes.ts) |
+
+The authentication routes above also use their own dedicated limiter, in addition to the global limit.
 
 Notes on the fiat-rate limiter:
 

@@ -1,5 +1,5 @@
 import { Request, Response, NextFunction } from 'express';
-import { CreateAlertSchema } from './alert.schemas';
+import { CreateAlertSchema, CreateAlertInput } from './alert.schemas';
 import {
    createAlert,
    listAlerts,
@@ -61,6 +61,7 @@ export async function httpCreateAlert(
          wallet_address: parsed.data.wallet_address as string,
       });
       const alert = await createAlert({ ...parsed.data, wallet_address: walletAddress });
+      const alert = await createAlert(parsed.data as CreateAlertInput);
       sendSuccess(res, alert, 201);
    } catch (error) {
       if (error instanceof AlertConflictError) {
