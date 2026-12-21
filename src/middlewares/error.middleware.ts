@@ -187,7 +187,7 @@ export const errorHandler: ErrorRequestHandler = (
    // Handle Prisma errors
    if (err.code && err.code.startsWith('P')) {
       let status = 500;
-      let code = ErrorCode.INTERNAL_ERROR;
+      let code: ErrorCodeType = ErrorCode.INTERNAL_ERROR;
       let message = 'Internal server error';
       switch (err.code) {
          case 'P2002':
