@@ -3,6 +3,7 @@ import { cacheGetJson, cacheSetJson } from '../../utils/redis.utils';
 import { computeBuyCost, computeSellPayout } from '../../utils/pricing.utils';
 import { KeyNotFoundError } from './key-fees.service';
 import { getTraderDiscount } from '../traders/trader-discount.service';
+import { ValidationError } from '../../errors/app-error';
 
 export interface DynamicFeeConfig {
    baseFeeBps: number;
@@ -67,7 +68,7 @@ export async function getDynamicFeeRate(
    wallet?: string
 ): Promise<DynamicFeeResult> {
    if (amount < 0) {
-      throw new Error('Amount must be non-negative');
+      throw new ValidationError('Amount must be non-negative');
    }
 
    const creator = await prisma.creatorProfile.findFirst({
@@ -125,7 +126,9 @@ export async function getDynamicFeeRate(
          totalCostStroops = baseCost + feeStroops;
       } else {
          if (amount > supply) {
-            throw new Error('Cannot sell more keys than the current supply');
+            throw new ValidationError(
+               'Cannot sell more keys than the current supply'
+            );
          }
          // compute base gross payout (0 fees)
          const grossPayout = computeSellPayout(supply, amount, 0); // note: computeSellPayout normally subtracts fees. With 0, it is gross.

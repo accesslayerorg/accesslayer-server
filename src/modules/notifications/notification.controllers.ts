@@ -12,7 +12,7 @@ export async function httpListNotifications(
    next: NextFunction
 ): Promise<void> {
    try {
-      const walletAddress = req.jwtPayload?.walletAddress;
+      const walletAddress = req.user?.wallet;
       if (!walletAddress) {
          sendUnauthorized(res);
          return;
@@ -31,7 +31,7 @@ export async function httpMarkAllNotificationsRead(
    next: NextFunction
 ): Promise<void> {
    try {
-      const walletAddress = req.jwtPayload?.walletAddress;
+      const walletAddress = req.user?.wallet;
       if (!walletAddress) {
          sendUnauthorized(res);
          return;

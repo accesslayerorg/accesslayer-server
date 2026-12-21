@@ -88,7 +88,7 @@ describe('referrals.service', () => {
          expect(summary).toEqual({ totalEarned: 12.5, referralCount: 3 });
          expect(aggregate).toHaveBeenCalledWith({
             where: { walletAddress: WALLET },
-            _sum: { amount: true },
+            _sum: { amount: true, amountStroops: true },
             _count: { _all: true },
          });
       });

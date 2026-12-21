@@ -40,10 +40,6 @@ export function getCreatorListCacheMetrics() {
    return creatorListCache.metrics();
 }
 
-function getCreatorListCacheTtlMs(): number {
-   return CREATOR_PUBLIC_ROUTE_CACHE_MAX_AGE_SECONDS.publicRead * 1000;
-}
-
 function logCreatorListCacheLookup(input: {
    cacheKey: string;
    hit: boolean;
@@ -66,7 +62,7 @@ function logCreatorListCacheLookup(input: {
       cacheHits: creatorListCacheStats.hits,
       cacheMisses: creatorListCacheStats.misses,
       cacheHitRatio: hitRatio,
-      ttlMs: getCreatorListCacheTtlMs(),
+      ttlMs: CREATOR_PUBLIC_ROUTE_CACHE_MAX_AGE_SECONDS.publicRead * 1000,
       limit: input.query.limit,
       offset: input.query.offset,
       sort: input.query.sort,

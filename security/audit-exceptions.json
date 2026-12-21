@@ -10,16 +10,6 @@
       "reviewCadenceDays": 30
    },
    {
-      "id": "GHSA-c475-qrg2-pj4r",
-      "package": "basic-ftp",
-      "riskTier": "dos",
-      "reason": "Pending upstream fix for basic-ftp: Quadratic-time CPU denial of service in Client.list() Unix directory-listing parser (RE_LINE backtracking)",
-      "approvedBy": "security-team",
-      "approvedAt": "2026-12-18",
-      "expires": "2027-05-31",
-      "reviewCadenceDays": 30
-   },
-   {
       "id": "GHSA-3jxr-9vmj-r5cp",
       "package": "brace-expansion",
       "riskTier": "dos",
@@ -104,26 +94,6 @@
       "package": "effect",
       "riskTier": "dos",
       "reason": "Pending upstream fix for Effect: ReDoS in Schema.TemplateLiteral compiled regex",
-      "approvedBy": "security-team",
-      "approvedAt": "2026-12-18",
-      "expires": "2027-05-31",
-      "reviewCadenceDays": 30
-   },
-   {
-      "id": "GHSA-7pqw-9j4j-h8q3",
-      "package": "extract-zip",
-      "riskTier": "high",
-      "reason": "Pending upstream fix for extract-zip allows arbitrary file writes through symlink archive entries",
-      "approvedBy": "security-team",
-      "approvedAt": "2026-12-18",
-      "expires": "2027-05-31",
-      "reviewCadenceDays": 30
-   },
-   {
-      "id": "GHSA-jmr9-qjv8-65gv",
-      "package": "extract-zip",
-      "riskTier": "high",
-      "reason": "Pending upstream fix for extract-zip unvalidated symlink path traversal",
       "approvedBy": "security-team",
       "approvedAt": "2026-12-18",
       "expires": "2027-05-31",
@@ -340,36 +310,6 @@
       "reviewCadenceDays": 30
    },
    {
-      "id": "GHSA-f88m-g3jw-g9cj",
-      "package": "sharp",
-      "riskTier": "dos",
-      "reason": "Pending upstream fix for sharp inherited vulnerabilities in libvips: CVE-2026-33327, CVE-2026-33328, CVE-2026-35590, CVE-2026-35591",
-      "approvedBy": "security-team",
-      "approvedAt": "2026-12-18",
-      "expires": "2027-05-31",
-      "reviewCadenceDays": 30
-   },
-   {
-      "id": "GHSA-rgj7-g3m4-5g8c",
-      "package": "sharp",
-      "riskTier": "dos",
-      "reason": "Pending upstream fix for sharp: Vulnerabilities in libheif: GHSA-g89c-p67h-r497 and GHSA-2jg2-4ch7-h545",
-      "approvedBy": "security-team",
-      "approvedAt": "2026-12-18",
-      "expires": "2027-05-31",
-      "reviewCadenceDays": 30
-   },
-   {
-      "id": "GHSA-wq5f-xc86-pv6w",
-      "package": "sharp",
-      "riskTier": "dos",
-      "reason": "Pending upstream fix for sharp : Vulnerability in librsvg dependency CVE-2026-96889",
-      "approvedBy": "security-team",
-      "approvedAt": "2026-12-18",
-      "expires": "2027-05-31",
-      "reviewCadenceDays": 30
-   },
-   {
       "id": "GHSA-5gmw-xhrv-c9v3",
       "package": "tinypool",
       "riskTier": "high",
@@ -394,26 +334,6 @@
       "package": "ws",
       "riskTier": "dos",
       "reason": "Pending upstream fix for ws: Memory exhaustion DoS via unbounded automatic pong responses",
-      "approvedBy": "security-team",
-      "approvedAt": "2026-12-18",
-      "expires": "2027-05-31",
-      "reviewCadenceDays": 30
-   },
-   {
-      "id": "GHSA-4r6h-8v6p-xvw6",
-      "package": "xlsx",
-      "riskTier": "high",
-      "reason": "Pending upstream fix for Prototype Pollution in sheetJS",
-      "approvedBy": "security-team",
-      "approvedAt": "2026-12-18",
-      "expires": "2027-05-31",
-      "reviewCadenceDays": 30
-   },
-   {
-      "id": "GHSA-5pgg-2g8v-p4x9",
-      "package": "xlsx",
-      "riskTier": "dos",
-      "reason": "Pending upstream fix for SheetJS Regular Expression Denial of Service (ReDoS)",
       "approvedBy": "security-team",
       "approvedAt": "2026-12-18",
       "expires": "2027-05-31",

@@ -4,6 +4,7 @@
 
 import { prisma } from '../../utils/prisma.utils';
 import { resolveCreatorId } from '../whitelist/whitelist.service';
+import { BadRequestError } from '../../errors/app-error';
 
 export interface CommentReply {
    id: string;
@@ -158,10 +159,10 @@ export async function createComment(
          where: { id: parentId },
       });
       if (!parent || parent.keyId !== resolvedKeyId) {
-         throw new Error('INVALID_PARENT');
+         throw new BadRequestError('INVALID_PARENT');
       }
       if (parent.parentId !== null) {
-         throw new Error('REPLY_TO_REPLY');
+         throw new BadRequestError('REPLY_TO_REPLY');
       }
    }
 

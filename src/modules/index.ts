@@ -13,10 +13,7 @@ import {
    disclosuresAdminRouter,
    disclosuresRouter,
 } from './disclosures/disclosures.routes';
-import {
-   supportAttachmentUploadRouter,
-   supportRouter,
-} from './support/support.routes';
+import { supportAttachmentUploadRouter, supportRouter } from './support/support.routes';
 import { supportAgentRouter } from './support/support-agent.routes';
 import {
    creatorVerificationAdminRouter,
@@ -105,10 +102,7 @@ import {
 } from './ambassador/ambassador.routes';
 import contractsRouter from './contracts/contract.routes';
 import stakingRouter from './staking/staking.routes';
-import {
-   stakingEpochRouter,
-   keyEpochRouter,
-} from './staking/staking-epoch.routes';
+import { stakingEpochRouter, keyEpochRouter } from './staking/staking-epoch.routes';
 import sellersRouter from './sellers/sellers.routes';
 import governanceRouter from './governance/governance.routes';
 import factoryRouter from './factory/factory.routes';
@@ -137,15 +131,9 @@ import commentsRouter from './comments/comments.routes';
 import { commentsModerationRouter } from './comments/comments.routes';
 import { adminReportsRouter } from './reports/key-reports.routes';
 import { BASE as CREATORS_BASE } from '../constants/creator.constants';
-import { relatedKeysRouter } from '../routes/keys.routes';
-import {
-   paymentAssetsRouter,
-   quotesRouter,
-} from './payments/payment-assets.routes';
-import {
-   bountiesRouter,
-   creatorBountiesRouter,
-} from './bounties/bounty.routes';
+import { relatedKeysRouter } from './keys/related-keys.routes';
+import { paymentAssetsRouter, quotesRouter } from './payments/payment-assets.routes';
+import { bountiesRouter, creatorBountiesRouter } from './bounties/bounty.routes';
 import { dcaRouter } from './dca/dca.routes';
 
 const router = Router();
@@ -167,16 +155,8 @@ router.use('/auth', routeBodySizeLimit('auth'), authRouter);
 router.use('/config', routeBodySizeLimit('default'), configRouter);
 // Creator verification routes (#1324). Mounted ahead of creatorsRouter so
 // /creators/me/verification is not captured by the /:id routes there.
-router.use(
-   CREATORS_BASE,
-   routeBodySizeLimit('creators'),
-   creatorBountiesRouter
-);
-router.use(
-   CREATORS_BASE,
-   routeBodySizeLimit('creators'),
-   creatorVerificationRouter
-);
+router.use(CREATORS_BASE, routeBodySizeLimit('creators'), creatorBountiesRouter);
+router.use(CREATORS_BASE, routeBodySizeLimit('creators'), creatorVerificationRouter);
 router.use(CREATORS_BASE, routeBodySizeLimit('creators'), creatorsRouter);
 router.use(CREATORS_BASE, routeBodySizeLimit('creators'), creatorRouter);
 router.use('/creator', routeBodySizeLimit('creators'), creatorsRouter);
@@ -185,25 +165,21 @@ router.use('/metrics', routeBodySizeLimit('default'), metricsRouter);
 router.use('/ledger', routeBodySizeLimit('default'), ledgerRouter);
 // Moderator key report queue (#1226). Mounted ahead of adminRouter: these
 // routes use wallet-based moderator auth rather than the admin JWT guard.
-router.use('/admin/reports', routeBodySizeLimit('admin'), adminReportsRouter);
+router.use(
+   '/admin/reports',
+   routeBodySizeLimit('admin'),
+   adminReportsRouter
+);
 // Support agent routes (#1327), guarded by the admin JWT per route.
 router.use('/admin/support', routeBodySizeLimit('admin'), supportAgentRouter);
 // Creator verification review queue (#1324), guarded by the admin JWT per route.
-router.use(
-   '/admin/verification',
-   routeBodySizeLimit('admin'),
-   creatorVerificationAdminRouter
-);
+router.use('/admin/verification', routeBodySizeLimit('admin'), creatorVerificationAdminRouter);
 // Attachment uploads take raw bytes, so this router is mounted without the
 // JSON parser that the rest of /support uses (#1327).
 router.use('/support', supportAttachmentUploadRouter);
 router.use('/admin', routeBodySizeLimit('admin'), tokenRescueAdminRouter);
 router.use('/admin', routeBodySizeLimit('admin'), adminRouter);
-router.use(
-   '/transparency',
-   routeBodySizeLimit('default'),
-   tokenRescuePublicRouter
-);
+router.use('/transparency', routeBodySizeLimit('default'), tokenRescuePublicRouter);
 router.use('/activity', routeBodySizeLimit('default'), activityRouter);
 router.use('/ownership', routeBodySizeLimit('default'), ownershipRouter);
 router.use('/invoices', routeBodySizeLimit('default'), invoiceRouter);
@@ -286,21 +262,13 @@ router.use('/multisig', routeBodySizeLimit('default'), multisigRouter);
 router.use('/events', routeBodySizeLimit('default'), eventsRouter);
 router.use('/events', routeBodySizeLimit('default'), passEventsRouter);
 router.use('/tips', routeBodySizeLimit('default'), tipsRouter);
-router.use(
-   '/comments',
-   routeBodySizeLimit('default'),
-   commentsModerationRouter
-);
+router.use('/comments', routeBodySizeLimit('default'), commentsModerationRouter);
 router.use('/discovery', routeBodySizeLimit('default'), discoveryRouter);
 router.use('/trades', routeBodySizeLimit('default'), tradesRouter);
 router.use('/traders', routeBodySizeLimit('default'), tradersRouter);
 router.use('/nonce', routeBodySizeLimit('default'), nonceRouter);
 router.use('/swaps', routeBodySizeLimit('default'), swapsRouter);
-router.use(
-   '/announcements',
-   routeBodySizeLimit('default'),
-   announcementsRouter
-);
+router.use('/announcements', routeBodySizeLimit('default'), announcementsRouter);
 router.use('/flags', routeBodySizeLimit('default'), flagRouter);
 
 router.use('/campaigns', routeBodySizeLimit('default'), campaignsRouter);
@@ -325,11 +293,7 @@ router.use('/me', routeBodySizeLimit('default'), tradeNotesRouter);
 
 // Risk disclosure acknowledgements (#1318).
 router.use('/disclosures', routeBodySizeLimit('default'), disclosuresRouter);
-router.use(
-   '/admin/disclosures',
-   routeBodySizeLimit('admin'),
-   disclosuresAdminRouter
-);
+router.use('/admin/disclosures', routeBodySizeLimit('admin'), disclosuresAdminRouter);
 
 // User support tickets (#1327).
 router.use('/support', routeBodySizeLimit('default'), supportRouter);
@@ -342,29 +306,17 @@ router.use('/screens', routeBodySizeLimit('default'), screensRouter);
 router.use('/push', routeBodySizeLimit('default'), pushRouter);
 
 // Embedded wallet signing & export (#1313).
-router.use(
-   '/embedded-wallet',
-   routeBodySizeLimit('auth'),
-   embeddedWalletRouter
-);
+router.use('/embedded-wallet', routeBodySizeLimit('auth'), embeddedWalletRouter);
 
 // Creator roadmap & holder reactions (#1310).
 router.use('/keys', routeBodySizeLimit('default'), keyRoadmapRouter);
-router.use(
-   '/milestones',
-   routeBodySizeLimit('default'),
-   milestoneReactionsRouter
-);
+router.use('/milestones', routeBodySizeLimit('default'), milestoneReactionsRouter);
 
 // Holder Q&A sessions (#1311).
 router.use('/keys', routeBodySizeLimit('default'), keyQaRouter);
 router.use('/qa', routeBodySizeLimit('default'), qaRouter);
 // Multi-asset payment registry & conversion quotes (#1309).
-router.use(
-   '/payment-assets',
-   routeBodySizeLimit('default'),
-   paymentAssetsRouter
-);
+router.use('/payment-assets', routeBodySizeLimit('default'), paymentAssetsRouter);
 router.use('/quotes', routeBodySizeLimit('default'), quotesRouter);
 
 // Bounty board (#1307).
@@ -379,11 +331,7 @@ router.use(CREATORS_BASE, routeBodySizeLimit('creators'), embedCreatorRouter);
 // Consented creator email broadcast pipeline (#1319).
 router.use('/me', routeBodySizeLimit('default'), broadcastMeRouter);
 router.use('/broadcasts', routeBodySizeLimit('default'), broadcastPublicRouter);
-router.use(
-   CREATORS_BASE,
-   routeBodySizeLimit('creators'),
-   broadcastCreatorRouter
-);
+router.use(CREATORS_BASE, routeBodySizeLimit('creators'), broadcastCreatorRouter);
 
 // Key gift records with on-chain verification (#1225).
 router.use('/', routeBodySizeLimit('default'), giftRouter);

@@ -63,7 +63,7 @@ to one of those routes must satisfy both limits.
 
 Notes:
 
-- The fiat-rate limiter in [`src/routes/rates.routes.ts`](../src/routes/rates.routes.ts) is shared by both `/v1/rates/xlm` and `/api/v1/rates/xlm`, so requests to both paths draw from one per-IP budget. Cached responses still count. Exceeding it returns `retryAfterSeconds: 60`. It exists to protect the upstream fiat-rate provider.
+- The fiat-rate limiter in [`src/routes/rates.routes.ts`](../src/modules/rates/rates.routes.ts) is shared by both `/v1/rates/xlm` and `/api/v1/rates/xlm`, so requests to both paths draw from one per-IP budget. Cached responses still count. Exceeding it returns `retryAfterSeconds: 60`. It exists to protect the upstream fiat-rate provider.
 - The embed limiter in [`src/modules/embed/embed.routes.ts`](../src/modules/embed/embed.routes.ts) covers the public badge and widget routes. It is skipped in test mode and when `DISABLE_RATE_LIMIT=true`. Creator embed-settings routes (`/creators/:id/embed-settings`) are covered only by the global limiter.
 
 ### Per-wallet limits

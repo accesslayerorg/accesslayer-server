@@ -1,6 +1,5 @@
 import { Router } from 'express';
-import { jwtAuth } from '../../middlewares/jwt.middleware';
-import { requireKeyCreator } from '../../middlewares/jwt-auth.middleware';
+import { requireJwtAuth, requireKeyCreator } from '../../middlewares/jwt-auth.middleware';
 import {
    httpConfirmBroadcastConsent,
    httpCreateBroadcast,
@@ -14,7 +13,7 @@ import {
 export const broadcastMeRouter = Router();
 broadcastMeRouter.put(
    '/broadcast-consent/:keyId',
-   jwtAuth,
+   requireJwtAuth,
    httpPutBroadcastConsent
 );
 
