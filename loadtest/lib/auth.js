@@ -65,6 +65,7 @@ export function generateSignedWalletToken(walletAddress, options = {}) {
       'accesslayer_default_development_jwt_secret_key_32_bytes';
    const issuer = options.issuer || envIssuer || 'accesslayer-server';
    const audience = options.audience || envAudience || 'accesslayer-server';
+   const audience = options.audience || 'accesslayer-server';
    const ttl = options.expiresInSeconds || 3600;
    const now = Math.floor(Date.now() / 1000);
 

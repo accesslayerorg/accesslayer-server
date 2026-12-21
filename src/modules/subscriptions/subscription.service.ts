@@ -2,6 +2,10 @@ import { randomUUID } from 'crypto';
 import { getRedis } from '../../utils/redis.utils';
 import { envConfig } from '../../config';
 import {
+   ConflictError,
+   ServiceUnavailableError,
+} from '../../errors/app-error';
+import {
   Subscription,
   SubscriptionTopic,
   SUBSCRIPTION_KEY_PREFIX,
@@ -47,17 +51,14 @@ export async function createSubscription(
 ): Promise<Subscription> {
   const redis = getRedis();
   if (!redis) {
-    throw new Error('Redis is unavailable; subscriptions require a Redis connection');
+    throw new ServiceUnavailableError('Subscriptions are temporarily unavailable');
   }
 
   const walletKey = walletSubsKey(walletAddress);
 
   const currentCount = await redis.zcard(walletKey);
   if (currentCount >= MAX_SUBSCRIPTIONS) {
-    throw Object.assign(new Error('Subscription limit reached'), {
-      statusCode: 409,
-      code: 'subscription_limit_reached',
-    });
+    throw new ConflictError('Subscription limit reached');
   }
 
   const subscriptionId = generateSubscriptionId();

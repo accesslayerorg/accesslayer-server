@@ -3,6 +3,7 @@ import { envConfig } from '../config';
 import { ErrorRequestHandler } from 'express';
 import { z } from 'zod';
 import { ErrorCode, ErrorCodeType } from '../constants/error.constants';
+import { AppError } from '../errors/app-error';
 import { logger } from '../utils/logger.utils';
 import { RpcTimeoutError } from '../utils/rpc-timeout.utils';
 import { mapUnknownRouteError } from '../utils/route-error.utils';
@@ -13,10 +14,33 @@ import {
    zodIssuesToDetails,
 } from '../utils/api-response.utils';
 
-export class ApiError extends Error {
-   statusCode: number;
+const defaultErrorCodeForStatus = (status: number): ErrorCodeType => {
+   switch (status) {
+      case 400:
+         return ErrorCode.BAD_REQUEST;
+      case 401:
+         return ErrorCode.UNAUTHORIZED;
+      case 403:
+         return ErrorCode.FORBIDDEN;
+      case 404:
+         return ErrorCode.NOT_FOUND;
+      case 409:
+         return ErrorCode.CONFLICT;
+      case 410:
+         return ErrorCode.GONE;
+      case 422:
+         return ErrorCode.UNPROCESSABLE_ENTITY;
+      case 429:
+         return ErrorCode.RATE_LIMIT;
+      case 503:
+         return ErrorCode.SERVICE_UNAVAILABLE;
+      default:
+         return ErrorCode.INTERNAL_ERROR;
+   }
+};
+
+export class ApiError extends AppError {
    isOperational: boolean;
-   errorCode?: ErrorCodeType;
 
    constructor(
       statusCode: number,
@@ -24,11 +48,12 @@ export class ApiError extends Error {
       errorCode?: ErrorCodeType,
       isOperational = true
    ) {
-      super(message);
-      this.statusCode = statusCode;
-      this.errorCode = errorCode;
+      super(
+         statusCode,
+         errorCode || defaultErrorCodeForStatus(statusCode),
+         message
+      );
       this.isOperational = isOperational;
-      Error.captureStackTrace(this, this.constructor);
    }
 }
 
@@ -39,7 +64,8 @@ export const notFoundHandler = (
 ) => {
    const error = new ApiError(
       404,
-      `Route not found: ${req.method} ${req.originalUrl}`
+      `Route not found: ${req.method} ${req.originalUrl}`,
+      ErrorCode.NOT_FOUND
    );
    next(error);
 };
@@ -49,7 +75,11 @@ export const temporarilyDisabled = (
    _res: Response,
    next: NextFunction
 ) => {
-   const error = new ApiError(503, `This endpoint is temporarily disabled`);
+   const error = new ApiError(
+      503,
+      'This endpoint is temporarily disabled',
+      ErrorCode.SERVICE_UNAVAILABLE
+   );
    next(error);
 };
 
@@ -156,24 +186,32 @@ export const errorHandler: ErrorRequestHandler = (
 
    // Handle Prisma errors
    if (err.code && err.code.startsWith('P')) {
-      let message = 'Database operation failed';
-
-      // Common Prisma error codes
+      let status = 500;
+      let code: ErrorCodeType = ErrorCode.INTERNAL_ERROR;
+      let message = 'Internal server error';
       switch (err.code) {
          case 'P2002':
+            status = 409;
+            code = ErrorCode.CONFLICT;
             message = 'Record already exists (unique constraint violation)';
             break;
          case 'P2025':
+            status = 404;
+            code = ErrorCode.NOT_FOUND;
             message = 'Record not found';
             break;
          case 'P2003':
+            status = 400;
+            code = ErrorCode.BAD_REQUEST;
             message = 'Foreign key constraint violation';
             break;
+         default:
+            message = 'Database operation failed';
       }
 
-      res.status(400).json(
+      res.status(status).json(
          buildErrorResponse(
-            ErrorCode.PRISMA_ERROR,
+            code,
             message,
             envConfig.MODE === 'development'
                ? [{ message: err.message }]
@@ -184,13 +222,8 @@ export const errorHandler: ErrorRequestHandler = (
    }
 
    // Handle custom API errors
-   if (err instanceof ApiError) {
-      res.status(err.statusCode).json(
-         buildErrorResponse(
-            err.errorCode || ErrorCode.INTERNAL_ERROR,
-            err.message
-         )
-      );
+   if (err instanceof AppError) {
+      res.status(err.status).json(buildErrorResponse(err.code, err.message));
       return;
    }
 
