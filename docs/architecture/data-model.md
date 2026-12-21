@@ -2,7 +2,7 @@
 
 Generated from [prisma/schema](../../prisma/schema). Run `pnpm docs:data-model` to regenerate.
 
-<!-- Schema SHA-256: eb906e8f0c2d3f59f3dc829c80230ff10a0c2bbbe3a4abc0d16c1b7dd2dc58c7 -->
+<!-- Schema SHA-256: 69db32edb2b42ec543621d10af07fb05da197f0f7cb9c4210408e6907efc88be -->
 
 ## Domains
 
@@ -4594,6 +4594,28 @@ Cached account funding source: the account that issued the `create_account` oper
 ## revenue.prisma
 
 [Schema source](../../prisma/schema/revenue.prisma)
+
+### CreatorRevenueEvent
+
+Idempotent creator revenue ledger populated by indexers and confirmed claims.
+
+| Field | Type | Attributes | Description |
+| --- | --- | --- | --- |
+| `id` | `String` | `@id @default(cuid())` |  |
+| `wallet` | `String` |  |  |
+| `type` | `String` |  |  |
+| `amount` | `Decimal` | `@db.Decimal(30, 0)` |  |
+| `timestamp` | `DateTime` |  |  |
+| `txHash` | `String` |  |  |
+| `eventIndex` | `Int` | `@default(0)` |  |
+| `sources` | `Json?` |  |  |
+| `createdAt` | `DateTime` | `@default(now())` |  |
+
+**Model attributes**
+
+- `@@unique([txHash, eventIndex])`
+- `@@index([wallet, timestamp(sort: Desc), id(sort: Desc)])`
+- `@@map("creator_revenue_events")`
 
 ### RevenueCycle
 
