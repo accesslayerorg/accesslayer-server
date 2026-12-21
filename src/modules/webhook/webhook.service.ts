@@ -2,7 +2,7 @@ import { prisma } from '../../utils/prisma.utils';
 
 interface WebhookSubscription {
    url: string;
-   events: string[];
+   events?: string[];
 }
 
 export async function upsertWebhookSubscription(url: string, events: string[]) {
@@ -25,5 +25,5 @@ export async function findMatchingSubscriptions(
             has: eventType,
          },
       },
-   });
+   }) as WebhookSubscription[];
 }

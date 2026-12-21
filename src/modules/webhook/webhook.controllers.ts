@@ -68,7 +68,7 @@ export const httpSimulateTrade: AsyncController = async (req, res, next) => {
 
       // 3. Deliver webhook payloads
       await Promise.all(
-         subscriptions.map(async sub => {
+         subscriptions.map(async (sub: { url: string }) => {
             try {
                await fetch(sub.url, {
                   method: 'POST',
@@ -94,7 +94,7 @@ export const httpSimulateTrade: AsyncController = async (req, res, next) => {
 
       sendSuccess(res, {
          activity,
-         deliveredTo: subscriptions.map(s => s.url),
+         deliveredTo: subscriptions.map((s: { url: string }) => s.url),
       });
    } catch (error) {
       next(error);

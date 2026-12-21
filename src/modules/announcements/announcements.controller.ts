@@ -48,9 +48,8 @@ export function extractWalletFromRequest(req: Request): string | undefined {
 }
 
 function getKeyIdFromRequest(req: Request): string | undefined {
-   return [req.params.keyId, req.params.key_id, req.params.id].find(
-      (value): value is string => typeof value === 'string'
-   );
+   const value = req.params.keyId ?? req.params.key_id ?? req.params.id;
+   return Array.isArray(value) ? value[0] : value;
 }
 
 /**
@@ -191,7 +190,6 @@ export async function httpListAnnouncements(
          sendError(res, 400, ErrorCode.BAD_REQUEST, 'Missing required path parameter: keyId');
          return;
       }
-
       const parsedStatus = AnnouncementStatusSchema.optional().safeParse(
          req.query.status
       );
