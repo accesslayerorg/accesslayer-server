@@ -1,0 +1,15 @@
+// Off-chain bundle offer and its single atomic settlement transaction.
+model KeyBundle {
+  id           String   @id @default(cuid())
+  keyIds       String[]
+  creatorWallet String
+  discountBps  Int
+  expiryAt     DateTime
+  status       String   @default("active")
+  buyerWallet  String?
+  txHash       String?  @unique
+  purchasedAt  DateTime?
+  createdAt    DateTime @default(now())
+
+  @@index([status, expiryAt])
+}
