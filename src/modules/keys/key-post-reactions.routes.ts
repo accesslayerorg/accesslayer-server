@@ -54,7 +54,10 @@ router.post(
          return;
       }
 
-      const wallet = req.user?.walletAddress;
+      const wallet =
+         (req.user as { walletAddress?: string; wallet?: string } | undefined)
+            ?.walletAddress ??
+         (req.user as { wallet?: string } | undefined)?.wallet;
       if (!wallet) {
          sendForbidden(res, 'Wallet authentication required');
          return;
@@ -86,7 +89,10 @@ router.delete(
    '/:id/posts/:post_id/react',
    requireJwtAuth,
    async (req: AuthenticatedRequest, res, next) => {
-      const wallet = req.user?.walletAddress;
+      const wallet =
+         (req.user as { walletAddress?: string; wallet?: string } | undefined)
+            ?.walletAddress ??
+         (req.user as { wallet?: string } | undefined)?.wallet;
       if (!wallet) {
          sendForbidden(res, 'Wallet authentication required');
          return;

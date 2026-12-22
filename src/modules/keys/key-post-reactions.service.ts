@@ -114,10 +114,21 @@ export async function getReactionCountsByPost(
 }
 
 export async function listKeyPostsWithReactions(keyId: string) {
-   const key = await prisma.creatorKey.findUnique({
-      where: { id: keyId },
-      select: { creatorId: true },
-   });
+   const prismaAny = prisma as unknown as {
+      creatorKey?: {
+         findUnique: (args: {
+            where: { id: string };
+            select: { creatorId: boolean };
+         }) => Promise<{ creatorId: string } | null>;
+      };
+   };
+
+   const key = prismaAny.creatorKey
+      ? await prismaAny.creatorKey.findUnique({
+           where: { id: keyId },
+           select: { creatorId: true },
+        })
+      : null;
 
    if (!key) {
       return [];
