@@ -1,6 +1,27 @@
+import { z } from 'zod';
 import { prisma } from '../../utils/prisma.utils';
-import { cacheGet, cacheSet } from '../../utils/redis.utils';
+import { cacheGet, cacheInvalidate, cacheSet } from '../../utils/redis.utils';
+import { safeJsonParse } from '../../utils/safe-json.utils';
 import { HeatmapRange } from './activity-heatmap.schemas';
+
+const HeatmapCellSchema = z.object({
+   weekday: z.number().int().min(0).max(6),
+   hour: z.number().int().min(0).max(23),
+   trades: z.number().finite(),
+   volume: z.number().finite(),
+});
+
+const ActivityHeatmapResultSchema = z.object({
+   keyId: z.string().min(1),
+   range: z.custom<HeatmapRange>(
+      val => typeof val === 'number' && Number.isFinite(val)
+   ),
+   timezone: z.string().min(1),
+   totalTrades: z.number().finite(),
+   totalVolume: z.number().finite(),
+   busiestSlot: HeatmapCellSchema,
+   matrix: z.array(z.array(HeatmapCellSchema)),
+});
 
 export const HEATMAP_CACHE_TTL_SECONDS = 300; // 5 minutes
 
@@ -77,11 +98,14 @@ export async function getActivityHeatmap(
    const cacheKey = buildHeatmapCacheKey(keyId, range, tz);
    const cached = await cacheGet(cacheKey);
    if (cached) {
-      try {
-         return JSON.parse(cached) as ActivityHeatmapResult;
-      } catch {
-         // Fall through to recompute on corrupted cache entry
+      const parsed = safeJsonParse(cached, ActivityHeatmapResultSchema, {
+         source: 'redis.activity_heatmap',
+         key: cacheKey,
+      });
+      if (parsed.ok) {
+         return parsed.data;
       }
+      await cacheInvalidate(cacheKey);
    }
 
    const rangeStart = new Date(now.getTime() - range * 24 * 60 * 60 * 1000);

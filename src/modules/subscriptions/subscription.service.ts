@@ -1,5 +1,7 @@
 import { randomUUID } from 'crypto';
+import { z } from 'zod';
 import { getRedis } from '../../utils/redis.utils';
+import { parseJsonListItems } from '../../utils/safe-json.utils';
 import { envConfig } from '../../config';
 import {
    ConflictError,
@@ -90,18 +92,31 @@ export async function createSubscription(
   return sub;
 }
 
+const SubscriptionTopicSchema = z.string().min(1) as z.ZodType<SubscriptionTopic>;
+
 export async function getSubscription(
   subscriptionId: string
 ): Promise<Subscription | null> {
   const redis = getRedis();
   if (!redis) return null;
-  const data = await redis.hgetall(subKey(subscriptionId));
+  const key = subKey(subscriptionId);
+  const data = await redis.hgetall(key);
   if (!data || !data.walletAddress) return null;
+
+  const parsedTopics = parseJsonListItems(
+    data.topics ?? '',
+    SubscriptionTopicSchema,
+    { source: 'redis.subscription.topics', key }
+  );
+  if (!parsedTopics.validJson) {
+    await redis.del(key).catch(() => undefined);
+    return null;
+  }
 
   return {
     subscriptionId,
     walletAddress: data.walletAddress,
-    topics: JSON.parse(data.topics) as SubscriptionTopic[],
+    topics: parsedTopics.items,
     createdAt: Number(data.createdAt),
   };
 }
@@ -253,7 +268,16 @@ export async function rebuildTopicSubscriptionIndexes(): Promise<number> {
       const data = await redis.hgetall(key);
       if (!data.walletAddress) continue;
       const id = key.slice(SUBSCRIPTION_KEY_PREFIX.length);
-      const topics = JSON.parse(data.topics) as SubscriptionTopic[];
+      const parsedTopics = parseJsonListItems(
+        data.topics ?? '',
+        SubscriptionTopicSchema,
+        { source: 'redis.subscription.rebuild_topics', key }
+      );
+      if (!parsedTopics.validJson) {
+        await redis.del(key).catch(() => undefined);
+        continue;
+      }
+      const topics = parsedTopics.items;
       if (topics.length) {
         const pipe = redis.pipeline();
         for (const topic of topics) pipe.sadd(topicSubsKey(topic), id);
