@@ -106,3 +106,34 @@ export async function stopGovernanceSyncJob(drain = false): Promise<void> {
       await governanceInFlight.catch(() => undefined);
    }
 }
+
+export interface ProposalResolvedEvent {
+   proposal_id: string;
+   status: 'passed' | 'failed';
+   for_weight: number;
+   against_weight: number;
+   quorum_met: boolean;
+   resolved_at: string;
+}
+
+/**
+ * Evaluate proposal tally and quorum to produce a deterministic status transition
+ * and ProposalResolved event payload (#1567).
+ */
+export function resolveProposalOutcome(
+   proposalId: string,
+   forWeight: number,
+   againstWeight: number,
+   quorumMet: boolean,
+   now: Date = new Date()
+): ProposalResolvedEvent {
+   const status: 'passed' | 'failed' = quorumMet && forWeight > againstWeight ? 'passed' : 'failed';
+   return {
+      proposal_id: proposalId,
+      status,
+      for_weight: forWeight,
+      against_weight: againstWeight,
+      quorum_met: quorumMet,
+      resolved_at: now.toISOString(),
+   };
+}
