@@ -116,6 +116,10 @@ describe('share HTTP routes and data loader', () => {
       expect(res.body.toString('utf8')).toContain('Alice &lt;Dev&gt;');
       expect(res.body.toString('utf8')).toContain('14 holders');
       expect(res.body.toString('utf8')).toContain('27.5');
+      const svg = res.text ?? res.body.toString('utf8');
+      expect(svg).toContain('Alice &lt;Dev&gt;');
+      expect(svg).toContain('14 holders');
+      expect(svg).toContain('27.5');
    });
 
    it('GET /share/creators/:handle/image.png returns 404 for unknown handle', async () => {
@@ -125,6 +129,9 @@ describe('share HTTP routes and data loader', () => {
 
       expect(res.status).toBe(404);
       expect(res.body.toString('utf8')).toContain('Creator not found');
+      expect(res.text ?? res.body.toString('utf8')).toContain(
+         'Creator not found'
+      );
    });
 
    it('GET /share/default-image.svg returns fallback SVG with 24h Cache-Control', async () => {
@@ -134,6 +141,7 @@ describe('share HTTP routes and data loader', () => {
       expect(res.headers['content-type']).toContain('svg+xml');
       expect(res.headers['cache-control']).toBe('public, max-age=86400');
       expect(res.body.toString('utf8')).toContain('Access Layer');
+      expect(res.text ?? res.body.toString('utf8')).toContain('Access Layer');
    });
 
    it('getCreatorShareData computes priceBucket and defaults missing price to 0', async () => {

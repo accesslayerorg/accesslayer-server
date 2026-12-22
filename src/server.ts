@@ -1,3 +1,4 @@
+import { startBundleExpiryJob, stopBundleExpiryJob } from './jobs/bundle-expiry.job';
 /// <reference types="node" />
 import app from './app';
 
@@ -203,6 +204,7 @@ async function startServer() {
       startAccountLifecycleWorker();
       startPartitionManagerWorker();
       startCampaignCronJobs();
+      startBundleExpiryJob();
       startAnnouncementPublisherWorker();
       startLpRewardAccrualJob();
       startRefreshKeyMetricsJob();
@@ -236,7 +238,21 @@ process.on('unhandledRejection', reason => {
 });
 
 function createGracefulShutdownHandler(server: ReturnType<typeof app.listen>) {
+   let isShuttingDown = false;
    return async () => {
+      if (isShuttingDown) {
+         logger.warn('Shutdown already in progress, ignoring duplicate signal');
+         return;
+      }
+      isShuttingDown = true;
+
+      const DRAIN_WINDOW_MS = 5000;
+      const SHUTDOWN_TIMEOUT_MS = 30000;
+      const shutdownTimer = setTimeout(() => {
+         logger.error('Shutdown timeout reached, forcing exit');
+         process.exit(1);
+      }, SHUTDOWN_TIMEOUT_MS);
+
       logger.info('Shutting down SSE connections');
       broadcastServerClosing();
       await new Promise(resolve => setTimeout(resolve, 1000));
@@ -259,30 +275,14 @@ function createGracefulShutdownHandler(server: ReturnType<typeof app.listen>) {
       stopAccountLifecycleWorker();
       stopPartitionManagerWorker();
       stopCampaignCronJobs();
+      stopBundleExpiryJob();
       stopAnnouncementPublisherWorker();
       stopLpRewardAccrualJob();
       stopRefreshKeyMetricsJob();
       stopKeyAnalyticsLeaderboardJob();
       stopPushEventListeners();
       stopAutoInvestListener();
-      await prisma.$disconnect();
-      logger.info('Database connection closed');
-
       stopSorobanRpcPool();
-      await disconnectRedis().catch(() => {});
-      logger.info('Redis connection closed');
-
-      const DRAIN_WINDOW_MS = 5000;
-      const SHUTDOWN_TIMEOUT_MS = 30000;
-
-      app.use((_req, res, _next) => {
-         res.status(503).json({ error: 'Server is shutting down' });
-      });
-
-      const shutdownTimer = setTimeout(() => {
-         logger.error('Shutdown timeout reached, forcing exit');
-         process.exit(1);
-      }, SHUTDOWN_TIMEOUT_MS);
 
       server.close(async () => {
          clearTimeout(shutdownTimer);

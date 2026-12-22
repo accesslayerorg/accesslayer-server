@@ -3,6 +3,7 @@
 Generated from [prisma/schema](../../prisma/schema). Run `pnpm docs:data-model` to regenerate.
 
 <!-- Schema SHA-256: 4152de5f767e5251176d58fc780177f8014f799d266a8b4eeeea49bf26299f53 -->
+<!-- Schema SHA-256: a88a1ec179afc3e6527be67bc803d404da5523967784e3c37e1274180a9adb66 -->
 
 ## Domains
 
@@ -58,6 +59,7 @@ Generated from [prisma/schema](../../prisma/schema). Run `pnpm docs:data-model` 
 - [invoice.prisma](#invoiceprisma)
 - [issuer-verification.prisma](#issuer-verificationprisma)
 - [key-allowlist.prisma](#key-allowlistprisma)
+- [key-bundle.prisma](#key-bundleprisma)
 - [key-collaboration.prisma](#key-collaborationprisma)
 - [key-depth.prisma](#key-depthprisma)
 - [key-export.prisma](#key-exportprisma)
@@ -2679,6 +2681,33 @@ Early-access allowlist entry for a creator key (#1246). Admins add entries indiv
 
 - `@@unique([creatorId, address])`
 - `@@index([creatorId])`
+
+## key-bundle.prisma
+
+[Schema source](../../prisma/schema/key-bundle.prisma)
+
+### KeyBundle
+
+Off-chain bundle offer and its single atomic settlement transaction.
+
+| Field | Type | Attributes | Description |
+| --- | --- | --- | --- |
+| `id` | `String` | `@id @default(cuid())` |  |
+| `keyIds` | `String[]` |  |  |
+| `creatorWallet` | `String` |  |  |
+| `discountBps` | `Int` |  |  |
+| `expiryAt` | `DateTime` |  |  |
+| `status` | `String` | `@default("active")` |  |
+| `buyerWallet` | `String?` |  |  |
+| `txHash` | `String?` | `@unique` |  |
+| `purchaseValidFrom` | `DateTime?` |  |  |
+| `purchaseValidUntil` | `DateTime?` |  |  |
+| `purchasedAt` | `DateTime?` |  |  |
+| `createdAt` | `DateTime` | `@default(now())` |  |
+
+**Model attributes**
+
+- `@@index([status, expiryAt])`
 
 ## key-collaboration.prisma
 

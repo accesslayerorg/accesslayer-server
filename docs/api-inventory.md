@@ -12,7 +12,7 @@ Routes for service availability checks and diagnostics.
 | :----- | :----------------- | :------------------------------------------------------------ |
 | `GET`  | `/health`          | Simple liveness check for load balancers and uptime monitors. |
 | `GET`  | `/health/ready`    | Readiness check that verifies critical dependencies.          |
-| `GET`  | `/health/detailed` | Detailed diagnostics including system and database status.    |
+| `GET`  | `/health/detailed` | Detailed diagnostics including system and database status. Admin or internal service key required. |
 
 ## Auth Module
 
