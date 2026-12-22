@@ -67,7 +67,7 @@ export const httpGetCreatorShareImage: AsyncController = async (
       }
 
       const svg = generateOgImageSvg(data);
-      return res.type('svg+xml').send(svg);
+      return res.type('image/svg+xml').send(svg);
    } catch (error) {
       next(error);
    }
@@ -81,7 +81,7 @@ export const httpGetDefaultShareImage: AsyncController = async (
 ) => {
    try {
       res.set('Cache-Control', 'public, max-age=86400');
-      return res.type('svg+xml').send(generateDefaultImageSvg());
+      return res.type('image/svg+xml').send(generateDefaultImageSvg());
    } catch (error) {
       next(error);
    }
