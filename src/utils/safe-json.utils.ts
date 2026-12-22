@@ -106,7 +106,7 @@ export function createVersionedSchema<T>(
    return z.object({
       v: z.literal(version),
       data: dataSchema,
-   });
+   }) as z.ZodType<VersionedPayload<T>>;
 }
 
 /**

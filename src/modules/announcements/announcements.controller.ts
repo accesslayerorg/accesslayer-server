@@ -30,10 +30,6 @@ function isRecord(value: unknown): value is Record<string, unknown> {
    return typeof value === 'object' && value !== null;
 }
 
-function firstPathParam(value: string | string[] | undefined): string | undefined {
-   return Array.isArray(value) ? value[0] : value;
-}
-
 export function extractWalletFromRequest(req: Request): string | undefined {
    if ('walletAddress' in req && typeof req.walletAddress === 'string') {
       return req.walletAddress;
@@ -61,9 +57,6 @@ export async function httpCreateAnnouncement(
    next: NextFunction
 ): Promise<void> {
    try {
-      const keyId = firstPathParam(
-         req.params.keyId ?? req.params.key_id ?? req.params.id
-      );
       const keyIdParam = req.params.keyId ?? req.params.key_id ?? req.params.id;
       const keyId = Array.isArray(keyIdParam) ? keyIdParam[0] : keyIdParam;
       if (!keyId) {
@@ -188,11 +181,6 @@ export async function httpListAnnouncements(
    next: NextFunction
 ): Promise<void> {
    try {
-      const keyId = firstPathParam(
-         req.params.keyId ?? req.params.key_id ?? req.params.id
-      );
-      if (!keyId) {
-         sendError(res, 400, ErrorCode.BAD_REQUEST, 'Missing required path parameter: keyId');
       const keyIdParam = req.params.keyId ?? req.params.key_id ?? req.params.id;
       const keyId = Array.isArray(keyIdParam) ? keyIdParam[0] : keyIdParam;
       if (!keyId) {

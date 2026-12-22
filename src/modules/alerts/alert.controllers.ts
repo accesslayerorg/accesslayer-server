@@ -56,10 +56,6 @@ export async function httpCreateAlert(
          return;
       }
 
-      const alert = await createAlert({
-         ...parsed.data,
-         wallet_address: walletAddress,
-      });
       const alert = await createAlert(parsed.data as CreateAlertInput);
       sendSuccess(res, alert, 201);
    } catch (error) {
