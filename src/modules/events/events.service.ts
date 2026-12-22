@@ -2,6 +2,7 @@
 // Merkle-proof event integrity service (#727)
 
 import { prisma } from '../../utils/prisma.utils';
+import { ConflictError, NotFoundError } from '../../errors/app-error';
 import { logger } from '../../utils/logger.utils';
 import {
    computeEventLeafHash,
@@ -328,7 +329,7 @@ export async function closePartition(
    });
 
    if (!partition) {
-      throw new Error(`Partition ${partitionId} not found`);
+      throw new NotFoundError(`Partition ${partitionId} not found`);
    }
 
    if (partition.status === 'PUBLISHED') {
@@ -440,7 +441,7 @@ export async function ingestEvent(
    // on-chain), so appending another leaf would silently invalidate every
    // proof served for that partition.
    if (partitionRoot && partitionRoot.status !== 'OPEN') {
-      throw new Error(
+      throw new ConflictError(
          `Partition ${partitionId} is ${partitionRoot.status}; cannot append events to a closed partition`
       );
    }

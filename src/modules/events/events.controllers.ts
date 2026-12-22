@@ -53,8 +53,11 @@ export async function getEventProofController(
          partitionId: proof.partitionId,
          sorobanTxHash: proof.sorobanTxHash,
       });
-   } catch (error: any) {
-      logger.error({ eventId, error: error?.message }, 'Failed to get event inclusion proof');
+   } catch (error) {
+      logger.error(
+         { eventId, error: error instanceof Error ? error.message : undefined },
+         'Failed to get event inclusion proof'
+      );
       res.status(500).json({
          success: false,
          error: 'Internal server error fetching inclusion proof',

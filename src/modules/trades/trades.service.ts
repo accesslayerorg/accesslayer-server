@@ -1,6 +1,10 @@
+import { z } from 'zod';
 import { prisma } from '../../utils/prisma.utils';
 import { TradesQuery, BundleTradesQuery } from './trades.schemas';
 import { decodeCursor, encodeCursor } from '../../utils/cursor.utils';
+import { parseJsonListItems } from '../../utils/safe-json.utils';
+
+const BundleTradeItemSchema = z.record(z.string(), z.unknown());
 
 export interface TradeCursorPayload {
    id: string;
@@ -56,12 +60,10 @@ function parseStoredItems(rawItems: any): any[] {
       return rawItems;
    }
    if (typeof rawItems === 'string') {
-      try {
-         const parsed = JSON.parse(rawItems);
-         return Array.isArray(parsed) ? parsed : [];
-      } catch {
-         return [];
-      }
+      const parsed = parseJsonListItems(rawItems, BundleTradeItemSchema, {
+         source: 'db.bundle_trade.items',
+      });
+      return parsed.validJson ? parsed.items : [];
    }
    return [];
 }

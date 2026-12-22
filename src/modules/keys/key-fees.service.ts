@@ -1,12 +1,25 @@
 // src/modules/keys/key-fees.service.ts
+import { z } from 'zod';
 import { prisma } from '../../utils/prisma.utils';
 import { getRedis } from '../../utils/redis.utils';
+import { safeJsonParse } from '../../utils/safe-json.utils';
 import {
    KEY_FEES_CACHE_TTL_SECONDS,
    REDIS_KEYS,
 } from '../../constants/notifications.constants';
 
 import { getTraderDiscount } from '../traders/trader-discount.service';
+import { NotFoundError } from '../../errors/app-error';
+
+const KeyFeesSchema = z.object({
+   protocolFeeBps: z.number().finite().nonnegative(),
+   creatorRoyaltyBuyBps: z.number().finite().nonnegative(),
+   creatorRoyaltySellBps: z.number().finite().nonnegative(),
+   discountTier: z.number().finite().optional(),
+   tier: z.number().finite().optional(),
+   discountBps: z.number().finite().optional(),
+   volumeTierDiscountBps: z.number().finite().optional(),
+});
 
 export type KeyFees = {
    protocolFeeBps: number;
@@ -18,10 +31,9 @@ export type KeyFees = {
    volumeTierDiscountBps?: number;
 };
 
-export class KeyNotFoundError extends Error {
+export class KeyNotFoundError extends NotFoundError {
    constructor(keyId: string) {
       super(`Key not found: ${keyId}`);
-      this.name = 'KeyNotFoundError';
    }
 }
 
@@ -42,7 +54,14 @@ export async function getKeyFees(keyId: string, wallet?: string): Promise<KeyFee
       if (redis) {
          const cached = await redis.get(cacheKey);
          if (cached) {
-            return JSON.parse(cached) as KeyFees;
+            const parsed = safeJsonParse(cached, KeyFeesSchema, {
+               source: 'redis.key_fees',
+               key: cacheKey,
+            });
+            if (parsed.ok) {
+               return parsed.data;
+            }
+            await redis.del(cacheKey).catch(() => undefined);
          }
       }
    }
