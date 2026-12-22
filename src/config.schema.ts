@@ -160,6 +160,26 @@ export const envSchema = z
       REDIS_URL: z.string().default('redis://localhost:6379'),
       ENABLE_REDIS_CACHE: booleanCoerce.default(true),
 
+      // Dedicated authentication rate limits (#1463): stricter than the global
+      // appRateLimit and shared across instances via Redis. Limits are keyed
+      // per IP and, when present, per account/email or wallet.
+      AUTH_RATE_LIMIT_WINDOW_MS: z.coerce
+         .number()
+         .int()
+         .positive()
+         .default(15 * 60 * 1000),
+      AUTH_RATE_LIMIT_MAX: z.coerce.number().int().positive().default(20),
+      AUTH_RATE_LIMIT_ACCOUNT_MAX: z.coerce
+         .number()
+         .int()
+         .positive()
+         .default(10),
+      AUTH_RATE_LIMIT_VIOLATION_LOG_THRESHOLD: z.coerce
+         .number()
+         .int()
+         .positive()
+         .default(3),
+
       // Key trade lockup
       LOCKUP_DURATION_SECONDS: z.coerce.number().int().nonnegative().default(0),
 

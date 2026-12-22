@@ -10,9 +10,11 @@
 // null reads and no-op writes, keeping behaviour correct but uncached.
 
 import { Redis } from 'ioredis';
+import { z } from 'zod';
 import { envConfig } from '../config';
 import { logger } from './logger.utils';
 import { redisCircuitBreaker } from './circuit-breaker.utils';
+import { safeJsonParse } from './safe-json.utils';
 
 const globalForRedis = globalThis as unknown as {
    __accesslayerRedis?: Redis | null;
@@ -170,19 +172,36 @@ export async function cacheGetRaw(key: string): Promise<string | null> {
 }
 
 /**
- * Read and JSON-parse a cached value. Returns `null` on miss, parse failure,
- * or Redis unavailability.
+ * Read, JSON-parse, and optionally Zod-validate a cached value.
+ * Returns `null` on miss, parse/schema failure, or Redis unavailability.
+ * Corrupt or schema-invalid entries are removed from Redis and logged without
+ * dumping their raw content.
  */
-export async function cacheGetJson<T>(key: string): Promise<T | null> {
+export async function cacheGetJson<T>(
+   key: string,
+   schema?: z.ZodType<T>,
+   source = 'redis.cache'
+): Promise<T | null> {
    const raw = await cacheGet(key);
    if (raw === null) return null;
+
+   if (schema) {
+      const parsed = safeJsonParse(raw, schema, { source, key });
+      if (!parsed.ok) {
+         await cacheInvalidate(key);
+         return null;
+      }
+      return parsed.data;
+   }
+
    try {
       return JSON.parse(raw) as T;
    } catch {
       logger.warn(
-         { type: 'redis_cache_corrupt', key },
-         'Cached value failed JSON parsing; treating as cache miss'
+         { type: 'redis_cache_corrupt', source, key },
+         'Cached value failed JSON parsing; removing entry and treating as cache miss'
       );
+      await cacheInvalidate(key);
       return null;
    }
 }

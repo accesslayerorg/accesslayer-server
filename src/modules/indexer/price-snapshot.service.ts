@@ -9,6 +9,32 @@ import { logger } from '../../utils/logger.utils';
 
 export type PriceSnapshotDirection = 'BUY' | 'SELL';
 
+function buildKeyPriceSnapshotWrite(
+   creatorId: string,
+   price: bigint,
+   supply: bigint,
+   direction: PriceSnapshotDirection,
+   tradeAt: Date,
+   ledger?: number
+): unknown {
+   const model = (prisma as unknown as {
+      keyPriceSnapshot?: { create?: (args: unknown) => unknown };
+   }).keyPriceSnapshot;
+   if (!model || typeof model.create !== 'function') {
+      return null;
+   }
+   return model.create({
+      data: {
+         keyId: creatorId,
+         price,
+         supply,
+         direction,
+         recordedAt: tradeAt,
+         ledger: ledger ?? null,
+      },
+   });
+}
+
 export interface TradeEventPayload {
    creatorId: string;
    /** Trade price in stroops */
@@ -60,6 +86,14 @@ export async function upsertPriceSnapshot(
 
       if (!existing) {
          // First ever trade — seed both price fields with current price.
+         const keyPriceSnapshotWrite = buildKeyPriceSnapshotWrite(
+            creatorId,
+            price,
+            supply,
+            direction,
+            tradeAt,
+            ledger
+         );
          await prisma.$transaction([
             prisma.creatorPriceSnapshot.create({
                data: {
@@ -78,6 +112,9 @@ export async function upsertPriceSnapshot(
                   recordedAt: tradeAt,
                },
             }),
+            ...(keyPriceSnapshotWrite !== null
+               ? [keyPriceSnapshotWrite as any]
+               : []),
          ]);
          logger.debug(
             {
@@ -114,6 +151,14 @@ export async function upsertPriceSnapshot(
       const shouldRotate24h =
          existing.lastTradeAt && existing.lastTradeAt < twentyFourHoursAgo;
 
+      const keyPriceSnapshotWrite = buildKeyPriceSnapshotWrite(
+         creatorId,
+         price,
+         supply,
+         direction,
+         tradeAt,
+         ledger
+      );
       await prisma.$transaction([
          prisma.creatorPriceSnapshot.update({
             where: { creatorId },
@@ -134,6 +179,9 @@ export async function upsertPriceSnapshot(
                recordedAt: tradeAt,
             },
          }),
+         ...(keyPriceSnapshotWrite !== null
+            ? [keyPriceSnapshotWrite as any]
+            : []),
       ]);
       try {
          const { evaluatePriceAlertsForMovement } = await import('../alerts/alert.service');

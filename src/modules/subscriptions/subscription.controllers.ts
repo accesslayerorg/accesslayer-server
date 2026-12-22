@@ -22,6 +22,16 @@ import { HTTP_STATUS } from '../../utils/logger.utils';
 
 const MAX_CONNECTIONS = envConfig.SSE_MAX_CONNECTIONS_PER_WALLET;
 
+function isSubscriptionLimitError(
+  error: unknown
+): error is Error & { code: 'subscription_limit_reached' } {
+  return (
+    error instanceof Error &&
+    'code' in error &&
+    error.code === 'subscription_limit_reached'
+  );
+}
+
 function getSubId(req: { params: Record<string, string | string[]> }): string {
   const id = req.params.subscriptionId;
   return Array.isArray(id) ? id[0] : id;
@@ -46,8 +56,8 @@ export const httpCreateSubscription: AsyncController = async (req, res, next) =>
     const sub = await createSubscription(walletAddress, parsed.data.topics);
 
     sendSuccess(res, sub, HTTP_STATUS.CREATED);
-  } catch (error: any) {
-    if (error.code === 'subscription_limit_reached') {
+  } catch (error) {
+    if (isSubscriptionLimitError(error)) {
       res.status(409).json({
         success: false,
         error: {

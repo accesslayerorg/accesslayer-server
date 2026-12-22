@@ -31,6 +31,7 @@ import {
    TransactionBuilder,
    xdr,
 } from '@stellar/stellar-base';
+import { z } from 'zod';
 import { prisma } from '../../utils/prisma.utils';
 import {
    cacheGetJson,
@@ -55,6 +56,12 @@ export interface ContentAccessResult {
    gate_type: ContentGateType;
    requirement: Record<string, unknown> | null;
 }
+
+const ContentAccessResultSchema: z.ZodType<ContentAccessResult> = z.object({
+   is_allowed: z.boolean(),
+   gate_type: z.enum(['none', 'HOLDER', 'SUBSCRIBER', 'THRESHOLD']),
+   requirement: z.record(z.string(), z.unknown()).nullable(),
+});
 
 /**
  * Injectable contract fetcher (test seam / RPC injection), mirroring the
@@ -577,7 +584,11 @@ export async function getContentAccess(
    const cacheKey = contentAccessCacheKey(resolvedKeyId, normalizedWallet);
 
    try {
-      const cached = await cacheGetJson<ContentAccessResult>(cacheKey);
+      const cached = await cacheGetJson<ContentAccessResult>(
+         cacheKey,
+         ContentAccessResultSchema,
+         'redis.content_access'
+      );
       if (cached !== null) {
          logger.debug(
             { keyId: resolvedKeyId, wallet: normalizedWallet },

@@ -29,6 +29,13 @@ function readHeader(req: Request, name: string): string | undefined {
    return typeof raw === 'string' ? raw.trim() || undefined : undefined;
 }
 
+function getBodyNonce(body: unknown): unknown {
+   if (typeof body !== 'object' || body === null || !('nonce' in body)) {
+      return undefined;
+   }
+   return body.nonce;
+}
+
 /**
  * Builds the canonical message that the client must sign.
  *
@@ -152,7 +159,7 @@ export function requireStellarSignature() {
 
          // Replay protection: validate and consume single-use nonce when provided (#1039)
          const nonceHeader =
-            readHeader(req, 'x-nonce') ?? (req.body as any)?.nonce;
+            readHeader(req, 'x-nonce') ?? getBodyNonce(req.body);
          if (
             nonceHeader !== undefined &&
             nonceHeader !== null &&
