@@ -2,7 +2,7 @@
 
 Generated from [prisma/schema](../../prisma/schema). Run `pnpm docs:data-model` to regenerate.
 
-<!-- Schema SHA-256: a88a1ec179afc3e6527be67bc803d404da5523967784e3c37e1274180a9adb66 -->
+<!-- Schema SHA-256: 848255d45685b0beacd0f12d8d31622aa7e3450b37cb8e79d57e746a3ae9a0d7 -->
 
 ## Domains
 
@@ -2565,6 +2565,26 @@ The immutable signed envelope enforces the price limit on chain. A worker may re
 
 - `@@index([invoiceId, status, createdAt])`
 - `@@map("invoice_limit_orders")`
+
+### SecondaryTradePrice
+
+| Field | Type | Attributes | Description |
+| --- | --- | --- | --- |
+| `id` | `String` | `@id` |  |
+| `invoiceId` | `String` |  |  |
+| `price` | `String` |  |  |
+| `amount` | `String` |  |  |
+| `timestamp` | `DateTime` |  |  |
+| `ledger` | `Int` |  |  |
+| `transactionIndex` | `Int` |  |  |
+| `txHash` | `String` |  |  |
+| `eventIndex` | `Int` |  |  |
+
+**Model attributes**
+
+- `@@unique([txHash, eventIndex])`
+- `@@index([invoiceId, timestamp, ledger, transactionIndex, eventIndex, id])`
+- `@@map("secondary_trade_prices")`
 
 ## invoice.prisma
 
