@@ -63,6 +63,11 @@ export const stellarSchema = z.object({
    // own. When neither is set, those reads use database state.
    CREATOR_KEYS_CONTRACT_ID: optionalNonEmptyString,
 
+   // Vesting release signer (#1535): keypair that signs the
+   // `claim_vested_cliff` release transaction. When unset, vesting claims
+   // fail closed with 503 instead of recording an off-chain claim.
+   VESTING_RELEASE_SECRET: optionalNonEmptyString,
+
    // Nonce registry contract (#1039): on-chain single-use nonce registry.
    NONCE_REGISTRY_CONTRACT_ID: optionalNonEmptyString,
    NONCE_CACHE_TTL_SECONDS: z.coerce.number().int().positive().default(30),

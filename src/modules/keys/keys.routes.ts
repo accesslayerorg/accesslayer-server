@@ -3,7 +3,7 @@ import { getFeeSchedule, getFeeCurve } from './fee-schedule.service';
 import { getLaunchCapStatus, getLaunchCapRamp } from './launch-cap.service';
 import { prisma } from '../../utils/prisma.utils';
 // src/modules/keys/keys.routes.ts
-import { Router } from 'express';
+import { NextFunction, Response, Router } from 'express';
 import { z } from 'zod';
 import { getSubscriptionStatus } from './subscription-status.service';
 import {
@@ -74,6 +74,7 @@ import { keyReportsRouter } from '../reports/key-reports.routes';
 import {
    requireJwtAuth,
    requireKeyCreator,
+   requireWalletParamMatch,
    AuthenticatedRequest,
 } from '../../middlewares/jwt-auth.middleware';
 import {
@@ -101,6 +102,20 @@ import {
    getKeyVestingSummary,
    KeyVestingNotFoundError,
 } from '../vesting/vesting.service';
+import {
+   claimKeyVesting,
+   createKeyVestingSchedule,
+   DuplicateKeyVestingScheduleError,
+   getKeyVestingScheduleForWallet,
+   InvalidKeyVestingScheduleError,
+   KeyVestingScheduleNotFoundError,
+   VestingNothingToClaimError,
+} from '../vesting/key-vesting.service';
+import { createKeyVestingBodySchema } from '../vesting/key-vesting.schemas';
+import {
+   VestingReleaseFailedError,
+   VestingReleaseUnavailableError,
+} from '../vesting/key-vesting-release.client';
 import { fetchCreatorProfilesByIds } from '../../utils/creator-batch.utils';
 import {
    castKeyProposalVote,
@@ -1703,6 +1718,147 @@ router.get(
          await cacheSetJson(cacheKey, history, 60);
          sendSuccess(res, history);
       } catch (error) {
+         next(error);
+      }
+   }
+);
+
+/**
+ * POST /api/v1/keys/:keyId/vesting
+ * Creator-only: create a timestamp-based vesting schedule for a wallet (#1535).
+ */
+router.post(
+   '/:keyId/vesting',
+   requireKeyCreator('keyId'),
+   async (req: AuthenticatedRequest, res, next) => {
+      const parsed = createKeyVestingBodySchema.safeParse(req.body);
+      if (!parsed.success) {
+         sendValidationError(
+            res,
+            'Invalid vesting schedule request',
+            zodIssuesToDetails(parsed.error.issues)
+         );
+         return;
+      }
+
+      try {
+         const schedule = await createKeyVestingSchedule({
+            keyId: String(req.params.keyId),
+            wallet: parsed.data.wallet,
+            totalAmount: parsed.data.total_amount,
+            cliffAt: parsed.data.cliff_at,
+            durationSeconds: parsed.data.duration_seconds,
+         });
+         sendSuccess(res, schedule, 201);
+      } catch (error) {
+         if (error instanceof DuplicateKeyVestingScheduleError) {
+            sendConflict(res, error.message);
+            return;
+         }
+         if (error instanceof InvalidKeyVestingScheduleError) {
+            sendValidationError(res, error.message);
+            return;
+         }
+         next(error);
+      }
+   }
+);
+
+const validateVestingWalletParam = (
+   req: AuthenticatedRequest,
+   res: Response,
+   next: NextFunction
+): void => {
+   const parsed = StellarAddressSchema.safeParse(req.params.wallet);
+   if (!parsed.success) {
+      sendValidationError(
+         res,
+         'Invalid wallet address',
+         zodIssuesToDetails(parsed.error.issues)
+      );
+      return;
+   }
+   next();
+};
+
+/**
+ * GET /api/v1/keys/:keyId/vesting/:wallet
+ * Beneficiary-only: returns vested, claimed and claimable amounts (#1535).
+ */
+router.get(
+   '/:keyId/vesting/:wallet',
+   validateVestingWalletParam,
+   requireWalletParamMatch('wallet'),
+   async (req: AuthenticatedRequest, res, next) => {
+      try {
+         const keyId = String(req.params.keyId);
+         const wallet = String(req.params.wallet);
+         sendSuccess(
+            res,
+            await getKeyVestingScheduleForWallet(keyId, wallet)
+         );
+      } catch (error) {
+         if (error instanceof KeyVestingScheduleNotFoundError) {
+            sendNotFound(res, 'Vesting schedule');
+            return;
+         }
+         if (error instanceof InvalidKeyVestingScheduleError) {
+            sendValidationError(res, error.message);
+            return;
+         }
+         next(error);
+      }
+   }
+);
+
+/**
+ * POST /api/v1/keys/:keyId/vesting/:wallet/claim
+ * Beneficiary-only: submits the on-chain release for claimable_now (#1535).
+ */
+router.post(
+   '/:keyId/vesting/:wallet/claim',
+   validateVestingWalletParam,
+   requireWalletParamMatch('wallet'),
+   async (req: AuthenticatedRequest, res, next) => {
+      try {
+         const result = await claimKeyVesting(
+            String(req.params.keyId),
+            String(req.params.wallet)
+         );
+         sendSuccess(res, result);
+      } catch (error) {
+         if (error instanceof KeyVestingScheduleNotFoundError) {
+            sendNotFound(res, 'Vesting schedule');
+            return;
+         }
+         if (error instanceof VestingNothingToClaimError) {
+            sendError(res, 400, ErrorCode.BAD_REQUEST, 'NothingToClaim');
+            return;
+         }
+         if (
+            error instanceof VestingReleaseUnavailableError ||
+            error instanceof VestingReleaseFailedError
+         ) {
+            logger.error(
+               { error, keyId: req.params.keyId },
+               'Vesting release failed'
+            );
+            sendError(
+               res,
+               503,
+               ErrorCode.SERVICE_UNAVAILABLE,
+               error.message
+            );
+            return;
+         }
+         if (error instanceof InvalidKeyVestingScheduleError) {
+            sendValidationError(res, error.message);
+            return;
+         }
+         logger.error(
+            { error, keyId: req.params.keyId },
+            'Vesting claim failed'
+         );
          next(error);
       }
    }
