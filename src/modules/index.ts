@@ -1,3 +1,4 @@
+import bundleRouter from './bundles/bundle.routes';
 import { giftRouter } from './gifts/gift.routes';
 import campaignsRouter from './campaigns/campaigns.routes';
 import { protocolPolRouter, keyBackstopsRouter } from './pol/pol.routes';
@@ -334,6 +335,7 @@ router.use('/broadcasts', routeBodySizeLimit('default'), broadcastPublicRouter);
 router.use(CREATORS_BASE, routeBodySizeLimit('creators'), broadcastCreatorRouter);
 
 // Key gift records with on-chain verification (#1225).
+router.use('/bundles', routeBodySizeLimit('default'), bundleRouter);
 router.use('/', routeBodySizeLimit('default'), giftRouter);
 
 export default router;

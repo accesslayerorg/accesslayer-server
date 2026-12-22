@@ -1,6 +1,7 @@
 // src/modules/announcements/announcements.service.ts
 
 import EventEmitter from 'events';
+import type { Announcement as PrismaAnnouncement, Prisma } from '@prisma/client';
 import { prisma } from '../../utils/prisma.utils';
 import { logger } from '../../utils/logger.utils';
 import { emitAuditEvent } from '../../utils/audit.utils';
@@ -12,6 +13,7 @@ import {
    UpdateAnnouncementInput,
    SerializedAnnouncement,
    AnnouncementPublishedEvent,
+   AnnouncementStatus as AnnouncementStatusType,
 } from './announcements.types';
 
 export const announcementEventEmitter = new EventEmitter();
@@ -132,7 +134,9 @@ export async function resolveCreatorKeyId(keyIdOrHandle: string): Promise<string
    }
 }
 
-export function serializeAnnouncement(announcement: any): SerializedAnnouncement {
+export function serializeAnnouncement(
+   announcement: PrismaAnnouncement
+): SerializedAnnouncement {
    const scheduledAt = announcement.scheduledAt
       ? new Date(announcement.scheduledAt).toISOString()
       : null;
@@ -327,10 +331,10 @@ export async function getAnnouncement(id: string): Promise<SerializedAnnouncemen
  */
 export async function listAnnouncements(
    keyId: string,
-   statusFilter?: string
+   statusFilter?: AnnouncementStatusType
 ): Promise<SerializedAnnouncement[]> {
    const resolvedKeyId = await resolveCreatorKeyId(keyId);
-   const where: Record<string, any> = { keyId: resolvedKeyId };
+   const where: Prisma.AnnouncementWhereInput = { keyId: resolvedKeyId };
 
    if (statusFilter) {
       where.status = statusFilter;

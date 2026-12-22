@@ -8,7 +8,7 @@ The Stellar RPC polling loop runs in an **external worker** separate from this s
 
 - **Polling pauses** — the worker cannot fetch new `ChainEvent[]` batches. No events are pushed to this server.
 - **No data loss** — as long as the RPC node retains historical ledger data (typically ~48 h on public nodes), no events are permanently missed. The cursor is preserved in the `indexed_ledgers` table.
-- **Heartbeat degrades** — the worker stops calling `POST /api/v1/health/indexer/heartbeat`. After `INDEXER_HEARTBEAT_STALE_THRESHOLD_MS` (default: 5 min), `GET /api/v1/health/indexer` returns `status: "degraded"` with HTTP 503.
+- **Heartbeat degrades** — the worker stops calling `POST /api/v1/health/indexer/heartbeat` (authenticated with `INTERNAL_SERVICE_KEY`). After `INDEXER_HEARTBEAT_STALE_THRESHOLD_MS` (default: 5 min), `GET /api/v1/health/indexer` returns `status: "degraded"` with HTTP 503.
 - **Cursor staleness warning** — `warnIfIndexerCursorStale()` in `src/utils/indexer-cursor-staleness.utils.ts` emits a structured warn log when `IndexedLedger.updatedAt` exceeds `INDEXER_CURSOR_STALE_AGE_WARNING_MS` (default: 5 min). Gated by `ENABLE_INDEXER_CURSOR_STALENESS_WARNING`.
 
 Once the RPC node is reachable again, the worker resumes polling from the stored cursor. No events are missed as long as the RPC node still has the ledgers in its history.

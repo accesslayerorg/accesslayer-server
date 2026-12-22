@@ -56,7 +56,7 @@ export const httpSimulateTrade: AsyncController = async (req, res, next) => {
       const activityType = type === 'buy' ? 'KEY_BOUGHT' : 'KEY_SOLD';
       const activity = await prisma.activity.create({
          data: {
-            type: activityType as any,
+            type: activityType,
             actor,
             creatorId,
             payload: { amount, price },
@@ -68,7 +68,7 @@ export const httpSimulateTrade: AsyncController = async (req, res, next) => {
 
       // 3. Deliver webhook payloads
       await Promise.all(
-         subscriptions.map(async (sub: any) => {
+         subscriptions.map(async (sub: { url: string }) => {
             try {
                await fetch(sub.url, {
                   method: 'POST',
@@ -80,9 +80,12 @@ export const httpSimulateTrade: AsyncController = async (req, res, next) => {
                      activity,
                   }),
                });
-            } catch (err: any) {
+            } catch (err) {
                logger.error(
-                  { err: err.message, url: sub.url },
+                  {
+                     err: err instanceof Error ? err.message : 'Unknown error',
+                     url: sub.url,
+                  },
                   'Failed to deliver webhook'
                );
             }
@@ -91,7 +94,7 @@ export const httpSimulateTrade: AsyncController = async (req, res, next) => {
 
       sendSuccess(res, {
          activity,
-         deliveredTo: subscriptions.map((s: any) => s.url),
+         deliveredTo: subscriptions.map((s: { url: string }) => s.url),
       });
    } catch (error) {
       next(error);

@@ -157,9 +157,9 @@ export async function httpSellCreatorKey(
             },
             select: { balance: true, costBasis: true, realisedPnl: true },
          });
-         const balance = Number((ownership as any)?.balance ?? 0);
-         const costBasis = Number((ownership as any)?.costBasis ?? 0);
-         const prevRealised = Number((ownership as any)?.realisedPnl ?? 0);
+         const balance = Number(ownership?.balance ?? 0);
+         const costBasis = Number(ownership?.costBasis ?? 0);
+         const prevRealised = Number(ownership?.realisedPnl ?? 0);
          if (balance < body.quantity) {
             throw new InsufficientKeyBalanceForSellError();
          }
@@ -198,7 +198,7 @@ export async function httpSellCreatorKey(
          );
          const newRealised = prevRealised + realisedForTrade;
 
-         await (tx.keyOwnership.update as any)({
+         await tx.keyOwnership.update({
             where: {
                ownerAddress_creatorId: {
                   ownerAddress: walletAddress,

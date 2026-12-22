@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { ValidationError } from '../../errors/app-error';
 
 /**
  * Coerce a numeric input (string or number) into a decimal string and reject
@@ -29,7 +30,7 @@ export const MinRatingInput = z
     if (val === undefined || val === null || val === '') return null;
     const n = Number(val);
     if (!Number.isFinite(n) || n < 0 || n > 5)
-      throw new Error('minRating must be between 0 and 5');
+      throw new ValidationError('minRating must be between 0 and 5');
     return n;
   });
 
@@ -45,7 +46,7 @@ export const MaxPerKeyInput = z
    .transform(val => {
       const n = typeof val === 'number' ? val : Number(val);
       if (!Number.isFinite(n) || !Number.isInteger(n) || n < 1) {
-         throw new Error('maxPerKey must be a positive integer');
+         throw new ValidationError('maxPerKey must be a positive integer');
       }
       return n;
    })

@@ -11,6 +11,7 @@ import {
 import { prisma } from '../../utils/prisma.utils';
 import { envConfig } from '../../config';
 import { logger } from '../../utils/logger.utils';
+import { ValidationError } from '../../errors/app-error';
 import {
    buyCost,
    sellProceeds,
@@ -263,7 +264,7 @@ export async function calculatePriceImpactOffChain(
       resolvedKeyDetails ?? (await resolveKeyDetails(keyId));
 
    if (direction === 'sell' && amount > currentSupply) {
-      throw new Error('Cannot sell more keys than current supply');
+      throw new ValidationError('Cannot sell more keys than current supply');
    }
 
    // Load fee configuration (protocol fee + royalty bps, default 500 = 5%)
@@ -358,11 +359,11 @@ export async function getPriceImpact(
    direction: 'buy' | 'sell'
 ): Promise<PriceImpactResponse> {
    if (amount <= 0 || !Number.isFinite(amount)) {
-      throw new Error('Amount must be greater than 0');
+      throw new ValidationError('Amount must be greater than 0');
    }
 
    if (direction !== 'buy' && direction !== 'sell') {
-      throw new Error('Direction must be "buy" or "sell"');
+      throw new ValidationError('Direction must be "buy" or "sell"');
    }
 
    const resolved = await resolveKeyDetails(keyId);
