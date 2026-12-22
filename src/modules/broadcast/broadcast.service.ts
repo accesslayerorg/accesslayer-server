@@ -2,9 +2,16 @@
 // Consented creator email broadcast pipeline (#1319).
 
 import { createHash, createHmac, randomBytes, timingSafeEqual } from 'crypto';
+import { z } from 'zod';
 import { prisma } from '../../utils/prisma.utils';
 import { envConfig } from '../../config';
 import { SendMail } from '../../utils/mail.utils';
+import { safeJsonParse } from '../../utils/safe-json.utils';
+
+const UnsubscribeTokenPayloadSchema = z.object({
+   email: z.string().min(1),
+   keyId: z.string().nullable().optional(),
+});
 
 export const MAX_BROADCASTS_PER_MONTH = 4;
 export const MAX_RECIPIENTS_PER_BROADCAST = 100_000;
@@ -134,18 +141,18 @@ export function verifyUnsubscribeToken(token: string): {
       throw new InvalidUnsubscribeTokenError();
    }
 
-   try {
-      const parsed = JSON.parse(Buffer.from(data, 'base64url').toString('utf8'));
-      if (!parsed.email || typeof parsed.email !== 'string') {
-         throw new InvalidUnsubscribeTokenError();
-      }
-      return {
-         email: parsed.email.toLowerCase(),
-         keyId: typeof parsed.keyId === 'string' ? parsed.keyId : null,
-      };
-   } catch {
+   const parsed = safeJsonParse(
+      Buffer.from(data, 'base64url').toString('utf8'),
+      UnsubscribeTokenPayloadSchema,
+      { source: 'token.broadcast_unsubscribe', logOnFailure: false }
+   );
+   if (!parsed.ok) {
       throw new InvalidUnsubscribeTokenError();
    }
+   return {
+      email: parsed.data.email.toLowerCase(),
+      keyId: typeof parsed.data.keyId === 'string' ? parsed.data.keyId : null,
+   };
 }
 
 export class BroadcastService {

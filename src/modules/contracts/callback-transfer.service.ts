@@ -1,7 +1,14 @@
 // src/modules/contracts/callback-transfer.service.ts
 // CallbackTransfer indexing + read model for #1274: transfers whose
 // execution invoked a callback on a contract.
+import { z } from 'zod';
 import { prisma } from '../../utils/prisma.utils';
+import { safeJsonParse } from '../../utils/safe-json.utils';
+
+const TransferCursorSchema = z.object({
+  c: z.string().min(1),
+  h: z.string().min(1),
+});
 
 export interface CallbackTransferRecord {
   from: string;
@@ -60,7 +67,15 @@ export function encodeTransferCursor(cursor: TransferCursor): string {
 }
 
 export function decodeTransferCursor(raw: string): TransferCursor {
-  return JSON.parse(Buffer.from(raw, 'base64url').toString('utf8'));
+  const parsed = safeJsonParse(
+    Buffer.from(raw, 'base64url').toString('utf8'),
+    TransferCursorSchema,
+    { source: 'cursor.callback_transfer', logOnFailure: false }
+  );
+  if (!parsed.ok) {
+    throw new Error('Invalid transfer cursor');
+  }
+  return parsed.data;
 }
 
 /**

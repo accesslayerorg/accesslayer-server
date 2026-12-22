@@ -5,11 +5,22 @@
 // rolling window, backed by a short-lived Redis cache so the aggregation
 // query doesn't run on every request.
 
+import { z } from 'zod';
 import { prisma } from '../../utils/prisma.utils';
 import { logger } from '../../utils/logger.utils';
 import { getRedis } from '../../utils/redis.utils';
 import { envConfig } from '../../config';
 import { compute24hPriceChange } from '../../utils/price.utils';
+import { parseJsonListItems } from '../../utils/safe-json.utils';
+
+const VolumeLeaderboardEntrySchema = z.object({
+   rank: z.number().int().positive(),
+   keyId: z.string().min(1),
+   creatorName: z.string(),
+   avatarUrl: z.string().nullable(),
+   totalVolume: z.string(),
+   priceChange24h: z.number().finite().nullable(),
+});
 
 export interface VolumeLeaderboardEntry {
    rank: number;
@@ -169,7 +180,26 @@ export async function getVolumeLeaderboard(): Promise<
             REDIS_OP_TIMEOUT_MS
          );
          if (cached) {
-            return JSON.parse(cached) as VolumeLeaderboardEntry[];
+            const parsed = parseJsonListItems(
+               cached,
+               VolumeLeaderboardEntrySchema,
+               { source: 'redis.volume_leaderboard', key: CACHE_KEY }
+            );
+            if (
+               parsed.validJson &&
+               (parsed.items.length > 0 || parsed.skippedCount === 0)
+            ) {
+               if (parsed.skippedCount > 0) {
+                  await withTimeout(
+                     redis.del(CACHE_KEY),
+                     REDIS_OP_TIMEOUT_MS
+                  ).catch(() => undefined);
+               }
+               return parsed.items;
+            }
+            await withTimeout(redis.del(CACHE_KEY), REDIS_OP_TIMEOUT_MS).catch(
+               () => undefined
+            );
          }
       } catch (error) {
          logger.warn(

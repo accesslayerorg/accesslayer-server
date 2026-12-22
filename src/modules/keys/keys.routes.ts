@@ -203,7 +203,7 @@ import {
    getKeyPrice,
    KeyNotFoundError as PriceKeyNotFoundError,
 } from './key-price.service';
-import { getKeyTwap } from './key-twap-window.service';
+import { getKeyTwap, getKeyTwapHistory } from './key-twap-window.service';
 import { getTwapSnapshot } from './key-twap-snapshot.service';
 import {
    DEPTH_DEFAULT_LEVELS,
@@ -1223,15 +1223,62 @@ router.get('/:keyId/auction/bids', async (req, res, next) => {
 // observations than TWAP_MIN_OBSERVATIONS (or none has been indexed).
 
 const twapSnapshotQuerySchema = z.object({
-   window: z.enum(TWAP_WINDOWS, {
+   window: z.enum(['1h', '4h', '24h'], {
       errorMap: () => ({
          message: 'Invalid window param. Must be 1h, 4h, or 24h',
       }),
    }),
 });
 
+const twapHistoryQuerySchema = z.object({
+   window_seconds: z.coerce
+      .number()
+      .int('window_seconds must be an integer')
+      .positive('window_seconds must be positive'),
+});
+
 router.get('/:keyId/twap', async (req, res, next) => {
    const keyId = String(req.params.keyId);
+
+   if (req.query.window_seconds !== undefined) {
+      const historyParsed = twapHistoryQuerySchema.safeParse(req.query);
+      if (!historyParsed.success) {
+         sendError(
+            res,
+            422,
+            ErrorCode.UNPROCESSABLE_ENTITY,
+            'Invalid window_seconds param. Must be a positive integer',
+            zodIssuesToDetails(historyParsed.error.issues)
+         );
+         return;
+      }
+
+      try {
+         const creator = await prisma.creatorProfile.findFirst({
+            where: { OR: [{ id: keyId }, { handle: keyId }] },
+            select: { id: true },
+         });
+         if (!creator) {
+            sendNotFound(res, 'Key');
+            return;
+         }
+
+         const result = await getKeyTwapHistory(
+            creator.id,
+            historyParsed.data.window_seconds
+         );
+         if (!result) {
+            sendNotFound(res, 'Price history');
+            return;
+         }
+
+         sendSuccess(res, result);
+      } catch (error) {
+         next(error);
+      }
+      return;
+   }
+
    const parsed = twapSnapshotQuerySchema.safeParse(req.query);
    if (!parsed.success) {
       sendError(
