@@ -1,222 +1,222 @@
 groups:
-   - name: accesslayer_api
-     interval: 30s
-     labels:
-        team: backend
-        service: accesslayer-server
-     rules:
-        - alert: ApiHighErrorRate
-          expr: |
-             (
-               sum(rate(http_requests_total{status=~"5.."}[5m]))
-               /
-               clamp_min(sum(rate(http_requests_total[5m])), 1)
-             ) > 0.01
-          for: 5m
-          labels:
-             severity: critical
-             component: api
-          annotations:
-             summary: 'API 5xx error rate exceeds 1% load-test baseline'
-             description: '5xx error ratio is {{ $value | humanizePercentage }} over the last 5m (baseline from loadtest/smoke.js and soak.js is < 1%).'
-             runbook_url: 'docs/runbooks/api-errors.md'
+  - name: accesslayer_api
+    interval: 30s
+    labels:
+      team: backend
+      service: accesslayer-server
+    rules:
+      - alert: ApiHighErrorRate
+        expr: |
+          (
+            sum(rate(http_requests_total{status=~"5.."}[5m]))
+            /
+            clamp_min(sum(rate(http_requests_total[5m])), 1)
+          ) > 0.01
+        for: 5m
+        labels:
+          severity: critical
+          component: api
+        annotations:
+          summary: "API 5xx error rate exceeds 1% load-test baseline"
+          description: "5xx error ratio is {{ $value | humanizePercentage }} over the last 5m (baseline from loadtest/smoke.js and soak.js is < 1%)."
+          runbook_url: "docs/runbooks/api-errors.md"
 
-        - alert: ApiReadLatencyHigh
-          expr: |
-             histogram_quantile(
-               0.95,
-               sum by (le) (rate(http_request_duration_seconds_bucket{type="read"}[5m]))
-             ) > 0.3
-          for: 5m
-          labels:
-             severity: warning
-             component: api
-          annotations:
-             summary: 'API read route p95 latency exceeds 300ms'
-             description: 'Read route p95 latency is {{ $value }}s over 5m (loadtest baseline: p95 < 300ms).'
-             runbook_url: 'docs/runbooks/api-latency.md'
+      - alert: ApiReadLatencyHigh
+        expr: |
+          histogram_quantile(
+            0.95,
+            sum by (le) (rate(http_request_duration_seconds_bucket{type="read"}[5m]))
+          ) > 0.3
+        for: 5m
+        labels:
+          severity: warning
+          component: api
+        annotations:
+          summary: "API read route p95 latency exceeds 300ms"
+          description: "Read route p95 latency is {{ $value }}s over 5m (loadtest baseline: p95 < 300ms)."
+          runbook_url: "docs/runbooks/api-latency.md"
 
-        - alert: ApiWriteLatencyHigh
-          expr: |
-             histogram_quantile(
-               0.95,
-               sum by (le) (rate(http_request_duration_seconds_bucket{type="write"}[5m]))
-             ) > 0.6
-          for: 5m
-          labels:
-             severity: critical
-             component: api
-          annotations:
-             summary: 'API write route p95 latency exceeds 600ms'
-             description: 'Write route p95 latency is {{ $value }}s over 5m (loadtest baseline: p95 < 600ms).'
-             runbook_url: 'docs/runbooks/api-latency.md'
+      - alert: ApiWriteLatencyHigh
+        expr: |
+          histogram_quantile(
+            0.95,
+            sum by (le) (rate(http_request_duration_seconds_bucket{type="write"}[5m]))
+          ) > 0.6
+        for: 5m
+        labels:
+          severity: critical
+          component: api
+        annotations:
+          summary: "API write route p95 latency exceeds 600ms"
+          description: "Write route p95 latency is {{ $value }}s over 5m (loadtest baseline: p95 < 600ms)."
+          runbook_url: "docs/runbooks/api-latency.md"
 
-        - alert: ApiSearchLatencyHigh
-          expr: |
-             histogram_quantile(
-               0.95,
-               sum by (le) (rate(http_request_duration_seconds_bucket{route="/v1/keys/search"}[5m]))
-             ) > 0.4
-          for: 5m
-          labels:
-             severity: warning
-             component: api
-          annotations:
-             summary: 'Search route p95 latency exceeds 400ms'
-             description: 'GET /v1/keys/search p95 latency is {{ $value }}s over 5m (loadtest baseline: p95 < 400ms).'
-             runbook_url: 'docs/runbooks/api-latency.md'
+      - alert: ApiSearchLatencyHigh
+        expr: |
+          histogram_quantile(
+            0.95,
+            sum by (le) (rate(http_request_duration_seconds_bucket{route="/v1/keys/search"}[5m]))
+          ) > 0.4
+        for: 5m
+        labels:
+          severity: warning
+          component: api
+        annotations:
+          summary: "Search route p95 latency exceeds 400ms"
+          description: "GET /v1/keys/search p95 latency is {{ $value }}s over 5m (loadtest baseline: p95 < 400ms)."
+          runbook_url: "docs/runbooks/api-latency.md"
 
-   - name: accesslayer_indexer
-     interval: 30s
-     labels:
-        team: backend
-        service: accesslayer-server
-     rules:
-        - alert: IndexerLedgerLagHigh
-          expr: indexer_ledger_gap_last_size > 100
-          for: 5m
-          labels:
-             severity: critical
-             component: indexer
-          annotations:
-             summary: 'Indexer ledger lag exceeds 100 ledgers'
-             description: 'Indexer is {{ $value }} ledgers behind network head (matches SYNC_LAG_DEGRADATION_THRESHOLD = 100 in health.controllers.ts).'
-             runbook_url: 'docs/runbooks/indexer-lag.md'
+  - name: accesslayer_indexer
+    interval: 30s
+    labels:
+      team: backend
+      service: accesslayer-server
+    rules:
+      - alert: IndexerLedgerLagHigh
+        expr: indexer_ledger_gap_last_size > 100
+        for: 5m
+        labels:
+          severity: critical
+          component: indexer
+        annotations:
+          summary: "Indexer ledger lag exceeds 100 ledgers"
+          description: "Indexer is {{ $value }} ledgers behind network head (matches SYNC_LAG_DEGRADATION_THRESHOLD = 100 in health.controllers.ts)."
+          runbook_url: "docs/runbooks/indexer-lag.md"
 
-        - alert: IndexerLedgerGapDetected
-          expr: increase(indexer_ledger_gap_detected_total[10m]) > 0
-          for: 1m
-          labels:
-             severity: warning
-             component: indexer
-          annotations:
-             summary: 'Indexer detected a ledger sequence gap'
-             description: 'indexer_ledger_gap_detected_total increased by {{ $value }} in the last 10m.'
-             runbook_url: 'docs/runbooks/indexer-lag.md'
+      - alert: IndexerLedgerGapDetected
+        expr: increase(indexer_ledger_gap_detected_total[10m]) > 0
+        for: 1m
+        labels:
+          severity: warning
+          component: indexer
+        annotations:
+          summary: "Indexer detected a ledger sequence gap"
+          description: "indexer_ledger_gap_detected_total increased by {{ $value }} in the last 10m."
+          runbook_url: "docs/runbooks/indexer-lag.md"
 
-        - alert: RpcAllEndpointsDown
-          expr: (count(rpc_endpoint_up == 1) or vector(0)) == 0
-          for: 2m
-          labels:
-             severity: critical
-             component: rpc-pool
-          annotations:
-             summary: 'No Soroban RPC endpoints are healthy'
-             description: 'All configured Soroban RPC endpoints are marked down in rpc_endpoint_up.'
-             runbook_url: 'docs/runbooks/rpc-pool.md'
+      - alert: RpcAllEndpointsDown
+        expr: (count(rpc_endpoint_up == 1) or vector(0)) == 0
+        for: 2m
+        labels:
+          severity: critical
+          component: rpc-pool
+        annotations:
+          summary: "No Soroban RPC endpoints are healthy"
+          description: "All configured Soroban RPC endpoints are marked down in rpc_endpoint_up."
+          runbook_url: "docs/runbooks/rpc-pool.md"
 
-        - alert: RpcEndpointLatencyHigh
-          expr: rpc_endpoint_latency_seconds > 2
-          for: 5m
-          labels:
-             severity: warning
-             component: rpc-pool
-          annotations:
-             summary: 'Soroban RPC latency exceeds 2s on {{ $labels.endpoint }}'
-             description: 'RPC endpoint {{ $labels.endpoint }} latency is {{ $value }}s (above DB_QUERY_TIMEOUT_MS/RPC budget).'
-             runbook_url: 'docs/runbooks/rpc-pool.md'
+      - alert: RpcEndpointLatencyHigh
+        expr: rpc_endpoint_latency_seconds > 2
+        for: 5m
+        labels:
+          severity: warning
+          component: rpc-pool
+        annotations:
+          summary: "Soroban RPC latency exceeds 2s on {{ $labels.endpoint }}"
+          description: "RPC endpoint {{ $labels.endpoint }} latency is {{ $value }}s (above DB_QUERY_TIMEOUT_MS/RPC budget)."
+          runbook_url: "docs/runbooks/rpc-pool.md"
 
-        - alert: RpcFailoverSpike
-          expr: increase(rpc_failovers_total[10m]) > 10
-          for: 2m
-          labels:
-             severity: warning
-             component: rpc-pool
-          annotations:
-             summary: 'Soroban RPC failover rate spiked ({{ $labels.reason }})'
-             description: 'rpc_failovers_total{reason="{{ $labels.reason }}"} increased by {{ $value }} in 10m.'
-             runbook_url: 'docs/runbooks/rpc-pool.md'
+      - alert: RpcFailoverSpike
+        expr: increase(rpc_failovers_total[10m]) > 10
+        for: 2m
+        labels:
+          severity: warning
+          component: rpc-pool
+        annotations:
+          summary: "Soroban RPC failover rate spiked ({{ $labels.reason }})"
+          description: "rpc_failovers_total{reason=\"{{ $labels.reason }}\"} increased by {{ $value }} in 10m."
+          runbook_url: "docs/runbooks/rpc-pool.md"
 
-   - name: accesslayer_queues_and_workers
-     interval: 30s
-     labels:
-        team: backend
-        service: accesslayer-server
-     rules:
-        - alert: QueuePendingWarning
-          expr: accesslayer_queue_depth{state="pending"} > 500
-          for: 5m
-          labels:
-             severity: warning
-             component: queue
-          annotations:
-             summary: 'Queue {{ $labels.queue }} pending backlog exceeds 500'
-             description: 'Pending depth is {{ $value }} (threshold from src/utils/queue-metrics.utils.ts).'
-             runbook_url: 'docs/runbooks/queue-backlog.md'
+  - name: accesslayer_queues_and_workers
+    interval: 30s
+    labels:
+      team: backend
+      service: accesslayer-server
+    rules:
+      - alert: QueuePendingWarning
+        expr: accesslayer_queue_depth{state="pending"} > 500
+        for: 5m
+        labels:
+          severity: warning
+          component: queue
+        annotations:
+          summary: "Queue {{ $labels.queue }} pending backlog exceeds 500"
+          description: "Pending depth is {{ $value }} (threshold from src/utils/queue-metrics.utils.ts)."
+          runbook_url: "docs/runbooks/queue-backlog.md"
 
-        - alert: QueuePendingCritical
-          expr: accesslayer_queue_depth{state="pending"} > 2000
-          for: 5m
-          labels:
-             severity: critical
-             component: queue
-          annotations:
-             summary: 'Queue {{ $labels.queue }} pending backlog exceeds 2000'
-             description: 'Pending depth is {{ $value }}; worker may be stalled (src/utils/queue-metrics.utils.ts).'
-             runbook_url: 'docs/runbooks/queue-backlog.md'
+      - alert: QueuePendingCritical
+        expr: accesslayer_queue_depth{state="pending"} > 2000
+        for: 5m
+        labels:
+          severity: critical
+          component: queue
+        annotations:
+          summary: "Queue {{ $labels.queue }} pending backlog exceeds 2000"
+          description: "Pending depth is {{ $value }}; worker may be stalled (src/utils/queue-metrics.utils.ts)."
+          runbook_url: "docs/runbooks/queue-backlog.md"
 
-        - alert: QueueFailedWarning
-          expr: accesslayer_queue_depth{state="failed"} > 50
-          for: 5m
-          labels:
-             severity: warning
-             component: queue
-          annotations:
-             summary: 'Queue {{ $labels.queue }} failed items exceed 50'
-             description: 'Failed depth is {{ $value }}; retry budget is draining (src/utils/queue-metrics.utils.ts).'
-             runbook_url: 'docs/runbooks/queue-backlog.md'
+      - alert: QueueFailedWarning
+        expr: accesslayer_queue_depth{state="failed"} > 50
+        for: 5m
+        labels:
+          severity: warning
+          component: queue
+        annotations:
+          summary: "Queue {{ $labels.queue }} failed items exceed 50"
+          description: "Failed depth is {{ $value }}; retry budget is draining (src/utils/queue-metrics.utils.ts)."
+          runbook_url: "docs/runbooks/queue-backlog.md"
 
-        - alert: QueueFailedCritical
-          expr: accesslayer_queue_depth{state="failed"} > 200
-          for: 5m
-          labels:
-             severity: critical
-             component: queue
-          annotations:
-             summary: 'Queue {{ $labels.queue }} failed items exceed 200'
-             description: 'Failed depth is {{ $value }}; manual intervention required (src/utils/queue-metrics.utils.ts).'
-             runbook_url: 'docs/runbooks/queue-backlog.md'
+      - alert: QueueFailedCritical
+        expr: accesslayer_queue_depth{state="failed"} > 200
+        for: 5m
+        labels:
+          severity: critical
+          component: queue
+        annotations:
+          summary: "Queue {{ $labels.queue }} failed items exceed 200"
+          description: "Failed depth is {{ $value }}; manual intervention required (src/utils/queue-metrics.utils.ts)."
+          runbook_url: "docs/runbooks/queue-backlog.md"
 
-        - alert: QueueDlqNonEmpty
-          expr: accesslayer_queue_depth{state="dlq"} > 0
-          for: 2m
-          labels:
-             severity: warning
-             component: queue
-          annotations:
-             summary: 'Queue {{ $labels.queue }} has dead-letter items'
-             description: 'DLQ depth is {{ $value }}; poisoned events require inspection.'
-             runbook_url: 'docs/runbooks/queue-backlog.md'
+      - alert: QueueDlqNonEmpty
+        expr: accesslayer_queue_depth{state="dlq"} > 0
+        for: 2m
+        labels:
+          severity: warning
+          component: queue
+        annotations:
+          summary: "Queue {{ $labels.queue }} has dead-letter items"
+          description: "DLQ depth is {{ $value }}; poisoned events require inspection."
+          runbook_url: "docs/runbooks/queue-backlog.md"
 
-        - alert: OrderKeeperStalled
-          expr: increase(accesslayer_keeper_fills_total[15m]) == 0 and accesslayer_queue_depth{queue="orders",state="pending"} > 0
-          for: 10m
-          labels:
-             severity: critical
-             component: worker
-          annotations:
-             summary: 'Order keeper worker has not filled pending orders'
-             description: 'No keeper fills recorded in 15m while orders queue has pending depth.'
-             runbook_url: 'docs/runbooks/worker-failures.md'
+      - alert: OrderKeeperStalled
+        expr: increase(accesslayer_keeper_fills_total[15m]) == 0 and accesslayer_queue_depth{queue="orders",state="pending"} > 0
+        for: 10m
+        labels:
+          severity: critical
+          component: worker
+        annotations:
+          summary: "Order keeper worker has not filled pending orders"
+          description: "No keeper fills recorded in 15m while orders queue has pending depth."
+          runbook_url: "docs/runbooks/worker-failures.md"
 
-        - alert: RetentionWorkerStalled
-          expr: increase(accesslayer_retention_rows_deleted_total[24h]) == 0
-          for: 1h
-          labels:
-             severity: warning
-             component: worker
-          annotations:
-             summary: 'Retention worker deleted no rows in 24h'
-             description: 'Verify retention worker is running and not blocked on DB locks or errors.'
-             runbook_url: 'docs/runbooks/worker-failures.md'
+      - alert: RetentionWorkerStalled
+        expr: increase(accesslayer_retention_rows_deleted_total[24h]) == 0
+        for: 1h
+        labels:
+          severity: warning
+          component: worker
+        annotations:
+          summary: "Retention worker deleted no rows in 24h"
+          description: "Verify retention worker is running and not blocked on DB locks or errors."
+          runbook_url: "docs/runbooks/worker-failures.md"
 
-        - alert: MetricsScrapeDown
-          expr: up{job="accesslayer-server"} == 0
-          for: 2m
-          labels:
-             severity: critical
-             component: worker
-          annotations:
-             summary: 'Access Layer server metrics scrape target is down'
-             description: 'Prometheus cannot scrape /api/v1/metrics for 2m.'
-             runbook_url: 'docs/runbooks/worker-failures.md'
+      - alert: MetricsScrapeDown
+        expr: up{job="accesslayer-server"} == 0
+        for: 2m
+        labels:
+          severity: critical
+          component: worker
+        annotations:
+          summary: "Access Layer server metrics scrape target is down"
+          description: "Prometheus cannot scrape /api/v1/metrics for 2m."
+          runbook_url: "docs/runbooks/worker-failures.md"

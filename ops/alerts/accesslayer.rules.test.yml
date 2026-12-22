@@ -1,116 +1,116 @@
 rule_files:
-   - accesslayer.rules.yml
+  - accesslayer.rules.yml
 
 evaluation_interval: 1m
 
 tests:
-   - interval: 1m
-     input_series:
-        - series: 'http_requests_total{status="500"}'
-          values: '0+10x15'
-        - series: 'http_requests_total{status="200"}'
-          values: '0+90x15'
-     alert_rule_test:
-        - eval_time: 10m
-          alertname: ApiHighErrorRate
-          exp_alerts:
-             - exp_labels:
-                  team: backend
-                  service: accesslayer-server
-                  severity: critical
-                  component: api
-               exp_annotations:
-                  summary: 'API 5xx error rate exceeds 1% load-test baseline'
-                  description: '5xx error ratio is 10% over the last 5m (baseline from loadtest/smoke.js and soak.js is < 1%).'
-                  runbook_url: 'docs/runbooks/api-errors.md'
+  - interval: 1m
+    input_series:
+      - series: 'http_requests_total{status="500"}'
+        values: '0+10x15'
+      - series: 'http_requests_total{status="200"}'
+        values: '0+90x15'
+    alert_rule_test:
+      - eval_time: 10m
+        alertname: ApiHighErrorRate
+        exp_alerts:
+          - exp_labels:
+              team: backend
+              service: accesslayer-server
+              severity: critical
+              component: api
+            exp_annotations:
+              summary: "API 5xx error rate exceeds 1% load-test baseline"
+              description: "5xx error ratio is 10% over the last 5m (baseline from loadtest/smoke.js and soak.js is < 1%)."
+              runbook_url: "docs/runbooks/api-errors.md"
 
-   - interval: 1m
-     input_series:
-        - series: 'indexer_ledger_gap_last_size'
-          values: '150x10'
-     alert_rule_test:
-        - eval_time: 6m
-          alertname: IndexerLedgerLagHigh
-          exp_alerts:
-             - exp_labels:
-                  team: backend
-                  service: accesslayer-server
-                  severity: critical
-                  component: indexer
-               exp_annotations:
-                  summary: 'Indexer ledger lag exceeds 100 ledgers'
-                  description: 'Indexer is 150 ledgers behind network head (matches SYNC_LAG_DEGRADATION_THRESHOLD = 100 in health.controllers.ts).'
-                  runbook_url: 'docs/runbooks/indexer-lag.md'
+  - interval: 1m
+    input_series:
+      - series: 'indexer_ledger_gap_last_size'
+        values: '150x10'
+    alert_rule_test:
+      - eval_time: 6m
+        alertname: IndexerLedgerLagHigh
+        exp_alerts:
+          - exp_labels:
+              team: backend
+              service: accesslayer-server
+              severity: critical
+              component: indexer
+            exp_annotations:
+              summary: "Indexer ledger lag exceeds 100 ledgers"
+              description: "Indexer is 150 ledgers behind network head (matches SYNC_LAG_DEGRADATION_THRESHOLD = 100 in health.controllers.ts)."
+              runbook_url: "docs/runbooks/indexer-lag.md"
 
-   - interval: 1m
-     input_series:
-        - series: 'accesslayer_queue_depth{queue="indexer",state="pending"}'
-          values: '2500x10'
-        - series: 'accesslayer_queue_depth{queue="indexer",state="dlq"}'
-          values: '3x10'
-     alert_rule_test:
-        - eval_time: 6m
-          alertname: QueuePendingCritical
-          exp_alerts:
-             - exp_labels:
-                  team: backend
-                  service: accesslayer-server
-                  severity: critical
-                  component: queue
-                  queue: indexer
-                  state: pending
-               exp_annotations:
-                  summary: 'Queue indexer pending backlog exceeds 2000'
-                  description: 'Pending depth is 2500; worker may be stalled (src/utils/queue-metrics.utils.ts).'
-                  runbook_url: 'docs/runbooks/queue-backlog.md'
-        - eval_time: 3m
-          alertname: QueueDlqNonEmpty
-          exp_alerts:
-             - exp_labels:
-                  team: backend
-                  service: accesslayer-server
-                  severity: warning
-                  component: queue
-                  queue: indexer
-                  state: dlq
-               exp_annotations:
-                  summary: 'Queue indexer has dead-letter items'
-                  description: 'DLQ depth is 3; poisoned events require inspection.'
-                  runbook_url: 'docs/runbooks/queue-backlog.md'
+  - interval: 1m
+    input_series:
+      - series: 'accesslayer_queue_depth{queue="indexer",state="pending"}'
+        values: '2500x10'
+      - series: 'accesslayer_queue_depth{queue="indexer",state="dlq"}'
+        values: '3x10'
+    alert_rule_test:
+      - eval_time: 6m
+        alertname: QueuePendingCritical
+        exp_alerts:
+          - exp_labels:
+              team: backend
+              service: accesslayer-server
+              severity: critical
+              component: queue
+              queue: indexer
+              state: pending
+            exp_annotations:
+              summary: "Queue indexer pending backlog exceeds 2000"
+              description: "Pending depth is 2500; worker may be stalled (src/utils/queue-metrics.utils.ts)."
+              runbook_url: "docs/runbooks/queue-backlog.md"
+      - eval_time: 3m
+        alertname: QueueDlqNonEmpty
+        exp_alerts:
+          - exp_labels:
+              team: backend
+              service: accesslayer-server
+              severity: warning
+              component: queue
+              queue: indexer
+              state: dlq
+            exp_annotations:
+              summary: "Queue indexer has dead-letter items"
+              description: "DLQ depth is 3; poisoned events require inspection."
+              runbook_url: "docs/runbooks/queue-backlog.md"
 
-   - interval: 1m
-     input_series:
-        - series: 'up{job="accesslayer-server"}'
-          values: '0x5'
-     alert_rule_test:
-        - eval_time: 3m
-          alertname: MetricsScrapeDown
-          exp_alerts:
-             - exp_labels:
-                  team: backend
-                  service: accesslayer-server
-                  severity: critical
-                  component: worker
-                  job: accesslayer-server
-               exp_annotations:
-                  summary: 'Access Layer server metrics scrape target is down'
-                  description: 'Prometheus cannot scrape /api/v1/metrics for 2m.'
-                  runbook_url: 'docs/runbooks/worker-failures.md'
+  - interval: 1m
+    input_series:
+      - series: 'up{job="accesslayer-server"}'
+        values: '0x5'
+    alert_rule_test:
+      - eval_time: 3m
+        alertname: MetricsScrapeDown
+        exp_alerts:
+          - exp_labels:
+              team: backend
+              service: accesslayer-server
+              severity: critical
+              component: worker
+              job: accesslayer-server
+            exp_annotations:
+              summary: "Access Layer server metrics scrape target is down"
+              description: "Prometheus cannot scrape /api/v1/metrics for 2m."
+              runbook_url: "docs/runbooks/worker-failures.md"
 
-   - interval: 1m
-     input_series:
-        - series: 'rpc_endpoint_up{endpoint="https://rpc-1.example"}'
-          values: '0x5'
-     alert_rule_test:
-        - eval_time: 3m
-          alertname: RpcAllEndpointsDown
-          exp_alerts:
-             - exp_labels:
-                  team: backend
-                  service: accesslayer-server
-                  severity: critical
-                  component: rpc-pool
-               exp_annotations:
-                  summary: 'No Soroban RPC endpoints are healthy'
-                  description: 'All configured Soroban RPC endpoints are marked down in rpc_endpoint_up.'
-                  runbook_url: 'docs/runbooks/rpc-pool.md'
+  - interval: 1m
+    input_series:
+      - series: 'rpc_endpoint_up{endpoint="https://rpc-1.example"}'
+        values: '0x5'
+    alert_rule_test:
+      - eval_time: 3m
+        alertname: RpcAllEndpointsDown
+        exp_alerts:
+          - exp_labels:
+              team: backend
+              service: accesslayer-server
+              severity: critical
+              component: rpc-pool
+            exp_annotations:
+              summary: "No Soroban RPC endpoints are healthy"
+              description: "All configured Soroban RPC endpoints are marked down in rpc_endpoint_up."
+              runbook_url: "docs/runbooks/rpc-pool.md"
