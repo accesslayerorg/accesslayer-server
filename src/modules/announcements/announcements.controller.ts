@@ -82,7 +82,7 @@ export async function httpCreateAnnouncement(
       }
 
       const wallet = extractWalletFromRequest(req);
-      const result = await createAnnouncement(String(keyId), parsed.data, wallet);
+      const result = await createAnnouncement(keyId, parsed.data, wallet);
       sendSuccess(res, result, 201);
    } catch (error) {
       if (error instanceof AnnouncementValidationError) {
@@ -123,7 +123,7 @@ export async function httpUpdateAnnouncement(
          sendValidationError(
             res,
             'Invalid announcement request',
-            parsed.error.issues.map((issue) => ({
+            parsed.error.issues.map(issue => ({
                field: issue.path.join('.'),
                message: issue.message,
             }))
@@ -203,7 +203,7 @@ export async function httpListAnnouncements(
          return;
       }
 
-      const result = await listAnnouncements(String(keyId), parsedStatus.data);
+      const result = await listAnnouncements(keyId, parsedStatus.data);
       sendSuccess(res, result, 200);
    } catch (error) {
       next(error);
