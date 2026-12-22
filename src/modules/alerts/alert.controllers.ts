@@ -57,6 +57,10 @@ export async function httpCreateAlert(
       }
 
       const alert = await createAlert({ ...parsed.data, wallet_address: walletAddress });
+      const alert = await createAlert({
+         ...parsed.data,
+         wallet_address: walletAddress,
+      });
       sendSuccess(res, alert, 201);
    } catch (error) {
       if (error instanceof AlertConflictError) {

@@ -1,3 +1,4 @@
+import { NextFunction, Response } from 'express';
 import { AsyncController } from '../../types/auth.types';
 import { AdminRequest } from '../../middlewares/admin-guard.middleware';
 import { sendSuccess, sendValidationError, sendNotFound } from '../../utils/api-response.utils';
@@ -31,6 +32,11 @@ export const httpGetFreezeHistory: AsyncController = async (req, res, next) => {
 };
 
 export const httpEmergencyFreeze: AsyncController = async (req, res, next) => {
+export const httpEmergencyFreeze = async (
+  req: AdminRequest,
+  res: Response,
+  next: NextFunction
+) => {
   try {
     const adminReq = req as AdminRequest;
     const params = KeyIdParamSchema.safeParse(req.params);
@@ -39,11 +45,19 @@ export const httpEmergencyFreeze: AsyncController = async (req, res, next) => {
     if (!body.success) return sendValidationError(res, 'Invalid body', body.error.issues.map(i => ({ field: i.path.join('.'), message: i.message })));
     if (!adminReq.adminId) return sendValidationError(res, 'Admin id missing');
     const status = await emergencyFreeze(params.data.keyId, body.data.reason, adminReq.adminId);
+    const adminId = req.adminId;
+    if (!adminId) return sendValidationError(res, 'Admin id missing');
+    const status = await emergencyFreeze(params.data.keyId, body.data.reason, adminId);
     sendSuccess(res, status, 201, 'Key frozen');
   } catch (e) { next(e); }
 };
 
 export const httpInitiateUnfreeze: AsyncController = async (req, res, next) => {
+export const httpInitiateUnfreeze = async (
+  req: AdminRequest,
+  res: Response,
+  next: NextFunction
+) => {
   try {
     const adminReq = req as AdminRequest;
     const params = KeyIdParamSchema.safeParse(req.params);
@@ -52,6 +66,9 @@ export const httpInitiateUnfreeze: AsyncController = async (req, res, next) => {
     if (!body.success) return sendValidationError(res, 'Invalid body', body.error.issues.map(i => ({ field: i.path.join('.'), message: i.message })));
     if (!adminReq.adminId) return sendValidationError(res, 'Admin id missing');
     const status = await initiateUnfreeze(params.data.keyId, adminReq.adminId, body.data.reason);
+    const adminId = req.adminId;
+    if (!adminId) return sendValidationError(res, 'Admin id missing');
+    const status = await initiateUnfreeze(params.data.keyId, adminId, body.data.reason);
     sendSuccess(res, status, 202, 'Unfreeze proposal created');
   } catch (e) { next(e); }
 };
