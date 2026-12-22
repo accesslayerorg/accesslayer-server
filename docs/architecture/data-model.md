@@ -2,7 +2,7 @@
 
 Generated from [prisma/schema](../../prisma/schema). Run `pnpm docs:data-model` to regenerate.
 
-<!-- Schema SHA-256: eb906e8f0c2d3f59f3dc829c80230ff10a0c2bbbe3a4abc0d16c1b7dd2dc58c7 -->
+<!-- Schema SHA-256: 0dc20904803016aa2a7f4db35422191e19458685e16d6fcc8dd1abd1b893e017 -->
 
 ## Domains
 
@@ -4595,6 +4595,28 @@ Cached account funding source: the account that issued the `create_account` oper
 
 [Schema source](../../prisma/schema/revenue.prisma)
 
+### CreatorRevenueEvent
+
+Idempotent creator revenue ledger populated by indexers and confirmed claims.
+
+| Field | Type | Attributes | Description |
+| --- | --- | --- | --- |
+| `id` | `String` | `@id @default(cuid())` |  |
+| `wallet` | `String` |  |  |
+| `type` | `String` |  |  |
+| `amount` | `Decimal` | `@db.Decimal(30, 0)` |  |
+| `timestamp` | `DateTime` |  |  |
+| `txHash` | `String` |  |  |
+| `eventIndex` | `Int` | `@default(0)` |  |
+| `sources` | `Json?` |  |  |
+| `createdAt` | `DateTime` | `@default(now())` |  |
+
+**Model attributes**
+
+- `@@unique([txHash, eventIndex])`
+- `@@index([wallet, timestamp(sort: Desc), id(sort: Desc)])`
+- `@@map("creator_revenue_events")`
+
 ### RevenueCycle
 
 One distribution cycle of the protocol revenue pool. Finalized (snapshot) when the cycle first ends and is read/claimed — kept as an audit trail of the fees aggregated into the pool for that window.
@@ -4895,6 +4917,24 @@ No FK to the read model: terminal events can arrive ahead of their schedule.
 
 - `@@index([recipient, seenAt])`
 - `@@index([sender])`
+
+### KeyPostReaction
+
+| Field | Type | Attributes | Description |
+| --- | --- | --- | --- |
+| `id` | `String` | `@id @default(cuid())` |  |
+| `keyId` | `String` | `@map("key_id")` |  |
+| `postId` | `String` | `@map("post_id")` |  |
+| `wallet` | `String` |  |  |
+| `emoji` | `String` |  |  |
+| `createdAt` | `DateTime` | `@default(now()) @map("created_at")` |  |
+| `updatedAt` | `DateTime` | `@updatedAt @map("updated_at")` |  |
+
+**Model attributes**
+
+- `@@unique([wallet, postId])`
+- `@@index([keyId, postId])`
+- `@@map("key_post_reactions")`
 
 ## screener.prisma
 
