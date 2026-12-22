@@ -55,7 +55,7 @@ item is fast — the goal is fewer broken deploys, not more process.
 - [ ] Deploy to staging first; smoke-test:
    - `GET /api/v1/health` returns `200`.
    - `GET /api/v1/health/ready` returns `200` (DB reachable, indexer in sync).
-   - `GET /api/v1/health/detailed` shows no degraded checks.
+   - `GET /api/v1/health/detailed` (with admin/internal auth) shows no degraded checks.
    - Hit at least one read path (`GET /api/v1/creators`) and one write path
      (`PUT /api/v1/creators/:creatorId/profile` with a wallet you own).
 - [ ] Deploy production with rolling restart; **do not** fast-fail the old
@@ -68,7 +68,7 @@ item is fast — the goal is fewer broken deploys, not more process.
 
 - [ ] Verify migrations actually ran: `pnpm exec prisma migrate status`
       in the deployed environment shows no pending migrations.
-- [ ] Check `GET /api/v1/health/detailed` shows every dependency healthy.
+- [ ] Check `GET /api/v1/health/detailed` (admin/internal auth) shows every dependency healthy.
 - [ ] Confirm a representative sample of recent requests in the access log
       look normal (no 5xx spike, no auth blowback).
 - [ ] Update the release notes / changelog with the deployed SHA.
