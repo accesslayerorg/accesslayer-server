@@ -2,7 +2,7 @@
 
 Generated from [prisma/schema](../../prisma/schema). Run `pnpm docs:data-model` to regenerate.
 
-<!-- Schema SHA-256: c4d63db8927fcadea969027e67715bfcd8d03750156bf9d62e25f1b7dc8aba57 -->
+<!-- Schema SHA-256: 4de518a174ab2ec430c8b9acdf7e40868c1db2e0f3853017113a45f5bfdf30ef -->
 
 ## Domains
 
@@ -66,6 +66,7 @@ Generated from [prisma/schema](../../prisma/schema). Run `pnpm docs:data-model` 
 - [key-leaderboard.prisma](#key-leaderboardprisma)
 - [key-lp-rewards.prisma](#key-lp-rewardsprisma)
 - [key-metadata.prisma](#key-metadataprisma)
+- [key-price-snapshot.prisma](#key-price-snapshotprisma)
 - [key-registration.prisma](#key-registrationprisma)
 - [key-report.prisma](#key-reportprisma)
 - [key-retirement.prisma](#key-retirementprisma)
@@ -3108,6 +3109,31 @@ A claim of accrued rewards. Created atomically with the position's claimedReward
 - `@@unique([keyId, txHash, ledger])`
 - `@@index([keyId, supplyAtCrossing])`
 - `@@map("key_milestones")`
+
+## key-price-snapshot.prisma
+
+[Schema source](../../prisma/schema/key-price-snapshot.prisma)
+
+### KeyPriceSnapshot
+
+| Field | Type | Attributes | Description |
+| --- | --- | --- | --- |
+| `id` | `String` | `@id @default(cuid())` |  |
+| `keyId` | `String` |  | Key ID (CreatorProfile.id) the snapshot belongs to. |
+| `price` | `BigInt` |  | Price in stroops at snapshot time. |
+| `supply` | `BigInt` | `@default(0)` | Circulating supply immediately after the trade. |
+| `direction` | `String` | `@default("BUY")` | Trade direction that produced this snapshot. |
+| `recordedAt` | `DateTime` | `@default(now())` | When the price observation was recorded on chain. |
+| `ledger` | `Int?` |  | Ledger sequence the observation came from, when available. |
+| `txHash` | `String?` |  | Transaction hash the observation came from, when available. |
+| `eventIndex` | `Int?` |  | Event index within the transaction, when available. |
+| `indexedAt` | `DateTime` | `@default(now())` |  |
+
+**Model attributes**
+
+- `@@index([keyId, recordedAt])`
+- `@@index([ledger])`
+- `@@map("key_price_snapshots")`
 
 ## key-registration.prisma
 
