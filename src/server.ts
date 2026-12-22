@@ -1,3 +1,4 @@
+import { startBundleExpiryJob, stopBundleExpiryJob } from './jobs/bundle-expiry.job';
 /// <reference types="node" />
 import app from './app';
 
@@ -203,6 +204,7 @@ async function startServer() {
       startAccountLifecycleWorker();
       startPartitionManagerWorker();
       startCampaignCronJobs();
+      startBundleExpiryJob();
       startAnnouncementPublisherWorker();
       startLpRewardAccrualJob();
       startRefreshKeyMetricsJob();
@@ -259,6 +261,7 @@ function createGracefulShutdownHandler(server: ReturnType<typeof app.listen>) {
       stopAccountLifecycleWorker();
       stopPartitionManagerWorker();
       stopCampaignCronJobs();
+      stopBundleExpiryJob();
       stopAnnouncementPublisherWorker();
       stopLpRewardAccrualJob();
       stopRefreshKeyMetricsJob();
