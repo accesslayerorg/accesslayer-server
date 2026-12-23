@@ -79,6 +79,7 @@ import tradingRouter from './trading/multi-buy.routes';
 import sequencerRouter from './admin/sequencer.routes';
 import keysRouter from './keys/keys.routes';
 import activityHeatmapRouter from './keys/activity-heatmap.routes';
+import keyFeeTierRouter from './keys/key-fee-tier.routes';
 import commitRevealLaunchRouter from './keys/commit-reveal-launch.routes';
 import launchesRouter from './keys/launches.routes';
 import cooldownRouter from './keys/cooldown.routes';
@@ -204,6 +205,9 @@ router.use('/keys', routeBodySizeLimit('default'), relatedKeysRouter);
 // /:keyId/unfreeze fall through to freeze handlers if keysRouter doesn't own
 // them. Both share the same body-size group.
 router.use('/keys', routeBodySizeLimit('default'), keysRouter);
+// #1534: per-wallet fee discount tier for a key. Mounted before the routers
+// that own other /:keyId sub-paths so /:keyId/fee-tier resolves here.
+router.use('/keys', routeBodySizeLimit('default'), keyFeeTierRouter);
 router.use('/keys', routeBodySizeLimit('default'), activityHeatmapRouter);
 router.use('/keys', routeBodySizeLimit('default'), commitRevealLaunchRouter);
 router.use('/keys', routeBodySizeLimit('default'), keyPassEventsRouter);
