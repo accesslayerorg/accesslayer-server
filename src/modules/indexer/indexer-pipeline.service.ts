@@ -1074,6 +1074,19 @@ export async function processIndexerEvents(
       await processPriceCeilingEvents(priceCeilingEvents);
    }
 
+   // InstalmentPaid (#1177). Awaited before the cursor moves: if this throws,
+   // the cursor stays put and the whole batch is redelivered, which is what
+   // keeps the invoice instalment schedule free of gaps.
+   const { isInstalmentPaidEvent, processInstalmentPaidEvents } = await import(
+      './invoice-instalment-indexer.service'
+   );
+   const instalmentEvents = events.filter(event =>
+      isInstalmentPaidEvent(event)
+   );
+   if (instalmentEvents.length > 0) {
+      await processInstalmentPaidEvents(instalmentEvents);
+   }
+
    if (options.advanceCursor !== false)
       await advanceIndexerCursorForBatch(events);
 }
