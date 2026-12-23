@@ -12,6 +12,10 @@ import {
    parseInvoiceIds,
 } from './invoice.schemas';
 import { getInvoiceComparison, InvoiceNotFoundError } from './invoice.service';
+import {
+   getInvoiceSchedule,
+   getNextInstalment,
+} from './invoice-schedule.service';
 
 /**
  * GET /invoices/compare?ids=<idA>,<idB>
@@ -58,6 +62,56 @@ export const httpGetInvoiceComparison: AsyncController = async (
    try {
       const comparison = await getInvoiceComparison(ids);
       return sendSuccess(res, comparison);
+   } catch (error) {
+      if (error instanceof InvoiceNotFoundError) {
+         return sendNotFound(res, 'Invoice');
+      }
+      return next(error);
+   }
+};
+
+/**
+ * GET /invoices/:invoiceId/schedule
+ *
+ * Returns every instalment for the invoice with its amount, due date, paid
+ * timestamp and request-time status (PAID / OVERDUE / PENDING). Responses are
+ * served from the 60s schedule cache that the indexer invalidates per invoice.
+ */
+export const httpGetInvoiceSchedule: AsyncController = async (
+   req,
+   res,
+   next
+) => {
+   try {
+      const schedule = await getInvoiceSchedule(String(req.params.invoiceId));
+      return sendSuccess(res, schedule);
+   } catch (error) {
+      if (error instanceof InvoiceNotFoundError) {
+         return sendNotFound(res, 'Invoice');
+      }
+      return next(error);
+   }
+};
+
+/**
+ * GET /invoices/:invoiceId/schedule/next
+ *
+ * Returns the next unpaid instalment for the invoice. Responds 404 when the
+ * invoice does not exist or every instalment has already been paid.
+ */
+export const httpGetNextInstalment: AsyncController = async (
+   req,
+   res,
+   next
+) => {
+   try {
+      const nextInstalment = await getNextInstalment(
+         String(req.params.invoiceId)
+      );
+      if (!nextInstalment) {
+         return sendNotFound(res, 'Next instalment');
+      }
+      return sendSuccess(res, nextInstalment);
    } catch (error) {
       if (error instanceof InvoiceNotFoundError) {
          return sendNotFound(res, 'Invoice');

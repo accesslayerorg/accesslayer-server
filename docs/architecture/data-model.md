@@ -3,6 +3,7 @@
 Generated from [prisma/schema](../../prisma/schema). Run `pnpm docs:data-model` to regenerate.
 
 <!-- Schema SHA-256: ff612eb727c6e44889a8297de195a7948e004f3a89fdc008c5d46658182bd63b -->
+<!-- Schema SHA-256: 4f1a4921fccb273c8c9171d8ba011caac97e2bf5cd13bd1dcc6544cf27ae2c3f -->
 
 ## Domains
 
@@ -2592,6 +2593,30 @@ The immutable signed envelope enforces the price limit on chain. A worker may re
 
 - `@@index([sellerWallet])`
 - `@@index([status])`
+
+### InstalmentPayment
+
+Instalment payment schedule indexed from InstalmentPaid contract events (#1177).  - One row per (invoiceId, instalmentNumber); the InstalmentPaid event both defines the instalment (amount, dueDate) and records its payment (paidAt, txHash, ledger). Replays and overlapping ingestion windows are idempotent because the upsert is keyed on the schedule identity rather than the event. - `paidAt` is null until the instalment is paid, so paid / pending / overdue status is derived at request time from `paidAt` and `dueDate`. - `invoiceId` is intentionally NOT a foreign key: an event can arrive before the invoice itself has been indexed, and a FK would reject it, leaving a permanent gap in the schedule.
+
+| Field | Type | Attributes | Description |
+| --- | --- | --- | --- |
+| `id` | `String` | `@id @default(cuid())` |  |
+| `invoiceId` | `String` |  |  |
+| `instalmentNumber` | `Int` |  | 1-based position of the instalment within the invoice schedule. |
+| `amount` | `Decimal` | `@default(0)` | Amount due for this instalment. |
+| `dueDate` | `DateTime` |  | When the instalment is due (from the event / schedule). |
+| `paidAt` | `DateTime?` |  | When the instalment was paid; null while unpaid. |
+| `txHash` | `String?` |  | Transaction that settled the instalment; null while unpaid. |
+| `ledger` | `Int?` |  | Ledger the payment was observed in; null while unpaid. |
+| `eventIndex` | `Int?` |  | Event position within the transaction; null while unpaid. |
+| `createdAt` | `DateTime` | `@default(now())` |  |
+| `updatedAt` | `DateTime` | `@updatedAt` |  |
+
+**Model attributes**
+
+- `@@unique([invoiceId, instalmentNumber])`
+- `@@index([invoiceId, dueDate])`
+- `@@map("instalment_payments")`
 
 ## issuer-verification.prisma
 
