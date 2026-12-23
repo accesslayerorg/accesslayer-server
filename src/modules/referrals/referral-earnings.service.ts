@@ -9,6 +9,10 @@
 import { Prisma } from '@prisma/client';
 import { prisma } from '../../utils/prisma.utils';
 import {
+   decimalToStroops,
+   stroopsToXlmNumber,
+} from '../../utils/stroops.utils';
+import {
    cacheInvalidate,
    cacheGetJson,
    cacheSetJson,
@@ -54,6 +58,8 @@ export interface ReferralEarningInput {
    sourceWallet: string;
    tier: number;
    amount: number;
+   /** Reward amount in integer stroops (preferred over the legacy XLM number). */
+   amountStroops?: bigint;
    txHash: string;
    eventIndex: number;
    ledger: number;
@@ -81,6 +87,9 @@ export async function recordReferralEarning(
          sourceWallet: input.sourceWallet,
          tier: input.tier,
          amount: input.amount,
+         amountStroops:
+            input.amountStroops ??
+            decimalToStroops(input.amount.toFixed(7)),
          txHash: input.txHash,
          eventIndex: input.eventIndex,
          ledger: input.ledger,
@@ -146,7 +155,11 @@ export async function getReferralEarnings(
       items: page.map(row => ({
          id: row.id,
          tier: row.tier,
-         amount: Number(row.amount),
+         amount: stroopsToXlmNumber(
+            row.amountStroops !== null && row.amountStroops !== undefined
+               ? BigInt(row.amountStroops)
+               : decimalToStroops(String(row.amount))
+         ),
          sourceWallet: row.sourceWallet,
          earnedAt: row.earnedAt.toISOString(),
          txHash: row.txHash ?? null,
@@ -183,13 +196,13 @@ export async function getReferralEarningsSummary(
    const [total, tierGroups, sourceWallets] = await Promise.all([
       prisma.referralEarning.aggregate({
          where,
-         _sum: { amount: true },
+         _sum: { amount: true, amountStroops: true },
          _count: { _all: true },
       }),
       prisma.referralEarning.groupBy({
          by: ['tier'],
          where,
-         _sum: { amount: true },
+         _sum: { amount: true, amountStroops: true },
       }),
       prisma.referralEarning.findMany({
          where,
@@ -198,16 +211,28 @@ export async function getReferralEarningsSummary(
       }),
    ]);
 
+   const toStroops = (sum: {
+      amountStroops?: bigint | number | null;
+      amount?: unknown;
+   }): bigint =>
+      sum.amountStroops !== null && sum.amountStroops !== undefined
+         ? BigInt(sum.amountStroops)
+         : decimalToStroops(String(sum.amount ?? '0'));
+
    const tiers = { tier1: 0, tier2: 0, tier3: 0 };
    for (const group of tierGroups) {
-      const amount = Number(group._sum.amount ?? 0);
+      const amount = stroopsToXlmNumber(
+         toStroops(group._sum as { amountStroops?: bigint | null; amount?: unknown })
+      );
       if (group.tier === 1) tiers.tier1 = amount;
       else if (group.tier === 2) tiers.tier2 = amount;
       else if (group.tier === 3) tiers.tier3 = amount;
    }
 
    const summary: ReferralEarningsSummary = {
-      totalEarnings: Number(total._sum.amount ?? 0),
+      totalEarnings: stroopsToXlmNumber(
+         toStroops(total._sum as { amountStroops?: bigint | null; amount?: unknown })
+      ),
       earningsCount: total._count._all,
       referredWalletCount: sourceWallets.length,
       tiers,

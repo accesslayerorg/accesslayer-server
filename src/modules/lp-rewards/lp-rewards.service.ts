@@ -7,6 +7,7 @@
 
 import { prisma } from '../../utils/prisma.utils';
 import {
+   InvalidLpAmountError,
    formatScaled,
    minBigInt,
    parseScaled,
@@ -30,6 +31,15 @@ export class KeyLpPositionNotFoundError extends Error {
    constructor(keyId: string, wallet: string) {
       super(`No LP position for wallet ${wallet} on key ${keyId}`);
       this.name = 'KeyLpPositionNotFoundError';
+   }
+}
+
+export class KeyLpPositionAlreadyRegisteredError extends Error {
+   constructor(keyId: string, wallet: string) {
+      super(
+         `An LP position is already registered for wallet ${wallet} on key ${keyId}`
+      );
+      this.name = 'KeyLpPositionAlreadyRegisteredError';
    }
 }
 
@@ -74,7 +84,7 @@ export interface KeyLpClaimResult {
    claimId: string;
    keyId: string;
    wallet: string;
-   /** Amount transferred by this claim, in base units. */
+   /** Amount reserved for payout by this claim, in base units. */
    amount: string;
    status: string;
    accruedRewards: string;
@@ -89,6 +99,44 @@ async function requireKey(keyId: string): Promise<void> {
       select: { id: true },
    });
    if (!key) throw new LpRewardsKeyNotFoundError(keyId);
+}
+
+/** Creates a new position without altering an existing position's balance. */
+export async function registerKeyLpPosition(input: {
+   keyId: string;
+   wallet: string;
+   lpTokens: string;
+   at?: Date;
+}) {
+   await requireKey(input.keyId);
+
+   const lpTokens = parseScaled(input.lpTokens);
+   if (lpTokens <= 0n) throw new InvalidLpAmountError(input.lpTokens);
+
+   try {
+      return await prisma.keyLpPosition.create({
+         data: {
+            keyId: input.keyId,
+            wallet: input.wallet,
+            lpTokens: formatScaled(lpTokens),
+            eligibleLpTokens: formatScaled(0n),
+            lastDepositAt: input.at ?? new Date(),
+         },
+      });
+   } catch (error) {
+      if (
+         typeof error === 'object' &&
+         error !== null &&
+         'code' in error &&
+         error.code === 'P2002'
+      ) {
+         throw new KeyLpPositionAlreadyRegisteredError(
+            input.keyId,
+            input.wallet
+         );
+      }
+      throw error;
+   }
 }
 
 /**
@@ -220,8 +268,8 @@ export async function getKeyLpPosition(
 }
 
 /**
- * POST /keys/:keyId/lp/:wallet/claim — transfers the full claimable balance
- * to the wallet. In one transaction: moves claimable into claimedRewards
+ * POST /keys/:keyId/lp/:wallet/claim — reserves the full claimable balance
+ * for payout. In one transaction: moves claimable into claimedRewards
  * (guarded by compare-and-set on the claimed balance so two concurrent
  * claims can never pay twice) and records a pending payout in
  * key_lp_reward_claims for settlement. Claimable is zero afterwards.

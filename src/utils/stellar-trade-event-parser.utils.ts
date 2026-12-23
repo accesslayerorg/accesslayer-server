@@ -6,6 +6,15 @@
  * Throws a typed ParseError when a required field is missing or the wrong type.
  */
 
+import { z } from 'zod';
+import { safeJsonParse } from './safe-json.utils';
+
+const RawTradeEventDataSchema = z.object({
+   amount: z.string(),
+   price: z.string(),
+   fee: z.string(),
+});
+
 export class ParseError extends Error {
    name = 'ParseError';
 
@@ -95,17 +104,33 @@ export function parseStellarTradeEvent(rawEvent: RawSorobanEvent): TradeEvent {
    const ledger_sequence = requireNumber(ledger, 'ledger', 'root');
    const timestamp = requireString(ledgerClosedAt, 'ledgerClosedAt', 'root');
 
-   let parsedData: Record<string, unknown>;
-   try {
-      parsedData = JSON.parse(data);
-   } catch {
-      throw new ParseError('data must be a valid JSON string');
+   const parsed = safeJsonParse(data, z.record(z.string(), z.unknown()), {
+      source: 'stellar.trade_event',
+      logOnFailure: false,
+   });
+   if (!parsed.ok) {
+      throw new ParseError(
+         parsed.reason === 'invalid_json'
+            ? 'data must be a valid JSON string'
+            : 'data must be a JSON object'
+      );
    }
 
-   if (typeof parsedData !== 'object' || parsedData === null) {
-      throw new ParseError('data must be a JSON object');
+   const schemaCheck = RawTradeEventDataSchema.safeParse(parsed.data);
+   if (schemaCheck.success) {
+      return {
+         event_type,
+         creator_id,
+         actor_address,
+         amount: schemaCheck.data.amount,
+         price: schemaCheck.data.price,
+         fee: schemaCheck.data.fee,
+         ledger_sequence,
+         timestamp,
+      };
    }
 
+   const parsedData = parsed.data;
    const amount = requireString(parsedData.amount, 'amount', 'data');
    const price = requireString(parsedData.price, 'price', 'data');
    const fee = requireString(parsedData.fee, 'fee', 'data');

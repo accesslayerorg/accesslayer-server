@@ -52,11 +52,30 @@ jobs:
          - name: Build
            run: pnpm build
 
+         - name: Report unused exports
+           run: pnpm report:unused-exports
          - name: Test email timestamps and reorg guard
            run: >-
               pnpm test --runInBand --runTestsByPath
               src/utils/mail.utils.test.ts
               src/modules/indexer/reorg-guard.service.test.ts
+
+         - name: Validate alert rules and runbooks
+           run: node scripts/validate-alert-rules.mjs
+
+         - name: Test content-access, co-creators, share, price-stream, safe-json, and alert rules
+           run: >-
+              pnpm test --runInBand --runTestsByPath
+              src/modules/content-access/content-access.service.test.ts
+              src/modules/content-access/content-access.routes.test.ts
+              src/modules/co-creators/co-creators.service.test.ts
+              src/modules/co-creators/co-creators.routes.test.ts
+              src/modules/share/share.service.test.ts
+              src/modules/share/share.routes.test.ts
+              src/modules/price-stream/price-stream.gateway.test.ts
+              src/utils/safe-json.utils.test.ts
+              src/utils/redis.cache-json.test.ts
+              src/__tests__/alert-rules.test.ts
 
          - name: Check OpenAPI spec is up to date
            run: |
@@ -171,6 +190,21 @@ jobs:
 
          - name: Push database schema
            run: pnpm exec prisma db push --skip-generate
+
+         # prisma db push does not run the raw SQL migration that adds the
+         # full-text search column, so add it here to match production.
+         - name: Add creator search vector column
+           run: |
+              pnpm exec prisma db execute --stdin --schema prisma/schema <<'SQL'
+              ALTER TABLE "CreatorProfile"
+              ADD COLUMN IF NOT EXISTS "search_vector" tsvector
+              GENERATED ALWAYS AS (
+                setweight(to_tsvector('english', coalesce("displayName", '')), 'A') ||
+                setweight(to_tsvector('english', coalesce("bio", '')), 'B')
+              ) STORED;
+              CREATE INDEX IF NOT EXISTS "CreatorProfile_search_vector_idx"
+              ON "CreatorProfile" USING GIN ("search_vector");
+              SQL
 
          - name: Seed database (10,000 keys, 100,000 trades)
            run: pnpm exec ts-node --transpile-only loadtest/seed.ts

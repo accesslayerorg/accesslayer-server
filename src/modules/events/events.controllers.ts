@@ -53,9 +53,9 @@ export async function getEventProofController(
          partitionId: proof.partitionId,
          sorobanTxHash: proof.sorobanTxHash,
       });
-   } catch (error: any) {
+   } catch (error) {
       logger.error(
-         { eventId, error: error?.message },
+         { eventId, error: error instanceof Error ? error.message : undefined },
          'Failed to get event inclusion proof'
       );
       res.status(500).json({

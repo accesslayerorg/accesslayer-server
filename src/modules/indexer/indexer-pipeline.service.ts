@@ -168,14 +168,26 @@ export async function processTradeEvents(
          event;
       const tradeQty = Number(amount);
       let pricePerKeyXlm = 0;
+      let pricePerKeyStroops = 0n;
       try {
-         pricePerKeyXlm = Number(BigInt(price as any)) / 10_000_000;
+         pricePerKeyStroops = BigInt(price as any);
+         pricePerKeyXlm = Number(pricePerKeyStroops) / 10_000_000;
       } catch {
          pricePerKeyXlm = Number(price as any);
+         if (Number.isFinite(pricePerKeyXlm) && pricePerKeyXlm >= 0) {
+            pricePerKeyStroops = BigInt(Math.round(pricePerKeyXlm * 10_000_000));
+         }
       }
       if (!Number.isFinite(pricePerKeyXlm) || pricePerKeyXlm < 0) {
          pricePerKeyXlm = 0;
+         pricePerKeyStroops = 0n;
       }
+      const tradeQtyMicro = (() => {
+         if (!Number.isFinite(tradeQty) || tradeQty <= 0) return 0n;
+         return BigInt(Math.round(tradeQty * 1_000_000));
+      })();
+      const tradeValueStroops =
+         (pricePerKeyStroops * tradeQtyMicro) / 1_000_000n;
       // payment_asset is optional — absent events default to 'XLM' (#934).
       const paymentAsset: string =
          typeof event.paymentAsset === 'string' &&
@@ -190,7 +202,7 @@ export async function processTradeEvents(
          await recordTradeReferralReward({
             refereeAddress: actor,
             keyId: creatorId,
-            tradeValueXlm: pricePerKeyXlm * tradeQty,
+            tradeValueStroops,
             txHash: event.txHash,
             eventIndex: event.eventIndex,
             tradeAt: new Date(tradeAt),
@@ -1193,6 +1205,19 @@ export async function processIndexerEvents(
    );
    if (priceCeilingEvents.length > 0) {
       await processPriceCeilingEvents(priceCeilingEvents);
+   }
+
+   // InstalmentPaid (#1177). Awaited before the cursor moves: if this throws,
+   // the cursor stays put and the whole batch is redelivered, which is what
+   // keeps the invoice instalment schedule free of gaps.
+   const { isInstalmentPaidEvent, processInstalmentPaidEvents } = await import(
+      './invoice-instalment-indexer.service'
+   );
+   const instalmentEvents = events.filter(event =>
+      isInstalmentPaidEvent(event)
+   );
+   if (instalmentEvents.length > 0) {
+      await processInstalmentPaidEvents(instalmentEvents);
    }
 
    if (options.advanceCursor !== false)

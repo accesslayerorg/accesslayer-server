@@ -5,6 +5,16 @@ import { CreateAlertInput } from './alert.schemas';
 import { truncateWallet } from '../../utils/wallet-display.utils';
 import { SendMail } from '../../utils/mail.utils';
 
+export class AlertConflictError extends Error {
+   readonly statusCode = 409;
+   readonly code = 'DUPLICATE_ALERT';
+}
+
+export class AlertForbiddenError extends Error {
+   readonly statusCode = 403;
+   readonly code = 'FORBIDDEN';
+}
+
 export type PriceMovement = {
    creatorId: string;
    previousPrice: number | string;
@@ -29,12 +39,9 @@ export async function createAlert(input: CreateAlertInput) {
    });
 
    if (existingAlert) {
-      const error = new Error(
+      throw new AlertConflictError(
          'An identical active alert already exists for this creator, wallet, price, and direction'
-      ) as any;
-      error.statusCode = 409;
-      error.code = 'DUPLICATE_ALERT';
-      throw error;
+      );
    }
 
    const alert = await prisma.priceAlert.create({
@@ -90,12 +97,9 @@ export async function deleteAlert(
    }
 
    if (walletAddress && existing.walletAddress !== walletAddress) {
-      const error = new Error(
+      throw new AlertForbiddenError(
          'You do not have permission to delete this alert'
-      ) as any;
-      error.statusCode = 403;
-      error.code = 'FORBIDDEN';
-      throw error;
+      );
    }
 
    await prisma.priceAlert.delete({ where: { id } });
@@ -129,12 +133,9 @@ export async function triggerAlert(id: string, walletAddress?: string) {
    }
 
    if (walletAddress && existing.walletAddress !== walletAddress) {
-      const error = new Error(
+      throw new AlertForbiddenError(
          'You do not have permission to modify this alert'
-      ) as any;
-      error.statusCode = 403;
-      error.code = 'FORBIDDEN';
-      throw error;
+      );
    }
 
    const updated = await prisma.priceAlert.update({

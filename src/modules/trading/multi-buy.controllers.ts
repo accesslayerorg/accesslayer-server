@@ -1,6 +1,10 @@
 import { AsyncController } from '../../types/auth.types';
 import { MultiBuyRequestSchema } from './multi-buy.schemas';
-import { executeMultiBuy, MultiBuyError } from './multi-buy.service';
+import {
+   executeMultiBuy,
+   MultiBuyError,
+   MultiBuyErrorCode,
+} from './multi-buy.service';
 import {
    sendSuccess,
    sendValidationError,
@@ -9,11 +13,9 @@ import {
    zodIssuesToDetails,
    ErrorCode,
 } from '../../utils/api-response.utils';
+import type { ErrorCodeType } from '../../constants/error.constants';
 import { horizonGet } from '../../clients/horizon.client';
-import {
-   assertTradingActive,
-   TradingPausedError,
-} from '../keys/key-trading.service';
+import { assertTradingActive, TradingPausedError } from '../keys/key-trading.service';
 import {
    assertPositionNotFrozen,
    PositionFrozenError,
@@ -22,11 +24,23 @@ import {
    assertWalletNotSuspended,
    WalletSuspendedError,
 } from '../indexer/flash-loan-guard-indexer.service';
-import { logSlippageRejection, sendSlippageExceeded } from './slippage.service';
+import {
+   logSlippageRejection,
+   sendSlippageExceeded,
+} from './slippage.service';
 import {
    getMaxAvailableDepth,
    LiquidityDepthUnavailableError,
 } from './liquidity-depth.service';
+
+const multiBuyErrorCodes: Record<MultiBuyErrorCode, ErrorCodeType> = {
+   legs_empty: ErrorCode.LEGS_EMPTY,
+   too_many_legs: ErrorCode.TOO_MANY_LEGS,
+   duplicate_creator: ErrorCode.DUPLICATE_CREATOR,
+   deadline_passed: ErrorCode.DEADLINE_PASSED,
+   insufficient_funds: ErrorCode.INSUFFICIENT_FUNDS,
+   slippage_exceeded: ErrorCode.SLIPPAGE_EXCEEDED,
+};
 
 async function getCurrentLedger(): Promise<number> {
    const res = await horizonGet('/');
@@ -47,7 +61,7 @@ async function getXlmBalance(address: string): Promise<bigint> {
          balance: string;
       }>;
    };
-   const native = data.balances?.find(b => b.asset_type === 'native');
+   const native = data.balances?.find((b) => b.asset_type === 'native');
    if (!native) return 0n;
    const stroops = BigInt(Math.floor(parseFloat(native.balance) * 10_000_000));
    return stroops;
@@ -169,7 +183,7 @@ export const httpMultiBuy: AsyncController = async (req, res, next) => {
             slippage_exceeded: 409,
          };
          const status = statusMap[err.code] ?? 500;
-         sendError(res, status, err.code as any, err.message);
+         sendError(res, status, multiBuyErrorCodes[err.code], err.message);
          return;
       }
       next(err);

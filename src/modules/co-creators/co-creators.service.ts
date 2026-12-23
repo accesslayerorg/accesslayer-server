@@ -8,6 +8,7 @@
 // co-creator indexer after every event, so a freshly added or removed
 // co-creator is reflected within one event-processing hop.
 
+import { z } from 'zod';
 import { prisma } from '../../utils/prisma.utils';
 import {
    cacheGetJson,
@@ -41,6 +42,28 @@ export interface CoCreatorDetail {
    removed_at: string | null;
    share_bps: number | null;
 }
+
+const CoCreatorListItemSchema: z.ZodType<CoCreatorListItem> = z.object({
+   wallet: z.string().min(1),
+   role: z.string(),
+   added_at: z.string(),
+   share_bps: z.number().finite().nullable(),
+});
+
+const CoCreatorListCacheSchema = z.object({
+   key_id: z.string().min(1),
+   co_creators: z.array(CoCreatorListItemSchema),
+});
+
+const CoCreatorDetailSchema: z.ZodType<CoCreatorDetail> = z.object({
+   key_id: z.string().min(1),
+   wallet: z.string().min(1),
+   role: z.string(),
+   active: z.boolean(),
+   added_at: z.string(),
+   removed_at: z.string().nullable(),
+   share_bps: z.number().finite().nullable(),
+});
 
 /**
  * Drops every cached co-creator response for a key (list + wallet
@@ -76,7 +99,7 @@ export async function listActiveCoCreators(
       const cached = await cacheGetJson<{
          key_id: string;
          co_creators: CoCreatorListItem[];
-      }>(cacheKey);
+      }>(cacheKey, CoCreatorListCacheSchema, 'redis.co_creator_list');
       if (cached !== null) {
          logger.debug({ keyId: resolvedKeyId }, 'Co-creator list cache hit');
          return cached;
@@ -128,7 +151,11 @@ export async function getCoCreatorDetail(
    const cacheKey = keyCoCreatorDetailCacheKey(resolvedKeyId, normalizedWallet);
 
    try {
-      const cached = await cacheGetJson<CoCreatorDetail>(cacheKey);
+      const cached = await cacheGetJson<CoCreatorDetail>(
+         cacheKey,
+         CoCreatorDetailSchema,
+         'redis.co_creator_detail'
+      );
       if (cached !== null) {
          logger.debug(
             { keyId: resolvedKeyId, wallet: normalizedWallet },

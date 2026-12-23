@@ -31,6 +31,7 @@ import {
    claimKeyLpRewards,
    KeyLpDb,
    getKeyLpPosition,
+   registerKeyLpPosition,
    recordKeyLpDeposit,
    recordKeyLpWithdrawal,
 } from './lp-rewards.service';
@@ -187,7 +188,32 @@ describe('pro-rata distribution per epoch', () => {
 });
 
 describe('new positions join the next epoch', () => {
-   it('excludes a mid-epoch deposit from that epoch and includes it in the next', async () => {
+   it('registers the exact token balance with no current-epoch eligibility', async () => {
+      const registered = await registerKeyLpPosition({
+         keyId: KEY,
+         wallet: CAROL,
+         lpTokens: '12.3456789',
+      });
+
+      expect(registered).toMatchObject({
+         keyId: KEY,
+         wallet: CAROL,
+         lpTokens: '12.3456789',
+         eligibleLpTokens: '0.0000000',
+      });
+      expect(registered.lastDepositAt).toBeInstanceOf(Date);
+   });
+
+   it('does not add to a position on duplicate registration', async () => {
+      await registerKeyLpPosition({ keyId: KEY, wallet: CAROL, lpTokens: '2' });
+
+      await expect(
+         registerKeyLpPosition({ keyId: KEY, wallet: CAROL, lpTokens: '3' })
+      ).rejects.toThrow('already registered');
+      expect(position(CAROL).lpTokens).toBe('2.0000000');
+   });
+
+   it('includes a registered mid-epoch position in the following epoch', async () => {
       seedPool();
       await recordKeyLpDeposit(tx, {
          keyId: KEY,
@@ -197,8 +223,8 @@ describe('new positions join the next epoch', () => {
       });
       position(ALICE).eligibleLpTokens = '100.0000000';
 
-      // Bob joins halfway through epoch 0.
-      await recordKeyLpDeposit(tx, {
+      // Bob registers halfway through epoch 0.
+      await registerKeyLpPosition({
          keyId: KEY,
          wallet: BOB,
          lpTokens: '100',
@@ -367,7 +393,7 @@ describe('claimable balance and claims', () => {
       });
    });
 
-   it('transfers the claimable amount, records a payout and resets claimable to zero', async () => {
+   it('reserves the claimable amount for payout and resets claimable to zero', async () => {
       await accrue();
       const claim = await claimKeyLpRewards(KEY, ALICE);
 

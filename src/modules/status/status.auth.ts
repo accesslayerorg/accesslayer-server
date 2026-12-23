@@ -5,7 +5,7 @@ import { Request, Response, NextFunction } from 'express';
 import jwt, { JwtPayload } from 'jsonwebtoken';
 import { envConfig } from '../../config';
 import { ErrorCode, sendError } from '../../utils/api-response.utils';
-import { extractBearerToken } from '../../utils/jwt.utils';
+import { extractBearerToken, getJwtVerifyOptions } from '../../utils/jwt.utils';
 import { prisma } from '../../utils/prisma.utils';
 
 export interface StatusAdminRequest extends Request {
@@ -78,7 +78,7 @@ export async function requireStatusAdminWallet(
    };
 
    try {
-      payload = jwt.verify(token, envConfig.JWT_SECRET) as JwtPayload;
+      payload = jwt.verify(token, envConfig.JWT_SECRET, getJwtVerifyOptions()) as JwtPayload;
    } catch {
       sendError(res, 401, ErrorCode.JWT_ERROR, 'Invalid or expired token');
       return;

@@ -5,11 +5,20 @@
 import { createHash } from 'crypto';
 import { existsSync, readFileSync, statSync } from 'fs';
 import path from 'path';
+import { z } from 'zod';
+import { safeJsonParse } from '../../utils/safe-json.utils';
 import {
    CatalogVersion,
    ERROR_CATALOG_SCHEMA_VERSION,
    ErrorCatalogFile,
 } from './error-catalog.builder';
+
+const ErrorCatalogFileSchema = z
+   .object({
+      schemaVersion: z.number().int(),
+      contracts: z.record(z.string(), z.unknown()),
+   })
+   .passthrough();
 
 /** `error-catalog.json` at the repository root (same depth in src and dist). */
 export const ERROR_CATALOG_PATH = path.resolve(
@@ -117,7 +126,17 @@ export function loadErrorCatalog(
       return cached.file;
    }
 
-   const file = JSON.parse(readFileSync(filePath, 'utf8')) as ErrorCatalogFile;
+   const parsed = safeJsonParse(
+      readFileSync(filePath, 'utf8'),
+      ErrorCatalogFileSchema,
+      { source: 'file.error_catalog', key: filePath }
+   );
+   if (!parsed.ok) {
+      throw new ErrorCatalogUnavailableError(
+         'Contract error catalog file is malformed'
+      );
+   }
+   const file = parsed.data as unknown as ErrorCatalogFile;
    if (file.schemaVersion !== ERROR_CATALOG_SCHEMA_VERSION) {
       throw new ErrorCatalogUnavailableError(
          `Unsupported error catalog schema version ${file.schemaVersion}`

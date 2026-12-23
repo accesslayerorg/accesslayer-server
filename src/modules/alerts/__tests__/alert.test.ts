@@ -1,5 +1,6 @@
 import express from 'express';
 import request from 'supertest';
+import { Keypair } from '@stellar/stellar-base';
 import alertsRouter from '../alert.router';
 import { prisma } from '../../../utils/prisma.utils';
 import { signWalletAccessToken } from '../../../utils/jwt.utils';
@@ -26,8 +27,8 @@ jest.mock('../../../utils/logger.utils', () => ({
 
 const mockedPrisma = prisma as jest.Mocked<typeof prisma>;
 
-const WALLET_A = 'GAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA';
-const WALLET_B = 'GBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB';
+const WALLET_A = Keypair.fromRawEd25519Seed(Buffer.alloc(32, 1)).publicKey();
+const WALLET_B = Keypair.fromRawEd25519Seed(Buffer.alloc(32, 2)).publicKey();
 
 const app = express();
 app.use(express.json());

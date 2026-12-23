@@ -8,34 +8,37 @@ import {
 } from '@stellar/stellar-base';
 import { prisma } from '../../utils/prisma.utils';
 import { envConfig } from '../../config';
+import { decimalToStroops, stroopsToXlmNumber } from '../../utils/stroops.utils';
 import { horizonGet } from '../../clients/horizon.client';
 import {
    encodeCursor,
    decodeCursor,
-   CursorChecksumError,
 } from '../../utils/cursor.utils';
+import {
+   BadRequestError,
+   ConflictError,
+   NotFoundError,
+   ServiceUnavailableError,
+} from '../../errors/app-error';
 
 const STROOPS_PER_XLM = 10_000_000n;
 const MAX_REFERRAL_HISTORY_PAGE_SIZE = 100;
 
-export class ReferralContractUnavailableError extends Error {
+export class ReferralContractUnavailableError extends ServiceUnavailableError {
    constructor(message = 'Referral contract state is unavailable') {
       super(message);
-      this.name = 'ReferralContractUnavailableError';
    }
 }
 
-export class ReferralKeyNotFoundError extends Error {
+export class ReferralKeyNotFoundError extends NotFoundError {
    constructor(keyId: string) {
       super(`Referral key ${keyId} was not found`);
-      this.name = 'ReferralKeyNotFoundError';
    }
 }
 
-export class NothingToClaimError extends Error {
+export class NothingToClaimError extends ConflictError {
    constructor() {
       super('No referral rewards are claimable for this key');
-      this.name = 'NothingToClaimError';
    }
 }
 
@@ -76,11 +79,11 @@ function decodeHistoryCursor(
          typeof payload.id !== 'string' ||
          !payload.id
       ) {
-         throw new Error('Invalid cursor payload');
+         throw new BadRequestError('Invalid cursor payload');
       }
       return payload;
    } catch {
-      throw new CursorChecksumError('Invalid referral history cursor');
+      throw new BadRequestError('Invalid referral history cursor');
    }
 }
 
@@ -119,7 +122,11 @@ export async function getReferralHistory(
       items: page.map(row => ({
          id: row.id,
          keyId: row.keyId,
-         amountXlm: Number(row.amount),
+         amountXlm: stroopsToXlmNumber(
+            row.amountStroops !== null && row.amountStroops !== undefined
+               ? BigInt(row.amountStroops)
+               : decimalToStroops(String(row.amount))
+         ),
          txHash: row.txHash,
          eventIndex: row.eventIndex,
          refereeAddress: row.refereeAddress,

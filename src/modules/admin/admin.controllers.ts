@@ -25,14 +25,11 @@ const UpdateCreatorMetadataSchema = z.object({
 type UpdateCreatorMetadataInput = z.infer<typeof UpdateCreatorMetadataSchema>;
 
 const GetAuditLogSchema = z.object({
-   limit: z.preprocess(
-      val => (val === undefined || val === '' ? 50 : Number(val)),
-      z
-         .number()
-         .int()
-         .positive()
-         .transform(val => Math.min(val, 100))
-   ),
+   limit: z
+      .preprocess(
+         (val) => (val === undefined || val === '' ? 50 : Number(val)),
+         z.number().int().positive().transform((val) => Math.min(val, 100))
+      ),
    cursor: z.string().optional(),
    actionType: z.string().optional(),
    fromDate: z.string().optional(),
@@ -99,21 +96,23 @@ export const httpUpdateCreatorMetadata: AsyncController = async (
          data: updates,
       });
 
-      const changes: Record<string, unknown> = {};
-      Object.entries(updates).forEach(([key, value]) => {
-         if (value !== previousValues[key as keyof typeof previousValues]) {
-            changes[key] = {
-               before: previousValues[key as keyof typeof previousValues],
-               after: value,
-            };
+      const changes: Partial<
+         Record<
+            keyof UpdateCreatorMetadataInput,
+            { before: boolean | undefined; after: boolean | undefined }
+         >
+      > = {};
+      for (const key of ['isVerified', 'tradingPaused'] as const) {
+         const value = updates[key];
+         if (value !== undefined && value !== previousValues[key]) {
+            changes[key] = { before: previousValues[key], after: value };
          }
-      });
+      }
 
       if (Object.keys(changes).length > 0) {
          const action =
-            'tradingPaused' in changes
-               ? changes.tradingPaused &&
-                 (changes.tradingPaused as any).after === true
+            changes.tradingPaused !== undefined
+               ? changes.tradingPaused.after === true
                   ? 'pause_creator_trading'
                   : 'resume_creator_trading'
                : 'update_creator_metadata';

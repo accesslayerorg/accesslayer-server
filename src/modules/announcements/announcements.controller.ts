@@ -7,6 +7,7 @@ import {
    sendNotFound,
    sendForbidden,
    sendUnauthorized,
+   sendValidationError,
 } from '../../utils/api-response.utils';
 import { ErrorCode } from '../../constants/error.constants';
 import {
@@ -19,15 +20,36 @@ import {
    AnnouncementForbiddenError,
    AnnouncementInvalidStatusError,
 } from './announcements.service';
+import {
+   CreateAnnouncementSchema,
+   AnnouncementStatusSchema,
+   UpdateAnnouncementSchema,
+} from './announcements.types';
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+   return typeof value === 'object' && value !== null;
+}
 
 export function extractWalletFromRequest(req: Request): string | undefined {
-   const r = req as any;
-   if (r.walletAddress) return r.walletAddress;
-   if (r.user?.wallet) return r.user.wallet;
+   if ('walletAddress' in req && typeof req.walletAddress === 'string') {
+      return req.walletAddress;
+   }
+   if (
+      'user' in req &&
+      isRecord(req.user) &&
+      typeof req.user.wallet === 'string'
+   ) {
+      return req.user.wallet;
+   }
    const header = req.headers['x-wallet-address'];
    if (Array.isArray(header)) return header[0]?.trim() || undefined;
    if (typeof header === 'string') return header.trim() || undefined;
    return undefined;
+}
+
+function getKeyIdFromRequest(req: Request): string | undefined {
+   const value = req.params.keyId ?? req.params.key_id ?? req.params.id;
+   return Array.isArray(value) ? value[0] : value;
 }
 
 /**
@@ -40,21 +62,27 @@ export async function httpCreateAnnouncement(
    next: NextFunction
 ): Promise<void> {
    try {
-      const keyId = (req.params.keyId ??
-         req.params.key_id ??
-         req.params.id) as string;
+      const keyId = getKeyIdFromRequest(req);
       if (!keyId) {
-         sendError(
+         sendError(res, 400, ErrorCode.BAD_REQUEST, 'Missing required path parameter: keyId');
+         return;
+      }
+
+      const parsed = CreateAnnouncementSchema.safeParse(req.body);
+      if (!parsed.success) {
+         sendValidationError(
             res,
-            400,
-            ErrorCode.BAD_REQUEST,
-            'Missing required path parameter: keyId'
+            'Invalid announcement request',
+            parsed.error.issues.map(issue => ({
+               field: issue.path.join('.'),
+               message: issue.message,
+            }))
          );
          return;
       }
 
       const wallet = extractWalletFromRequest(req);
-      const result = await createAnnouncement(keyId, req.body, wallet);
+      const result = await createAnnouncement(keyId, parsed.data, wallet);
       sendSuccess(res, result, 201);
    } catch (error) {
       if (error instanceof AnnouncementValidationError) {
@@ -90,7 +118,20 @@ export async function httpUpdateAnnouncement(
          return;
       }
 
-      const result = await updateAnnouncement(id, req.body, wallet);
+      const parsed = UpdateAnnouncementSchema.safeParse(req.body);
+      if (!parsed.success) {
+         sendValidationError(
+            res,
+            'Invalid announcement request',
+            parsed.error.issues.map(issue => ({
+               field: issue.path.join('.'),
+               message: issue.message,
+            }))
+         );
+         return;
+      }
+
+      const result = await updateAnnouncement(id, parsed.data, wallet);
       sendSuccess(res, result, 200);
    } catch (error) {
       if (error instanceof AnnouncementNotFoundError) {
@@ -144,11 +185,25 @@ export async function httpListAnnouncements(
    next: NextFunction
 ): Promise<void> {
    try {
-      const keyId = (req.params.keyId ??
-         req.params.key_id ??
-         req.params.id) as string;
-      const statusFilter = req.query.status as string | undefined;
-      const result = await listAnnouncements(keyId, statusFilter);
+      const keyId = getKeyIdFromRequest(req);
+      if (!keyId) {
+         sendError(res, 400, ErrorCode.BAD_REQUEST, 'Missing required path parameter: keyId');
+         return;
+      }
+      const parsedStatus = AnnouncementStatusSchema.optional().safeParse(
+         req.query.status
+      );
+      if (!parsedStatus.success) {
+         sendValidationError(res, 'Invalid status filter', [
+            {
+               field: 'status',
+               message: 'Status must be a supported announcement status',
+            },
+         ]);
+         return;
+      }
+
+      const result = await listAnnouncements(keyId, parsedStatus.data);
       sendSuccess(res, result, 200);
    } catch (error) {
       next(error);

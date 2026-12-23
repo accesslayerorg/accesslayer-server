@@ -6,14 +6,17 @@ import {
    claimKeyLpRewards,
    ConcurrentClaimError,
    getKeyLpPosition,
+   KeyLpPositionAlreadyRegisteredError,
    KeyLpPositionNotFoundError,
    LpRewardsKeyNotFoundError,
    NothingToClaimError,
+   registerKeyLpPosition,
 } from './lp-rewards.service';
 
 jest.mock('./lp-rewards.service', () => {
    class LpRewardsKeyNotFoundError extends Error {}
    class KeyLpPositionNotFoundError extends Error {}
+   class KeyLpPositionAlreadyRegisteredError extends Error {}
    class NothingToClaimError extends Error {
       constructor() {
          super('No claimable LP rewards');
@@ -27,8 +30,10 @@ jest.mock('./lp-rewards.service', () => {
    return {
       getKeyLpPosition: jest.fn(),
       claimKeyLpRewards: jest.fn(),
+      registerKeyLpPosition: jest.fn(),
       LpRewardsKeyNotFoundError,
       KeyLpPositionNotFoundError,
+      KeyLpPositionAlreadyRegisteredError,
       NothingToClaimError,
       ConcurrentClaimError,
    };
@@ -36,6 +41,7 @@ jest.mock('./lp-rewards.service', () => {
 
 const getPosition = getKeyLpPosition as jest.Mock;
 const claim = claimKeyLpRewards as jest.Mock;
+const register = registerKeyLpPosition as jest.Mock;
 const WALLET = 'GAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA';
 const OTHER = 'GBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB';
 
@@ -56,6 +62,77 @@ app.use(
 function token(wallet: string): string {
    return signWalletAccessToken(wallet);
 }
+
+describe('POST /keys/:keyId/lp', () => {
+   beforeEach(() => jest.clearAllMocks());
+
+   it('requires authentication', async () => {
+      const res = await request(app)
+         .post('/api/v1/keys/key-1/lp')
+         .send({ wallet: WALLET, lpTokens: '10' });
+      expect(res.status).toBe(401);
+      expect(register).not.toHaveBeenCalled();
+   });
+
+   it('rejects a token for a different wallet', async () => {
+      const res = await request(app)
+         .post('/api/v1/keys/key-1/lp')
+         .set('Authorization', `Bearer ${token(OTHER)}`)
+         .send({ wallet: WALLET, lpTokens: '10' });
+      expect(res.status).toBe(401);
+      expect(register).not.toHaveBeenCalled();
+   });
+
+   it('registers a position for the authenticated wallet', async () => {
+      register.mockResolvedValue({
+         keyId: 'key-1',
+         wallet: WALLET,
+         lpTokens: '10.2500000',
+      });
+      const res = await request(app)
+         .post('/api/v1/keys/key-1/lp')
+         .set('Authorization', `Bearer ${token(WALLET)}`)
+         .send({ wallet: WALLET, lpTokens: '10.25' });
+
+      expect(res.status).toBe(201);
+      expect(register).toHaveBeenCalledWith({
+         keyId: 'key-1',
+         wallet: WALLET,
+         lpTokens: '10.25',
+      });
+      expect(res.body.data).toMatchObject({ lpTokens: '10.2500000' });
+   });
+
+   it.each(['0', '-1', '1.00000001', 10])(
+      'rejects invalid LP token amounts: %s',
+      async lpTokens => {
+         const res = await request(app)
+            .post('/api/v1/keys/key-1/lp')
+            .set('Authorization', `Bearer ${token(WALLET)}`)
+            .send({ wallet: WALLET, lpTokens });
+         expect(res.status).toBe(400);
+         expect(register).not.toHaveBeenCalled();
+      }
+   );
+
+   it('maps an existing position to 409', async () => {
+      register.mockRejectedValue(new KeyLpPositionAlreadyRegisteredError());
+      const res = await request(app)
+         .post('/api/v1/keys/key-1/lp')
+         .set('Authorization', `Bearer ${token(WALLET)}`)
+         .send({ wallet: WALLET, lpTokens: '10' });
+      expect(res.status).toBe(409);
+   });
+
+   it('maps an unknown key to 404', async () => {
+      register.mockRejectedValue(new LpRewardsKeyNotFoundError());
+      const res = await request(app)
+         .post('/api/v1/keys/key-1/lp')
+         .set('Authorization', `Bearer ${token(WALLET)}`)
+         .send({ wallet: WALLET, lpTokens: '10' });
+      expect(res.status).toBe(404);
+   });
+});
 
 describe('GET /keys/:keyId/lp/:wallet', () => {
    beforeEach(() => jest.clearAllMocks());

@@ -67,7 +67,11 @@ export interface SendTransactionResult {
 
 export interface GetTransactionResult {
    status: 'SUCCESS' | 'NOT_FOUND' | 'FAILED';
+   txHash?: string;
+   oldestLedger?: number;
+   oldestLedgerCloseTime?: string;
    latestLedger?: number;
+   latestLedgerCloseTime?: string;
    ledger?: number;
    resultXdr?: string;
 }

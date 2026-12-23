@@ -19,7 +19,7 @@ describe('GET /admin/audit-log Endpoint Integration Tests', () => {
             adminId: 'admin-sub',
          },
          envConfig.JWT_SECRET,
-         { expiresIn: 3600, issuer: envConfig.JWT_ISSUER }
+         { expiresIn: 3600, algorithm: 'HS256', issuer: envConfig.JWT_ISSUER, audience: envConfig.JWT_AUDIENCE }
       );
    });
 

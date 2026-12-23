@@ -1,6 +1,8 @@
 // src/modules/keys/key-milestones.service.ts
+import { z } from 'zod';
 import { prisma } from '../../utils/prisma.utils';
 import { getBuyUnitPrice } from '../../utils/pricing.utils';
+import { safeJsonParse } from '../../utils/safe-json.utils';
 import { KeyNotFoundError } from './key-supply.service';
 
 export interface Milestone {
@@ -77,14 +79,17 @@ function readConfiguredMilestones(): Milestone[] {
       const parsed =
          typeof source === 'string'
             ? (() => {
-                 try {
-                    return JSON.parse(source);
-                 } catch {
-                    return source
-                       .split(',')
-                       .map(part => Number(part.trim()))
-                       .filter(value => Number.isFinite(value));
+                 const result = safeJsonParse(source, z.unknown(), {
+                    source: 'env.key_milestones',
+                    logOnFailure: false,
+                 });
+                 if (result.ok) {
+                    return result.data;
                  }
+                 return source
+                    .split(',')
+                    .map(part => Number(part.trim()))
+                    .filter(value => Number.isFinite(value));
               })()
             : source;
 

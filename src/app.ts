@@ -30,7 +30,7 @@ import milestonesRouter from './modules/keys/milestones.routes';
 import internalRouter from './modules/admin/sequencer.routes';
 import eventsRouter from './modules/events/events.routes';
 import announcementsRouter from './modules/announcements/announcements.routes';
-import ratesRouter from './routes/rates.routes';
+import ratesRouter from './modules/rates/rates.routes';
 import { corsMiddleware } from './middlewares/cors.middleware';
 import helmet from 'helmet';
 import morgan from 'morgan';
@@ -55,7 +55,7 @@ import { sessionActivityMiddleware } from './middlewares/session-activity.middle
 import { bodyParseErrorMiddleware } from './middlewares/body-parse-error.middleware';
 import { routeBodySizeLimit } from './middlewares/body-size-limit.middleware';
 import { envConfig } from './config';
-import { v1RelatedKeysRouter } from './routes/keys.routes';
+import { v1RelatedKeysRouter } from './modules/keys/related-keys.routes';
 import { logger } from './utils/logger.utils';
 import { sanctionedAddressMiddleware } from './middlewares/sanctioned-address.middleware';
 import { impersonationGuard } from './middlewares/impersonation-guard.middleware';

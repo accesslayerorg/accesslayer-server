@@ -46,6 +46,19 @@ describe('cache eviction structured log (#737)', () => {
       resetCreatorListCache();
    });
 
+   it('logs the configured cache TTL', () => {
+      setCachedCreatorList(BASE_QUERY as any, [], 0);
+
+      getCachedCreatorList(BASE_QUERY as any);
+
+      expect(mockLogger.debug).toHaveBeenCalledWith(
+         expect.objectContaining({
+            event: 'creator_list_cache_lookup',
+            ttlMs: 60_000,
+         })
+      );
+   });
+
    describe('TTL expiry', () => {
       it('emits a debug log with reason ttl_expired when a stale entry is read', () => {
          setCachedCreatorList(BASE_QUERY as any, [], 0);

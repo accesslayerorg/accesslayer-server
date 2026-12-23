@@ -57,7 +57,7 @@ erDiagram
 
 ## Module Boundaries
 
-The server is organized into feature-based modules under `src/modules/`. Each module is responsible for its own business logic, routes, and (where applicable) data validation.
+The server is organized into feature-based modules under `src/modules/`. Each module is responsible for its own business logic, routes, and (where applicable) data validation. All Express middleware lives in `src/middlewares/`; the retired `src/middleware/` and `src/routes/` folders are not used and are blocked by ESLint. See [CONTRIBUTING.md](../../CONTRIBUTING.md#source-layout) for the full layout.
 
 ### Major Route Groups
 
