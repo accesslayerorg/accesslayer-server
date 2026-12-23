@@ -3,6 +3,7 @@ import { prisma } from '../../utils/prisma.utils';
 import { cacheGetJson, cacheSetJson, cacheInvalidate } from '../../utils/redis.utils';
 
 export const CAMPAIGN_CACHE_TTL_SECONDS = 60;
+export const CAMPAIGN_LEADERBOARD_CACHE_TTL_SECONDS = 300;
 type CampaignDates = { startDate: Date; endDate: Date };
 type CachedCampaign = {
    campaign_id: string; name: string; description: string | null;
@@ -12,6 +13,21 @@ type CachedCampaign = {
 type CampaignPage = {
    items: CachedCampaign[]; total: number; limit: number; offset: number;
 };
+type CampaignLeaderboardItem = {
+   rank: number;
+   wallet: string;
+   score: string;
+   criteria_progress: {
+      score: string;
+      threshold: string;
+      total_score: string;
+      details: unknown;
+   };
+   qualified: boolean;
+   claimed: boolean;
+   reward_amount: string;
+};
+type CampaignLeaderboard = { campaign_id: string; items: CampaignLeaderboardItem[] };
 
 export function campaignReadStatus(campaign: CampaignDates, now: Date) {
    if (now < campaign.startDate) return 'upcoming';
@@ -115,7 +131,7 @@ function withClaimability(result: ReturnType<typeof eligibilityResponse>, now: D
 
 export async function getCampaignLeaderboard(campaignId: string, limit = 25) {
    const key = 'campaigns:' + campaignId + ':leaderboard:' + limit;
-   const cached = await cacheGetJson<{ campaign_id: string; items: unknown[] }>(key);
+   const cached = await cacheGetJson<CampaignLeaderboard>(key);
    if (cached) return cached;
    const campaign = await prisma.campaign.findUnique({ where: { id: campaignId } });
    if (!campaign) return null;
@@ -130,9 +146,16 @@ export async function getCampaignLeaderboard(campaignId: string, limit = 25) {
       campaign_id: campaignId,
       items: rows.map((row: CampaignEligibility, index: number) => ({
          rank: index + 1, wallet: row.wallet, score: row.score.toString(),
+         criteria_progress: {
+            score: row.score.toString(),
+            threshold: campaign.threshold.toString(),
+            total_score: totalScore,
+            details: row.criteriaProgress,
+         },
+         qualified: row.eligible,
          claimed: row.claimed, reward_amount: campaignReward(campaign.rewardPool.toString(), row.score.toString(), totalScore, '0'),
       })),
    };
-   await cacheSetJson(key, result, CAMPAIGN_CACHE_TTL_SECONDS);
+   await cacheSetJson(key, result, CAMPAIGN_LEADERBOARD_CACHE_TTL_SECONDS);
    return result;
 }
