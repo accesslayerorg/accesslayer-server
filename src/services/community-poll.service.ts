@@ -50,6 +50,7 @@ export class CommunityPollService {
       id,
       keyId,
       creatorWallet: creator,
+      creatorWallet: callerWallet,
       question,
       options: [...options],
       expiresAt,
