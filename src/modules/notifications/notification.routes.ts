@@ -9,6 +9,10 @@ import {
 const notificationsRouter = Router();
 
 notificationsRouter.get('/', requireJwtAuth, httpListNotifications);
-notificationsRouter.post('/read-all', requireJwtAuth, httpMarkAllNotificationsRead);
+notificationsRouter.post(
+   '/read-all',
+   requireJwtAuth,
+   httpMarkAllNotificationsRead
+);
 
 export default notificationsRouter;

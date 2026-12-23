@@ -109,7 +109,9 @@ export function verifySnapshotMerkleProof(
    merkleProof: string[],
    merkleRoot: string
 ): SnapshotVerifyResult {
-   let computed = createHash('sha256').update(`${wallet}:${balance}`).digest('hex');
+   let computed = createHash('sha256')
+      .update(`${wallet}:${balance}`)
+      .digest('hex');
    for (const sibling of merkleProof) {
       computed = hashPair(computed, sibling);
    }

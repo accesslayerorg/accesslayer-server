@@ -25,7 +25,9 @@ const creatorListCacheStats: CreatorListCacheStats = {
    misses: 0,
 };
 
-export function getCreatorListCacheMetrics() { return creatorListCache.metrics(); }
+export function getCreatorListCacheMetrics() {
+   return creatorListCache.metrics();
+}
 
 function getCreatorListCacheTtlMs(): number {
    return CREATOR_PUBLIC_ROUTE_CACHE_MAX_AGE_SECONDS.publicRead * 1000;

@@ -46,12 +46,7 @@ export async function registerWebhookHandler(
          'code' in error &&
          isErrorCodeType(error.code)
       ) {
-         sendError(
-            res,
-            error.statusCode,
-            error.code,
-            error.message
-         );
+         sendError(res, error.statusCode, error.code, error.message);
          return;
       }
       sendError(

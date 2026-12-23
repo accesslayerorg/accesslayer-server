@@ -117,7 +117,9 @@ describe('content-access.service', () => {
 
       it('returns null when key has no registered contract', async () => {
          mockRegisteredKeyFindFirst.mockResolvedValueOnce(null);
-         await expect(resolveContentAccessContractId('unknown')).resolves.toBeNull();
+         await expect(
+            resolveContentAccessContractId('unknown')
+         ).resolves.toBeNull();
       });
    });
 

@@ -284,7 +284,8 @@ export function idempotencyMiddleware(
                   parsed.data.status !== undefined)
             ) {
                resolvedEntry = {
-                  statusCode: parsed.data.statusCode ?? parsed.data.status ?? 200,
+                  statusCode:
+                     parsed.data.statusCode ?? parsed.data.status ?? 200,
                   status: parsed.data.status,
                   body: parsed.data.body,
                   resolvedAt: parsed.data.resolvedAt ?? '',

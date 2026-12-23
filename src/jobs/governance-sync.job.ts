@@ -64,8 +64,11 @@ export function startGovernanceSyncJob(): void {
    }
 
    governanceStopping = false;
-   const intervalMinutes = envConfig.GOVERNANCE_SYNC_INTERVAL_MINUTES ?? DEFAULT_INTERVAL_MINUTES;
-   const intervalMs = resolveIntervalMs(envConfig.GOVERNANCE_SYNC_INTERVAL_MINUTES);
+   const intervalMinutes =
+      envConfig.GOVERNANCE_SYNC_INTERVAL_MINUTES ?? DEFAULT_INTERVAL_MINUTES;
+   const intervalMs = resolveIntervalMs(
+      envConfig.GOVERNANCE_SYNC_INTERVAL_MINUTES
+   );
 
    const run = async () => {
       if (governanceStopping) {
@@ -83,15 +86,16 @@ export function startGovernanceSyncJob(): void {
       void run();
    }, intervalMs);
 
-   if (typeof governanceTimer === 'object' && governanceTimer !== null && 'unref' in governanceTimer) {
+   if (
+      typeof governanceTimer === 'object' &&
+      governanceTimer !== null &&
+      'unref' in governanceTimer
+   ) {
       const timerWithRef = governanceTimer as { unref?: () => void };
       timerWithRef.unref?.();
    }
 
-   logger.info(
-      { intervalMinutes },
-      'governanceSync job started'
-   );
+   logger.info({ intervalMinutes }, 'governanceSync job started');
 }
 
 export async function stopGovernanceSyncJob(drain = false): Promise<void> {
@@ -127,7 +131,8 @@ export function resolveProposalOutcome(
    quorumMet: boolean,
    now: Date = new Date()
 ): ProposalResolvedEvent {
-   const status: 'passed' | 'failed' = quorumMet && forWeight > againstWeight ? 'passed' : 'failed';
+   const status: 'passed' | 'failed' =
+      quorumMet && forWeight > againstWeight ? 'passed' : 'failed';
    return {
       proposal_id: proposalId,
       status,

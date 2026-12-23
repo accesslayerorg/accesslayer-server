@@ -226,7 +226,6 @@ describe('requireKeyCreator', () => {
    });
 });
 
-
 describe('requireJwtAuth — token validation and rejection parity (#1402)', () => {
    const sign = (
       payload: Record<string, unknown>,
@@ -243,7 +242,9 @@ describe('requireJwtAuth — token validation and rejection parity (#1402)', () 
 
    function call(authorization?: string) {
       const req = makeReq(
-         authorization ? { headers: { authorization: `Bearer ${authorization}` } } : {}
+         authorization
+            ? { headers: { authorization: `Bearer ${authorization}` } }
+            : {}
       );
       const res = makeRes();
       const next = jest.fn();
@@ -322,7 +323,9 @@ describe('requireJwtAuth — token validation and rejection parity (#1402)', () 
    });
 
    it('rejects an unsigned alg:none token even with matching claims', () => {
-      const header = Buffer.from(JSON.stringify({ alg: 'none', typ: 'JWT' })).toString('base64url');
+      const header = Buffer.from(
+         JSON.stringify({ alg: 'none', typ: 'JWT' })
+      ).toString('base64url');
       const body = Buffer.from(
          JSON.stringify({
             wallet: WALLET_A,

@@ -64,7 +64,9 @@ interface ScreenerCursorPayload {
 
 export class SavedScreenLimitError extends Error {
    constructor() {
-      super(`Saved screens limit of ${MAX_SAVED_SCREENS_PER_USER} per user reached`);
+      super(
+         `Saved screens limit of ${MAX_SAVED_SCREENS_PER_USER} per user reached`
+      );
       this.name = 'SavedScreenLimitError';
    }
 }
@@ -250,7 +252,9 @@ export class ScreenerService {
             'REFRESH MATERIALIZED VIEW CONCURRENTLY key_metrics'
          );
       } catch {
-         await prisma.$executeRawUnsafe('REFRESH MATERIALIZED VIEW key_metrics');
+         await prisma.$executeRawUnsafe(
+            'REFRESH MATERIALIZED VIEW key_metrics'
+         );
       }
    }
 

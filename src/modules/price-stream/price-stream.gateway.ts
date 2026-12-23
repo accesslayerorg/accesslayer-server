@@ -21,14 +21,20 @@ export interface SwapPriceEvent {
    timestamp: string;
 }
 
-type SubscribedSocket = WebSocket & { subscriptions?: Set<string>; isAlive?: boolean };
+type SubscribedSocket = WebSocket & {
+   subscriptions?: Set<string>;
+   isAlive?: boolean;
+};
 
 const sockets = new Set<SubscribedSocket>();
 const closeHandlers = new WeakMap<Server, () => void>();
 
 /** Attach the price stream at `/ws` and close stale clients every 30 seconds. */
 export function attachPriceWebSocketGateway(server: Server): void {
-   const gateway = new WebSocketServer({ noServer: true, maxPayload: 8 * 1024 });
+   const gateway = new WebSocketServer({
+      noServer: true,
+      maxPayload: 8 * 1024,
+   });
 
    server.on('upgrade', (request: IncomingMessage, socket, head) => {
       let pathname: string;
@@ -52,7 +58,9 @@ export function attachPriceWebSocketGateway(server: Server): void {
       client.subscriptions = new Set();
       client.isAlive = true;
       sockets.add(client);
-      client.on('pong', () => { client.isAlive = true; });
+      client.on('pong', () => {
+         client.isAlive = true;
+      });
       client.on('message', data => {
          const parsed = safeJsonParse(
             data.toString(),
@@ -112,7 +120,10 @@ export function closePriceWebSocketGateway(server: Server): void {
 export function broadcastSwapPrice(event: SwapPriceEvent): void {
    const payload = JSON.stringify({ type: 'swap', ...event });
    for (const client of sockets) {
-      if (client.readyState === WebSocket.OPEN && client.subscriptions?.has(event.key_id)) {
+      if (
+         client.readyState === WebSocket.OPEN &&
+         client.subscriptions?.has(event.key_id)
+      ) {
          client.send(payload);
       }
    }

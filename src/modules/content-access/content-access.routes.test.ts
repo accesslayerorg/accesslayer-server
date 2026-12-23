@@ -56,7 +56,10 @@ describe('content-access HTTP routes', () => {
             requirement: { min_keys: 2 },
          },
       });
-      expect(mockGetContentAccess).toHaveBeenCalledWith('key-123', VALID_WALLET);
+      expect(mockGetContentAccess).toHaveBeenCalledWith(
+         'key-123',
+         VALID_WALLET
+      );
    });
 
    it('returns denied decision without leaking any protected content fields', async () => {

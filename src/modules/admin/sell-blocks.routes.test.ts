@@ -17,7 +17,12 @@ describe('sell-block admin route authorization', () => {
       const userToken = jwt.sign(
          { sub: 'user-1', role: 'user' },
          envConfig.JWT_SECRET,
-         { expiresIn: 3600, algorithm: 'HS256', issuer: envConfig.JWT_ISSUER, audience: envConfig.JWT_AUDIENCE }
+         {
+            expiresIn: 3600,
+            algorithm: 'HS256',
+            issuer: envConfig.JWT_ISSUER,
+            audience: envConfig.JWT_AUDIENCE,
+         }
       );
 
       const responses = await Promise.all([

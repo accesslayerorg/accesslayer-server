@@ -109,7 +109,10 @@ describe('parseInstalmentPaidEvent', () => {
 
    it('accepts a snake_case due_date alias', () => {
       const result = parseInstalmentPaidEvent(
-         instalmentEvent({ dueDate: undefined, due_date: '2026-10-18T10:00:00.000Z' })
+         instalmentEvent({
+            dueDate: undefined,
+            due_date: '2026-10-18T10:00:00.000Z',
+         })
       );
       expect(result.ok && result.value.dueDate.toISOString()).toBe(
          '2026-10-18T10:00:00.000Z'
@@ -143,7 +146,9 @@ describe('parseInstalmentPaidEvent', () => {
       ['bad paidAt', { paidAt: 'not-a-date' }],
       ['missing ledger', { ledger: undefined }],
    ])('rejects %s', (_label, overrides) => {
-      expect(parseInstalmentPaidEvent(instalmentEvent(overrides)).ok).toBe(false);
+      expect(parseInstalmentPaidEvent(instalmentEvent(overrides)).ok).toBe(
+         false
+      );
    });
 });
 
@@ -205,9 +210,9 @@ describe('processInstalmentPaidEvent', () => {
    it('rethrows database errors so the cursor cannot advance', async () => {
       mockUpsert.mockRejectedValue(new Error('connection lost'));
 
-      await expect(processInstalmentPaidEvent(instalmentEvent())).rejects.toThrow(
-         'connection lost'
-      );
+      await expect(
+         processInstalmentPaidEvent(instalmentEvent())
+      ).rejects.toThrow('connection lost');
       expect(mockInvalidate).not.toHaveBeenCalled();
    });
 

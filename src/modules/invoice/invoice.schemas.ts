@@ -147,4 +147,3 @@ export const InvoiceScheduleSchema = z.object({
 });
 
 export type InvoiceSchedule = z.infer<typeof InvoiceScheduleSchema>;
-

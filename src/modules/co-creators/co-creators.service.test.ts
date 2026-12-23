@@ -69,8 +69,18 @@ describe('co-creators.service', () => {
       const addedA = new Date('2026-01-02T00:00:00.000Z');
       const addedB = new Date('2026-01-01T00:00:00.000Z');
       mockFindMany.mockResolvedValueOnce([
-         { wallet: WALLET_A, role: 'producer', addedAt: addedA, shareBps: 6000 },
-         { wallet: WALLET_B, role: 'designer', addedAt: addedB, shareBps: 4000 },
+         {
+            wallet: WALLET_A,
+            role: 'producer',
+            addedAt: addedA,
+            shareBps: 6000,
+         },
+         {
+            wallet: WALLET_B,
+            role: 'designer',
+            addedAt: addedB,
+            shareBps: 4000,
+         },
       ]);
 
       const result = await listActiveCoCreators('alice');

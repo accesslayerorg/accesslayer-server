@@ -3,14 +3,14 @@
 These runbooks back the version-controlled Prometheus alert rules in
 [accesslayer.rules.yml](../../ops/alerts/accesslayer.rules.yml).
 
-| Alert Group | Runbook | Baseline Source |
-| --- | --- | --- |
-| `ApiHighErrorRate` | [api-errors.md](./api-errors.md) | `loadtest/smoke.js`, `loadtest/soak.js` (`< 1%` failed) |
-| `ApiReadLatencyHigh`, `ApiWriteLatencyHigh`, `ApiSearchLatencyHigh` | [api-latency.md](./api-latency.md) | `loadtest/smoke.js`, `loadtest/soak.js` (`300ms` / `600ms` / `400ms` p95) |
-| `IndexerLedgerLagHigh`, `IndexerLedgerGapDetected` | [indexer-lag.md](./indexer-lag.md) | `SYNC_LAG_DEGRADATION_THRESHOLD = 100` in `src/modules/health/health.controllers.ts` |
-| `RpcAllEndpointsDown`, `RpcEndpointLatencyHigh`, `RpcFailoverSpike` | [rpc-pool.md](./rpc-pool.md) | `src/utils/rpc-pool-metrics.utils.ts` |
-| `QueuePendingWarning`, `QueuePendingCritical`, `QueueFailedWarning`, `QueueFailedCritical`, `QueueDlqNonEmpty` | [queue-backlog.md](./queue-backlog.md) | `src/utils/queue-metrics.utils.ts` |
-| `OrderKeeperStalled`, `RetentionWorkerStalled`, `MetricsScrapeDown` | [worker-failures.md](./worker-failures.md) | `src/modules/metrics/metrics.controllers.ts` |
+| Alert Group                                                                                                    | Runbook                                    | Baseline Source                                                                      |
+| -------------------------------------------------------------------------------------------------------------- | ------------------------------------------ | ------------------------------------------------------------------------------------ |
+| `ApiHighErrorRate`                                                                                             | [api-errors.md](./api-errors.md)           | `loadtest/smoke.js`, `loadtest/soak.js` (`< 1%` failed)                              |
+| `ApiReadLatencyHigh`, `ApiWriteLatencyHigh`, `ApiSearchLatencyHigh`                                            | [api-latency.md](./api-latency.md)         | `loadtest/smoke.js`, `loadtest/soak.js` (`300ms` / `600ms` / `400ms` p95)            |
+| `IndexerLedgerLagHigh`, `IndexerLedgerGapDetected`                                                             | [indexer-lag.md](./indexer-lag.md)         | `SYNC_LAG_DEGRADATION_THRESHOLD = 100` in `src/modules/health/health.controllers.ts` |
+| `RpcAllEndpointsDown`, `RpcEndpointLatencyHigh`, `RpcFailoverSpike`                                            | [rpc-pool.md](./rpc-pool.md)               | `src/utils/rpc-pool-metrics.utils.ts`                                                |
+| `QueuePendingWarning`, `QueuePendingCritical`, `QueueFailedWarning`, `QueueFailedCritical`, `QueueDlqNonEmpty` | [queue-backlog.md](./queue-backlog.md)     | `src/utils/queue-metrics.utils.ts`                                                   |
+| `OrderKeeperStalled`, `RetentionWorkerStalled`, `MetricsScrapeDown`                                            | [worker-failures.md](./worker-failures.md) | `src/modules/metrics/metrics.controllers.ts`                                         |
 
 ## Metric Sources & Known Gaps
 

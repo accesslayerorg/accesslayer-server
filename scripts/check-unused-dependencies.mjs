@@ -24,7 +24,14 @@ import { extname } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
 const ROOT = process.cwd();
-const SCAN_DIRS = ['src', 'scripts', 'loadtest', 'prisma', 'packages', '.github'];
+const SCAN_DIRS = [
+   'src',
+   'scripts',
+   'loadtest',
+   'prisma',
+   'packages',
+   '.github',
+];
 const CONFIG_FILES = [
    'jest.config.js',
    'jest.setup.ts',
@@ -40,7 +47,13 @@ const CONFIG_FILES = [
    '.github/workflows/supply-chain.yml',
 ];
 const CODE_EXTENSIONS = new Set(['.ts', '.tsx', '.js', '.jsx', '.mjs', '.cjs']);
-const SKIPPED_DIRS = new Set(['node_modules', 'dist', 'build', '.git', 'coverage']);
+const SKIPPED_DIRS = new Set([
+   'node_modules',
+   'dist',
+   'build',
+   '.git',
+   'coverage',
+]);
 
 function walk(dir, files) {
    let entries;
@@ -125,7 +138,10 @@ function importSpecifiers(content) {
 function loadsAllowlist() {
    try {
       const parsed = JSON.parse(
-         readFileSync(join(ROOT, 'scripts/unused-dependencies-allowlist.json'), 'utf8')
+         readFileSync(
+            join(ROOT, 'scripts/unused-dependencies-allowlist.json'),
+            'utf8'
+         )
       );
       return parsed && typeof parsed.packages === 'object'
          ? parsed
@@ -146,7 +162,10 @@ export function evaluateDependencies({
 }) {
    const production = packageJson.dependencies ?? {};
    const development = packageJson.devDependencies ?? {};
-   const declared = new Set([...Object.keys(production), ...Object.keys(development)]);
+   const declared = new Set([
+      ...Object.keys(production),
+      ...Object.keys(development),
+   ]);
 
    const codeTexts = texts.filter(
       ({ file }) =>
@@ -157,7 +176,9 @@ export function evaluateDependencies({
    const configTexts = texts.filter(
       ({ file }) => file.endsWith('package.json') || CONFIG_FILES.includes(file)
    );
-   const workflowTexts = texts.filter(({ file }) => file.startsWith('.github/'));
+   const workflowTexts = texts.filter(({ file }) =>
+      file.startsWith('.github/')
+   );
 
    const referenced = new Set();
    for (const { content } of codeTexts) {
@@ -191,7 +212,7 @@ export function evaluateDependencies({
    ].join('\n');
    for (const name of declared) {
       const binName = name.startsWith('@')
-         ? name.split('/')[1] ?? name
+         ? (name.split('/')[1] ?? name)
          : name;
       const candidates = new Set([
          name,
@@ -238,7 +259,9 @@ export function evaluateDependencies({
 }
 
 export function main(argv = process.argv.slice(2)) {
-   const packageJson = JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8'));
+   const packageJson = JSON.parse(
+      readFileSync(join(ROOT, 'package.json'), 'utf8')
+   );
    const { all } = collectTexts();
    const allowlist = loadsAllowlist();
    const result = evaluateDependencies({
@@ -292,6 +315,9 @@ export function main(argv = process.argv.slice(2)) {
    return result;
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+if (
+   process.argv[1] &&
+   import.meta.url === pathToFileURL(process.argv[1]).href
+) {
    main();
 }

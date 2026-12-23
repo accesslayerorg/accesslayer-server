@@ -74,11 +74,10 @@ export function signWalletAccessToken(
       audience: envConfig.JWT_AUDIENCE,
    };
 
-   return jwt.sign(
-      { wallet },
-      envConfig.JWT_SECRET,
-      { ...options, subject: subject ?? wallet }
-   );
+   return jwt.sign({ wallet }, envConfig.JWT_SECRET, {
+      ...options,
+      subject: subject ?? wallet,
+   });
 }
 
 /**
@@ -87,7 +86,9 @@ export function signWalletAccessToken(
  * @throws {JwtVerifyError} when the token is missing/malformed/expired or
  *         fails signature or issuer validation.
  */
-export function verifyWalletAccessToken(token: string): WalletAccessTokenPayload {
+export function verifyWalletAccessToken(
+   token: string
+): WalletAccessTokenPayload {
    if (!token || typeof token !== 'string') {
       throw new JwtVerifyError('Missing bearer token', 'missing_token');
    }
@@ -107,7 +108,10 @@ export function verifyWalletAccessToken(token: string): WalletAccessTokenPayload
    }
 
    if (typeof decoded !== 'object' || decoded === null) {
-      throw new JwtVerifyError('Invalid access token payload', 'invalid_payload');
+      throw new JwtVerifyError(
+         'Invalid access token payload',
+         'invalid_payload'
+      );
    }
    if (typeof decoded.wallet !== 'string' || !decoded.wallet) {
       throw new JwtVerifyError(
@@ -136,8 +140,6 @@ export function extractBearerToken(authHeader: unknown): string | undefined {
    return token.trim() || undefined;
 }
 
-
-
 export function decodeJwt(token: string): any {
    return jwt.decode(token);
 }
@@ -146,10 +148,10 @@ export function signJwt(
    payload: { sub?: string; wallet?: string } | string,
    expiresInSeconds: number = envConfig.JWT_ACCESS_TOKEN_TTL_SECONDS
 ): string {
-   if (typeof payload === "string") {
+   if (typeof payload === 'string') {
       return signWalletAccessToken(payload, undefined, expiresInSeconds);
    }
-   const wallet = payload.wallet || payload.sub || "";
+   const wallet = payload.wallet || payload.sub || '';
    return signWalletAccessToken(wallet, payload.sub, expiresInSeconds);
 }
 

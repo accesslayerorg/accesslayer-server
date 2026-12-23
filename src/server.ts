@@ -1,4 +1,7 @@
-import { startBundleExpiryJob, stopBundleExpiryJob } from './jobs/bundle-expiry.job';
+import {
+   startBundleExpiryJob,
+   stopBundleExpiryJob,
+} from './jobs/bundle-expiry.job';
 /// <reference types="node" />
 import app from './app';
 
@@ -114,14 +117,20 @@ import {
 const FATAL_CLEANUP_TIMEOUT_MS = 2000;
 const FATAL_LOG_FLUSH_TIMEOUT_MS = 1000;
 
-async function withTimeout<T>(operation: Promise<T>, timeoutMs: number): Promise<void> {
+async function withTimeout<T>(
+   operation: Promise<T>,
+   timeoutMs: number
+): Promise<void> {
    await Promise.race([
       operation,
       new Promise<void>(resolve => setTimeout(resolve, timeoutMs)),
    ]);
 }
 
-async function handleFatalProcessError(kind: string, error: unknown): Promise<void> {
+async function handleFatalProcessError(
+   kind: string,
+   error: unknown
+): Promise<void> {
    // The logger's scrub hook redacts Error messages, stacks, connection strings,
    // bearer tokens, and sensitive fields before they reach the output stream.
    logger.fatal({ error }, kind);

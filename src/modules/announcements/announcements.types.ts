@@ -22,9 +22,7 @@ export const CreateAnnouncementSchema = z
    })
    .passthrough();
 
-export type CreateAnnouncementInput = z.infer<
-   typeof CreateAnnouncementSchema
->;
+export type CreateAnnouncementInput = z.infer<typeof CreateAnnouncementSchema>;
 
 export const UpdateAnnouncementSchema = z
    .object({
@@ -39,9 +37,7 @@ export const UpdateAnnouncementSchema = z
    })
    .passthrough();
 
-export type UpdateAnnouncementInput = z.infer<
-   typeof UpdateAnnouncementSchema
->;
+export type UpdateAnnouncementInput = z.infer<typeof UpdateAnnouncementSchema>;
 
 export interface SerializedAnnouncement {
    id: string;

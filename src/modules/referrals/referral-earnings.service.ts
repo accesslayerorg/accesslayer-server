@@ -88,8 +88,7 @@ export async function recordReferralEarning(
          tier: input.tier,
          amount: input.amount,
          amountStroops:
-            input.amountStroops ??
-            decimalToStroops(input.amount.toFixed(7)),
+            input.amountStroops ?? decimalToStroops(input.amount.toFixed(7)),
          txHash: input.txHash,
          eventIndex: input.eventIndex,
          ledger: input.ledger,
@@ -222,7 +221,9 @@ export async function getReferralEarningsSummary(
    const tiers = { tier1: 0, tier2: 0, tier3: 0 };
    for (const group of tierGroups) {
       const amount = stroopsToXlmNumber(
-         toStroops(group._sum as { amountStroops?: bigint | null; amount?: unknown })
+         toStroops(
+            group._sum as { amountStroops?: bigint | null; amount?: unknown }
+         )
       );
       if (group.tier === 1) tiers.tier1 = amount;
       else if (group.tier === 2) tiers.tier2 = amount;
@@ -231,7 +232,9 @@ export async function getReferralEarningsSummary(
 
    const summary: ReferralEarningsSummary = {
       totalEarnings: stroopsToXlmNumber(
-         toStroops(total._sum as { amountStroops?: bigint | null; amount?: unknown })
+         toStroops(
+            total._sum as { amountStroops?: bigint | null; amount?: unknown }
+         )
       ),
       earningsCount: total._count._all,
       referredWalletCount: sourceWallets.length,

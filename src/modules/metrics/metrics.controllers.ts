@@ -8,7 +8,8 @@ import { getPushMetrics } from '../../utils/push-metrics.utils';
 import { toPrometheusMetrics as rpcPoolPrometheus } from '../../utils/rpc-pool-metrics.utils';
 import { getLedgerGapMetrics } from '../../utils/ledger-gap-metrics.utils';
 
-const HELP = '# HELP accesslayer_metrics_scrape_total Number of unified metrics scrapes.\n# TYPE accesslayer_metrics_scrape_total counter\naccesslayer_metrics_scrape_total 1';
+const HELP =
+   '# HELP accesslayer_metrics_scrape_total Number of unified metrics scrapes.\n# TYPE accesslayer_metrics_scrape_total counter\naccesslayer_metrics_scrape_total 1';
 
 export const queueMetrics = (_: Request, res: Response): void => {
    const queues = getQueueDepths();
@@ -95,16 +96,22 @@ export const prometheusMetrics = (_: Request, res: Response): void => {
       HELP,
       '# HELP accesslayer_queue_depth Current depth of each worker queue.',
       '# TYPE accesslayer_queue_depth gauge',
-      ...queue.map(({ queue: name, state, depth }) =>
-         `accesslayer_queue_depth{queue="${name}",state="${state}"} ${Number.isFinite(depth) ? depth : 0}`
+      ...queue.map(
+         ({ queue: name, state, depth }) =>
+            `accesslayer_queue_depth{queue="${name}",state="${state}"} ${Number.isFinite(depth) ? depth : 0}`
       ),
       '# HELP accesslayer_keeper_fills_total Number of limit orders filled.',
       '# TYPE accesslayer_keeper_fills_total counter',
       `accesslayer_keeper_fills_total ${orderKeeper.keeper_fills_total.samples[0]?.value ?? 0}`,
       '# HELP accesslayer_retention_rows_deleted_total Number of rows deleted by retention.',
       '# TYPE accesslayer_retention_rows_deleted_total counter',
-      ...retention.map(({ table, value }) => `accesslayer_retention_rows_deleted_total{table="${table.replace(/\\/g, '\\\\').replace(/"/g, '\\"')}"} ${value}`),
+      ...retention.map(
+         ({ table, value }) =>
+            `accesslayer_retention_rows_deleted_total{table="${table.replace(/\\/g, '\\\\').replace(/"/g, '\\"')}"} ${value}`
+      ),
       rpcPoolPrometheus().trim(),
    ].join('\n');
-   res.status(200).type('text/plain; version=0.0.4; charset=utf-8').send(`${lines}\n`);
+   res.status(200)
+      .type('text/plain; version=0.0.4; charset=utf-8')
+      .send(`${lines}\n`);
 };

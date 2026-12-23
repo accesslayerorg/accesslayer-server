@@ -44,7 +44,9 @@ describe('mapUnknownRouteError()', () => {
          includeDebug: true,
       });
       expect(result.body.error.message).toBe('debug detail');
-      expect(result.body.error.details).toEqual([{ message: 'stack-trace-here' }]);
+      expect(result.body.error.details).toEqual([
+         { message: 'stack-trace-here' },
+      ]);
    });
 
    it('falls back to a default message when err.message is empty in debug mode', () => {

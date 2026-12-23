@@ -46,7 +46,9 @@ describe('requireAdminOrInternalApiKey', () => {
 
    it('allows valid internal service key', () => {
       (envConfig as any).INTERNAL_SERVICE_KEY = 'test-internal-key';
-      const req = mockRequest({ 'x-internal-service-key': 'test-internal-key' });
+      const req = mockRequest({
+         'x-internal-service-key': 'test-internal-key',
+      });
       const res = mockResponse();
 
       requireAdminOrInternalApiKey(req, res, next);

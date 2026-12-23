@@ -113,7 +113,9 @@ function normalizeHistoryRow(row: unknown): HistoryRow | null {
          record.createdAt ??
          record.indexedAt
    );
-   const price = toHistoryPrice(record.price ?? record.twapPrice ?? record.value);
+   const price = toHistoryPrice(
+      record.price ?? record.twapPrice ?? record.value
+   );
    if (!timestamp || price === null) {
       return null;
    }
@@ -128,7 +130,10 @@ async function loadHistorySource(
    const client = prisma as unknown as Record<string, any>;
    const candidates: Array<{ model: any; ownerField: string }> = [];
    if (client.creatorPriceHistory?.findMany) {
-      candidates.push({ model: client.creatorPriceHistory, ownerField: 'creatorId' });
+      candidates.push({
+         model: client.creatorPriceHistory,
+         ownerField: 'creatorId',
+      });
    }
    if (client.keyPriceSnapshot?.findMany) {
       candidates.push({ model: client.keyPriceSnapshot, ownerField: 'keyId' });
@@ -188,8 +193,8 @@ export async function getKeyTwapHistory(
    const effectiveStart = source.prior
       ? requestedStart
       : source.rows.length > 0
-      ? source.rows[0].timestamp
-      : requestedStart;
+        ? source.rows[0].timestamp
+        : requestedStart;
 
    const twap = computeTwapFromSnapshots(
       source.prior?.price ?? null,

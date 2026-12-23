@@ -8,10 +8,10 @@ This document lists the current HTTP endpoints exposed by the Access Layer Serve
 
 Routes for service availability checks and diagnostics.
 
-| Method | Path               | Description                                                   |
-| :----- | :----------------- | :------------------------------------------------------------ |
-| `GET`  | `/health`          | Simple liveness check for load balancers and uptime monitors. |
-| `GET`  | `/health/ready`    | Readiness check that verifies critical dependencies.          |
+| Method | Path               | Description                                                                                        |
+| :----- | :----------------- | :------------------------------------------------------------------------------------------------- |
+| `GET`  | `/health`          | Simple liveness check for load balancers and uptime monitors.                                      |
+| `GET`  | `/health/ready`    | Readiness check that verifies critical dependencies.                                               |
 | `GET`  | `/health/detailed` | Detailed diagnostics including system and database status. Admin or internal service key required. |
 
 ## Auth Module

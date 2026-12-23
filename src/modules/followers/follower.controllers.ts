@@ -1,12 +1,13 @@
 import { AsyncController } from '../../types/auth.types';
+import { follow, unfollow, getFollowerCount } from './follower.service';
 import {
-   follow,
-   unfollow,
-   getFollowerCount,
-} from './follower.service';
-import { sendSuccess, sendValidationError } from '../../utils/api-response.utils';
+   sendSuccess,
+   sendValidationError,
+} from '../../utils/api-response.utils';
 
-function getParamString(val: string | string[] | undefined): string | undefined {
+function getParamString(
+   val: string | string[] | undefined
+): string | undefined {
    if (!val) return undefined;
    return Array.isArray(val) ? val[0] : val;
 }
@@ -17,7 +18,10 @@ export const httpFollow: AsyncController = async (req, res, next) => {
       const followerWallet = req.body?.followerWallet || req.user?.wallet;
 
       if (!creatorWallet || !followerWallet) {
-         sendValidationError(res, 'creatorWallet param and followerWallet body/token are required');
+         sendValidationError(
+            res,
+            'creatorWallet param and followerWallet body/token are required'
+         );
          return;
       }
 
@@ -34,7 +38,10 @@ export const httpUnfollow: AsyncController = async (req, res, next) => {
       const followerWallet = req.body?.followerWallet || req.user?.wallet;
 
       if (!creatorWallet || !followerWallet) {
-         sendValidationError(res, 'creatorWallet param and followerWallet body/token are required');
+         sendValidationError(
+            res,
+            'creatorWallet param and followerWallet body/token are required'
+         );
          return;
       }
 

@@ -10,12 +10,24 @@ describe('adminGuard middleware', () => {
 
    beforeEach(() => {
       mockReq = { headers: {} };
-      mockRes = { status: jest.fn().mockReturnThis(), json: jest.fn(), send: jest.fn() };
+      mockRes = {
+         status: jest.fn().mockReturnThis(),
+         json: jest.fn(),
+         send: jest.fn(),
+      };
       mockNext = jest.fn();
    });
 
    it('should call next when valid admin ID is provided', () => {
-      const token = jwt.sign({ sub: 'admin-123', role: 'admin' }, envConfig.JWT_SECRET, { algorithm: 'HS256', issuer: envConfig.JWT_ISSUER, audience: envConfig.JWT_AUDIENCE });
+      const token = jwt.sign(
+         { sub: 'admin-123', role: 'admin' },
+         envConfig.JWT_SECRET,
+         {
+            algorithm: 'HS256',
+            issuer: envConfig.JWT_ISSUER,
+            audience: envConfig.JWT_AUDIENCE,
+         }
+      );
       mockReq.headers = { authorization: `Bearer ${token}` };
 
       adminGuard(mockReq as any, mockRes as Response, mockNext);
@@ -25,7 +37,15 @@ describe('adminGuard middleware', () => {
    });
 
    it('should return 403 when admin ID is missing', () => {
-      const token = jwt.sign({ sub: 'user-1', role: 'user' }, envConfig.JWT_SECRET, { algorithm: 'HS256', issuer: envConfig.JWT_ISSUER, audience: envConfig.JWT_AUDIENCE });
+      const token = jwt.sign(
+         { sub: 'user-1', role: 'user' },
+         envConfig.JWT_SECRET,
+         {
+            algorithm: 'HS256',
+            issuer: envConfig.JWT_ISSUER,
+            audience: envConfig.JWT_AUDIENCE,
+         }
+      );
       mockReq.headers = { authorization: `Bearer ${token}` };
 
       adminGuard(mockReq as any, mockRes as Response, mockNext);
@@ -40,7 +60,15 @@ describe('adminGuard middleware', () => {
    });
 
    it('should extract admin ID from token', () => {
-      const token = jwt.sign({ sub: 'admin-456', role: 'admin' }, envConfig.JWT_SECRET, { algorithm: 'HS256', issuer: envConfig.JWT_ISSUER, audience: envConfig.JWT_AUDIENCE });
+      const token = jwt.sign(
+         { sub: 'admin-456', role: 'admin' },
+         envConfig.JWT_SECRET,
+         {
+            algorithm: 'HS256',
+            issuer: envConfig.JWT_ISSUER,
+            audience: envConfig.JWT_AUDIENCE,
+         }
+      );
       mockReq.headers = { authorization: `Bearer ${token}` };
 
       adminGuard(mockReq as any, mockRes as Response, mockNext);

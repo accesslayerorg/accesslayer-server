@@ -32,10 +32,7 @@ interface InstalmentRow {
    paidAt: Date | null;
 }
 
-function toScheduleItem(
-   row: InstalmentRow,
-   now: Date
-): InstalmentScheduleItem {
+function toScheduleItem(row: InstalmentRow, now: Date): InstalmentScheduleItem {
    return {
       instalment_number: row.instalmentNumber,
       amount: row.amount.toString(),
@@ -125,10 +122,6 @@ export async function getNextInstalment(
    });
 
    const result = row ? toScheduleItem(row, new Date()) : null;
-   await cacheSetJson(
-      cacheKey,
-      result,
-      INVOICE_SCHEDULE_CACHE_TTL_SECONDS
-   );
+   await cacheSetJson(cacheKey, result, INVOICE_SCHEDULE_CACHE_TTL_SECONDS);
    return result;
 }

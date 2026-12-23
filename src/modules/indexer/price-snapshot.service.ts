@@ -17,9 +17,11 @@ function buildKeyPriceSnapshotWrite(
    tradeAt: Date,
    ledger?: number
 ): unknown {
-   const model = (prisma as unknown as {
-      keyPriceSnapshot?: { create?: (args: unknown) => unknown };
-   }).keyPriceSnapshot;
+   const model = (
+      prisma as unknown as {
+         keyPriceSnapshot?: { create?: (args: unknown) => unknown };
+      }
+   ).keyPriceSnapshot;
    if (!model || typeof model.create !== 'function') {
       return null;
    }

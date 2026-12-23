@@ -1,7 +1,10 @@
 // src/modules/announcements/announcements.service.ts
 
 import EventEmitter from 'events';
-import type { Announcement as PrismaAnnouncement, Prisma } from '@prisma/client';
+import type {
+   Announcement as PrismaAnnouncement,
+   Prisma,
+} from '@prisma/client';
 import { prisma } from '../../utils/prisma.utils';
 import { logger } from '../../utils/logger.utils';
 import { emitAuditEvent } from '../../utils/audit.utils';
@@ -39,7 +42,9 @@ export class AnnouncementNotFoundError extends Error {
 
 export class AnnouncementForbiddenError extends Error {
    public readonly statusCode: number = 403;
-   constructor(message = 'Access denied. You must be the key creator or an active co-creator.') {
+   constructor(
+      message = 'Access denied. You must be the key creator or an active co-creator.'
+   ) {
       super(message);
       this.name = 'AnnouncementForbiddenError';
    }
@@ -47,7 +52,9 @@ export class AnnouncementForbiddenError extends Error {
 
 export class AnnouncementInvalidStatusError extends Error {
    public readonly statusCode: number = 400;
-   constructor(message = 'Announcement can only be edited or cancelled while scheduled') {
+   constructor(
+      message = 'Announcement can only be edited or cancelled while scheduled'
+   ) {
       super(message);
       this.name = 'AnnouncementInvalidStatusError';
    }
@@ -60,11 +67,14 @@ export function validateScheduledAt(
    scheduledAt: string | Date,
    now: number = Date.now()
 ): Date {
-   const date = scheduledAt instanceof Date ? scheduledAt : new Date(scheduledAt);
+   const date =
+      scheduledAt instanceof Date ? scheduledAt : new Date(scheduledAt);
    const time = date.getTime();
 
    if (isNaN(time)) {
-      throw new AnnouncementValidationError('Invalid scheduledAt timestamp format');
+      throw new AnnouncementValidationError(
+         'Invalid scheduledAt timestamp format'
+      );
    }
 
    const minTime = now + MIN_SCHEDULE_LEAD_MS;
@@ -93,12 +103,18 @@ export async function verifyKeyCreatorOrCoCreator(
 
    // 1. Primary creator check
    try {
-      const ownershipVerdict = await checkCreatorProfileOwnership(wallet, keyId);
+      const ownershipVerdict = await checkCreatorProfileOwnership(
+         wallet,
+         keyId
+      );
       if (ownershipVerdict.status === 'granted') {
          return true;
       }
    } catch (error) {
-      logger.debug({ error, wallet, keyId }, 'Creator ownership check threw error');
+      logger.debug(
+         { error, wallet, keyId },
+         'Creator ownership check threw error'
+      );
    }
 
    // 2. Active co-creator check
@@ -120,7 +136,9 @@ export async function verifyKeyCreatorOrCoCreator(
 /**
  * Resolves a key identifier (ID or handle) to canonical creator ID.
  */
-export async function resolveCreatorKeyId(keyIdOrHandle: string): Promise<string> {
+export async function resolveCreatorKeyId(
+   keyIdOrHandle: string
+): Promise<string> {
    try {
       const creator = await prisma.creatorProfile.findFirst({
          where: {
@@ -177,7 +195,11 @@ export async function createAnnouncement(
    input: CreateAnnouncementInput,
    wallet?: string
 ): Promise<SerializedAnnouncement> {
-   if (!input.content || typeof input.content !== 'string' || !input.content.trim()) {
+   if (
+      !input.content ||
+      typeof input.content !== 'string' ||
+      !input.content.trim()
+   ) {
       throw new AnnouncementValidationError('Announcement content is required');
    }
 
@@ -192,7 +214,10 @@ export async function createAnnouncement(
    if (input.scheduledAt) {
       scheduledDate = validateScheduledAt(input.scheduledAt, now.getTime());
       status = AnnouncementStatus.scheduled;
-   } else if (input.status === 'draft' || input.status === AnnouncementStatus.draft) {
+   } else if (
+      input.status === 'draft' ||
+      input.status === AnnouncementStatus.draft
+   ) {
       status = AnnouncementStatus.draft;
    } else {
       status = AnnouncementStatus.published;
@@ -250,7 +275,10 @@ export async function updateAnnouncement(
 
    // Verify permissions
    if (wallet) {
-      const hasPermission = await verifyKeyCreatorOrCoCreator(wallet, existing.keyId);
+      const hasPermission = await verifyKeyCreatorOrCoCreator(
+         wallet,
+         existing.keyId
+      );
       if (!hasPermission) {
          throw new AnnouncementForbiddenError();
       }
@@ -277,13 +305,17 @@ export async function updateAnnouncement(
    ) {
       updateData.status = AnnouncementStatus.cancelled;
    } else if (input.status && input.status !== AnnouncementStatus.scheduled) {
-      throw new AnnouncementValidationError(`Invalid status update: ${input.status}`);
+      throw new AnnouncementValidationError(
+         `Invalid status update: ${input.status}`
+      );
    }
 
    // Check content edit
    if (input.content !== undefined) {
       if (typeof input.content !== 'string' || !input.content.trim()) {
-         throw new AnnouncementValidationError('Announcement content cannot be empty');
+         throw new AnnouncementValidationError(
+            'Announcement content cannot be empty'
+         );
       }
       updateData.content = input.content.trim();
    }
@@ -314,7 +346,9 @@ export async function updateAnnouncement(
 /**
  * Retrieves a single announcement by ID.
  */
-export async function getAnnouncement(id: string): Promise<SerializedAnnouncement> {
+export async function getAnnouncement(
+   id: string
+): Promise<SerializedAnnouncement> {
    const announcement = await prisma.announcement.findUnique({
       where: { id },
    });

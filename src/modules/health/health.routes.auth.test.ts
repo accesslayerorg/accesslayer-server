@@ -4,8 +4,10 @@ import jwt from 'jsonwebtoken';
 import { envConfig } from '../../config';
 
 jest.mock('./health.controllers', () => ({
-   simpleHealthCheck: (_req: any, res: any) => res.status(200).json({ status: 'ok' }),
-   readinessCheck: (_req: any, res: any) => res.status(200).json({ ready: true }),
+   simpleHealthCheck: (_req: any, res: any) =>
+      res.status(200).json({ status: 'ok' }),
+   readinessCheck: (_req: any, res: any) =>
+      res.status(200).json({ ready: true }),
    indexerHeartbeatCheck: (_req: any, res: any) =>
       res.status(200).json({ success: true, data: { status: 'unknown' } }),
    healthCheck: (_req: any, res: any) =>

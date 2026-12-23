@@ -27,7 +27,11 @@ export function adminGuard(
 
    const token = authHeader.slice(7);
    try {
-      const payload = jwt.verify(token, envConfig.JWT_SECRET, getJwtVerifyOptions()) as {
+      const payload = jwt.verify(
+         token,
+         envConfig.JWT_SECRET,
+         getJwtVerifyOptions()
+      ) as {
          sub?: string;
          adminId?: string;
          role?: string;

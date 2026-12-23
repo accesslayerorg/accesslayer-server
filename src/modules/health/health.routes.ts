@@ -18,7 +18,11 @@ router.get('/', simpleHealthCheck);
 router.get('/indexer', indexerHeartbeatCheck);
 
 // Indexer heartbeat — record a successful worker run (internal only)
-router.post('/indexer/heartbeat', requireInternalApiKey, recordIndexerHeartbeat);
+router.post(
+   '/indexer/heartbeat',
+   requireInternalApiKey,
+   recordIndexerHeartbeat
+);
 // Readiness — checks DB and cache; returns 503 if any critical dep is unavailable
 router.get('/ready', readinessCheck);
 

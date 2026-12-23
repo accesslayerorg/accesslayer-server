@@ -78,7 +78,11 @@ export async function requireStatusAdminWallet(
    };
 
    try {
-      payload = jwt.verify(token, envConfig.JWT_SECRET, getJwtVerifyOptions()) as JwtPayload;
+      payload = jwt.verify(
+         token,
+         envConfig.JWT_SECRET,
+         getJwtVerifyOptions()
+      ) as JwtPayload;
    } catch {
       sendError(res, 401, ErrorCode.JWT_ERROR, 'Invalid or expired token');
       return;

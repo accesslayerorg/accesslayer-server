@@ -91,3 +91,12 @@ index lists every guide.
 - [Logging and PII Scrubbing](./logging-pii-scrubbing.md) — log redaction rules and review checklist.
 - [Supply Chain Security](./security/supply-chain.md) — dependency and supply-chain checks.
 - [Open-Source Issue Backlog](./open-source/issue-backlog.md) — scoped backlog for contributors.
+- [Runbooks](./runbooks/README.md) — operational runbooks index.
+- [API Errors Runbook](./runbooks/api-errors.md) — API error investigation.
+- [API Latency Runbook](./runbooks/api-latency.md) — API latency investigation.
+- [Indexer Lag Runbook](./runbooks/indexer-lag.md) — indexer lag investigation.
+- [Queue Backlog Runbook](./runbooks/queue-backlog.md) — queue backlog investigation.
+- [RPC Pool Runbook](./runbooks/rpc-pool.md) — RPC pool investigation.
+- [Worker Failures Runbook](./runbooks/worker-failures.md) — worker failure investigation.
+- [Unused Exports Report](./unused-exports-report.md) — unused exports reporting.
+- [Test Typecheck](./TEST_TYPECHECK.md) — test typecheck notes.

@@ -3,7 +3,10 @@ import path from 'path';
 
 const ROOT = path.resolve(__dirname, '../..');
 const RULES_FILE = path.join(ROOT, 'ops/alerts/accesslayer.rules.yml');
-const TEST_RULES_FILE = path.join(ROOT, 'ops/alerts/accesslayer.rules.test.yml');
+const TEST_RULES_FILE = path.join(
+   ROOT,
+   'ops/alerts/accesslayer.rules.test.yml'
+);
 
 interface ParsedAlertRule {
    alert: string;
@@ -70,7 +73,9 @@ function parseRules(content: string): ParsedAlertRule[] {
          const sev = rawLine.match(/^\s{10}severity:\s*(.+)$/);
          if (sev) current.severity = sev[1].trim();
       } else if (section === 'annotations') {
-         const kv = rawLine.match(/^\s{10}(summary|description|runbook_url):\s*"?(.+?)"?$/);
+         const kv = rawLine.match(
+            /^\s{10}(summary|description|runbook_url):\s*"?(.+?)"?$/
+         );
          if (kv) {
             if (kv[1] === 'summary') current.summary = kv[2];
             if (kv[1] === 'description') current.description = kv[2];

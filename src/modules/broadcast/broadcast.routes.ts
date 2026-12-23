@@ -1,5 +1,8 @@
 import { Router } from 'express';
-import { requireJwtAuth, requireKeyCreator } from '../../middlewares/jwt-auth.middleware';
+import {
+   requireJwtAuth,
+   requireKeyCreator,
+} from '../../middlewares/jwt-auth.middleware';
 import {
    httpConfirmBroadcastConsent,
    httpCreateBroadcast,

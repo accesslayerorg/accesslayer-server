@@ -25,11 +25,14 @@ const UpdateCreatorMetadataSchema = z.object({
 type UpdateCreatorMetadataInput = z.infer<typeof UpdateCreatorMetadataSchema>;
 
 const GetAuditLogSchema = z.object({
-   limit: z
-      .preprocess(
-         (val) => (val === undefined || val === '' ? 50 : Number(val)),
-         z.number().int().positive().transform((val) => Math.min(val, 100))
-      ),
+   limit: z.preprocess(
+      val => (val === undefined || val === '' ? 50 : Number(val)),
+      z
+         .number()
+         .int()
+         .positive()
+         .transform(val => Math.min(val, 100))
+   ),
    cursor: z.string().optional(),
    actionType: z.string().optional(),
    fromDate: z.string().optional(),

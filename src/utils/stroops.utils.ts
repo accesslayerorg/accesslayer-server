@@ -16,7 +16,9 @@ export const BPS_DENOMINATOR = 10_000n;
 /** Converts an integer XLM string or Decimal-like value to stroops. */
 export function decimalToStroops(value: string | Prisma.Decimal): bigint {
    const text =
-      typeof value === 'string' ? value.trim() : value.toFixed(STROOPS_DECIMALS);
+      typeof value === 'string'
+         ? value.trim()
+         : value.toFixed(STROOPS_DECIMALS);
    if (!/^-?\d+(\.\d+)?$/.test(text)) {
       throw new RangeError(`Invalid XLM decimal value: ${String(value)}`);
    }
@@ -67,7 +69,9 @@ export function stroopsToXlmNumber(stroops: bigint): number {
  */
 export function applyBpsFloor(amountStroops: bigint, bps: number): bigint {
    if (!Number.isInteger(bps) || bps < 0) {
-      throw new RangeError(`Basis points must be a non-negative integer: ${bps}`);
+      throw new RangeError(
+         `Basis points must be a non-negative integer: ${bps}`
+      );
    }
    if (amountStroops < 0n) {
       throw new RangeError('Amount must be non-negative');
@@ -109,9 +113,7 @@ export function computeReferralRewardStroops(params: {
    const feeShareStroops =
       (tradeValueStroops * BigInt(protocolFeeBps)) / BPS_DENOMINATOR;
    const rewardStroops =
-      (feeShareStroops *
-         BigInt(rewardBps) *
-         BigInt(tierMultiplierBps)) /
+      (feeShareStroops * BigInt(rewardBps) * BigInt(tierMultiplierBps)) /
       (BPS_DENOMINATOR * BPS_DENOMINATOR);
    return { feeShareStroops, rewardStroops };
 }

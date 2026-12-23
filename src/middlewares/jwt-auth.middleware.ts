@@ -22,7 +22,11 @@ import {
    JwtVerifyError,
    verifyWalletAccessToken,
 } from '../utils/jwt.utils';
-import { ErrorCode, sendError, sendUnauthorized } from '../utils/api-response.utils';
+import {
+   ErrorCode,
+   sendError,
+   sendUnauthorized,
+} from '../utils/api-response.utils';
 import { logger } from '../utils/logger.utils';
 import { getClientIp } from '../utils/client-ip.utils';
 import { logExpiredTokenRejection } from '../utils/expired-token-log.utils';

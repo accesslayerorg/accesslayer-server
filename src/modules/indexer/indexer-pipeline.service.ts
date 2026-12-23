@@ -175,7 +175,9 @@ export async function processTradeEvents(
       } catch {
          pricePerKeyXlm = Number(price as any);
          if (Number.isFinite(pricePerKeyXlm) && pricePerKeyXlm >= 0) {
-            pricePerKeyStroops = BigInt(Math.round(pricePerKeyXlm * 10_000_000));
+            pricePerKeyStroops = BigInt(
+               Math.round(pricePerKeyXlm * 10_000_000)
+            );
          }
       }
       if (!Number.isFinite(pricePerKeyXlm) || pricePerKeyXlm < 0) {
@@ -1210,9 +1212,8 @@ export async function processIndexerEvents(
    // InstalmentPaid (#1177). Awaited before the cursor moves: if this throws,
    // the cursor stays put and the whole batch is redelivered, which is what
    // keeps the invoice instalment schedule free of gaps.
-   const { isInstalmentPaidEvent, processInstalmentPaidEvents } = await import(
-      './invoice-instalment-indexer.service'
-   );
+   const { isInstalmentPaidEvent, processInstalmentPaidEvents } =
+      await import('./invoice-instalment-indexer.service');
    const instalmentEvents = events.filter(event =>
       isInstalmentPaidEvent(event)
    );

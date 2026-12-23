@@ -145,7 +145,9 @@ describe('price-stream.gateway', () => {
       ws.send(JSON.stringify({ type: 'subscribe', key_id: 'key-close' }));
       await ack;
 
-      const closed = new Promise<void>(resolve => ws.once('close', () => resolve()));
+      const closed = new Promise<void>(resolve =>
+         ws.once('close', () => resolve())
+      );
       ws.close();
       await closed;
 

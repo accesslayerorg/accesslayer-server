@@ -44,9 +44,7 @@ export function mapUnknownRouteError(
 
    const fromErr = err instanceof Error ? err : undefined;
    const details =
-      includeDebug && fromErr?.stack
-         ? [{ message: fromErr.stack }]
-         : undefined;
+      includeDebug && fromErr?.stack ? [{ message: fromErr.stack }] : undefined;
 
    const body: RouteSafeErrorEnvelope = {
       success: false,

@@ -58,14 +58,18 @@ interface BroadcastDb {
       updateMany: (args: any) => Promise<{ count: number }>;
    };
    emailSuppression: {
-      findUnique: (args: any) => Promise<{ email: string; reason: string } | null>;
-      findMany: (args: any) => Promise<Array<{ email: string; reason: string }>>;
+      findUnique: (
+         args: any
+      ) => Promise<{ email: string; reason: string } | null>;
+      findMany: (
+         args: any
+      ) => Promise<Array<{ email: string; reason: string }>>;
       upsert: (args: any) => Promise<any>;
    };
    keyOwnership: {
-      findMany: (args: any) => Promise<
-         Array<{ ownerAddress: string; balance: unknown }>
-      >;
+      findMany: (
+         args: any
+      ) => Promise<Array<{ ownerAddress: string; balance: unknown }>>;
    };
    broadcast: {
       count: (args: any) => Promise<number>;
@@ -319,13 +323,13 @@ export class BroadcastService {
       }
 
       const emails = Array.from(
-         new Set(confirmedConsents.map((c) => String(c.email).toLowerCase()))
+         new Set(confirmedConsents.map(c => String(c.email).toLowerCase()))
       );
       const suppressions = await this.db.emailSuppression.findMany({
          where: { email: { in: emails } },
       });
       const suppressedSet = new Set(
-         suppressions.map((s) => s.email.toLowerCase())
+         suppressions.map(s => s.email.toLowerCase())
       );
 
       let eligibleWallets: Set<string> | null = null;
@@ -337,7 +341,7 @@ export class BroadcastService {
             },
             select: { ownerAddress: true, balance: true },
          });
-         eligibleWallets = new Set(holdings.map((h) => h.ownerAddress));
+         eligibleWallets = new Set(holdings.map(h => h.ownerAddress));
       }
 
       const recipients: Array<{
@@ -415,7 +419,7 @@ export class BroadcastService {
 
       if (recipients.length > 0) {
          await this.db.broadcastDelivery.createMany({
-            data: recipients.map((r) => ({
+            data: recipients.map(r => ({
                broadcastId: broadcast.id,
                consentId: r.consentId,
                recipientEmail: r.email,
@@ -446,7 +450,7 @@ export class BroadcastService {
 
       return {
          creator,
-         broadcasts: broadcasts.map((b) => ({
+         broadcasts: broadcasts.map(b => ({
             id: b.id,
             subject: b.subject,
             status: b.status,

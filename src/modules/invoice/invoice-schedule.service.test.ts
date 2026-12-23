@@ -65,13 +65,21 @@ describe('computeInstalmentStatus', () => {
 
    it('returns OVERDUE for an unpaid instalment past its due date', () => {
       expect(
-         computeInstalmentStatus(null, new Date('2026-10-17T00:00:00.000Z'), now)
+         computeInstalmentStatus(
+            null,
+            new Date('2026-10-17T00:00:00.000Z'),
+            now
+         )
       ).toBe('OVERDUE');
    });
 
    it('returns PENDING for an unpaid instalment still in the future', () => {
       expect(
-         computeInstalmentStatus(null, new Date('2026-10-19T00:00:00.000Z'), now)
+         computeInstalmentStatus(
+            null,
+            new Date('2026-10-19T00:00:00.000Z'),
+            now
+         )
       ).toBe('PENDING');
    });
 });

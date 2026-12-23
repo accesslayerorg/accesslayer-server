@@ -31,7 +31,9 @@ describe('key-retirement, key-relaunch, key-proposals, and holder-milestones ser
 
    it('throws KeyNotFoundError when key is missing in getKeyProposals', async () => {
       (prisma.creatorProfile.findFirst as jest.Mock).mockResolvedValue(null);
-      await expect(getKeyProposals('missing-key')).rejects.toThrow(KeyNotFoundError);
+      await expect(getKeyProposals('missing-key')).rejects.toThrow(
+         KeyNotFoundError
+      );
    });
 
    it('returns empty relaunch history when no events exist', async () => {

@@ -95,16 +95,25 @@ describe('safe-json.utils', () => {
 
       it('round-trips a versioned payload', () => {
          const wrapped = wrapVersionedPayload(2, { feeBps: 500 });
-         expect(createVersionedSchema(2, DataSchema).safeParse(wrapped).success).toBe(true);
+         expect(
+            createVersionedSchema(2, DataSchema).safeParse(wrapped).success
+         ).toBe(true);
 
-         const parsed = parseVersionedJson(JSON.stringify(wrapped), 2, DataSchema, {
-            source: 'cache.fees',
-         });
+         const parsed = parseVersionedJson(
+            JSON.stringify(wrapped),
+            2,
+            DataSchema,
+            {
+               source: 'cache.fees',
+            }
+         );
          expect(parsed).toEqual({ ok: true, data: { feeBps: 500 } });
       });
 
       it('rejects mismatched version envelopes', () => {
-         const oldEnvelope = JSON.stringify(wrapVersionedPayload(1, { feeBps: 500 }));
+         const oldEnvelope = JSON.stringify(
+            wrapVersionedPayload(1, { feeBps: 500 })
+         );
          const parsed = parseVersionedJson(oldEnvelope, 2, DataSchema, {
             source: 'cache.fees',
             allowLegacyUnversioned: true,

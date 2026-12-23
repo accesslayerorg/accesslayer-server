@@ -107,7 +107,11 @@ export function parseAlertRulesYaml(content) {
 export function validateAlertRulesFile(rulesPath = RULES_PATH, root = ROOT) {
    const errors = [];
    if (!existsSync(rulesPath)) {
-      return { ok: false, rules: [], errors: [`Missing rules file: ${rulesPath}`] };
+      return {
+         ok: false,
+         rules: [],
+         errors: [`Missing rules file: ${rulesPath}`],
+      };
    }
 
    const content = readFileSync(rulesPath, 'utf8');
@@ -132,10 +136,14 @@ export function validateAlertRulesFile(rulesPath = RULES_PATH, root = ROOT) {
          errors.push(`Alert ${id} is missing expr`);
       }
       if (!DURATION_RE.test(rule.for)) {
-         errors.push(`Alert ${id} has missing or invalid "for" duration: "${rule.for}"`);
+         errors.push(
+            `Alert ${id} has missing or invalid "for" duration: "${rule.for}"`
+         );
       }
       if (!VALID_SEVERITIES.has(rule.labels.severity)) {
-         errors.push(`Alert ${id} has invalid severity: "${rule.labels.severity}"`);
+         errors.push(
+            `Alert ${id} has invalid severity: "${rule.labels.severity}"`
+         );
       }
       if (!rule.annotations.summary) {
          errors.push(`Alert ${id} is missing annotations.summary`);
@@ -187,6 +195,8 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
    const promtoolRan = tryPromtool();
    console.log(
       `Validated ${result.rules.length} alert rules and runbook links` +
-         (promtoolRan ? ' (promtool checks passed)' : ' (promtool not installed)')
+         (promtoolRan
+            ? ' (promtool checks passed)'
+            : ' (promtool not installed)')
    );
 }

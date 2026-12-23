@@ -12,7 +12,10 @@ jest.mock('../../../utils/redis.utils', () => ({
 
 import { prisma } from '../../../utils/prisma.utils';
 import { getSunsetWatchList } from '../key-sunset-watch.service';
-import { getSubscriptionStatus, SubscriptionStatusError } from '../subscription-status.service';
+import {
+   getSubscriptionStatus,
+   SubscriptionStatusError,
+} from '../subscription-status.service';
 
 describe('key-sunset-watch and subscription-status services (#1545)', () => {
    beforeEach(() => {
@@ -27,6 +30,8 @@ describe('key-sunset-watch and subscription-status services (#1545)', () => {
 
    it('rejects invalid wallet in getSubscriptionStatus', async () => {
       (prisma.creatorProfile.findFirst as jest.Mock).mockResolvedValue(null);
-      await expect(getSubscriptionStatus('key-1', 'GABC')).rejects.toThrow(SubscriptionStatusError);
+      await expect(getSubscriptionStatus('key-1', 'GABC')).rejects.toThrow(
+         SubscriptionStatusError
+      );
    });
 });

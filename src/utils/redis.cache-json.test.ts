@@ -50,7 +50,11 @@ describe('cacheGetJson', () => {
    it('returns validated payload when Redis JSON matches schema', async () => {
       mockGet.mockResolvedValueOnce('{"id":"key-1","balance":42}');
 
-      const result = await cacheGetJson('cache:key-1', PayloadSchema, 'redis.test');
+      const result = await cacheGetJson(
+         'cache:key-1',
+         PayloadSchema,
+         'redis.test'
+      );
 
       expect(result).toEqual({ id: 'key-1', balance: 42 });
       expect(mockDel).not.toHaveBeenCalled();
@@ -58,15 +62,24 @@ describe('cacheGetJson', () => {
    });
 
    it('removes invalid schema entries and logs source without dumping content', async () => {
-      mockGet.mockResolvedValueOnce('{"id":"key-1","balance":"secret-bad-data"}');
+      mockGet.mockResolvedValueOnce(
+         '{"id":"key-1","balance":"secret-bad-data"}'
+      );
 
-      const result = await cacheGetJson('cache:bad-schema', PayloadSchema, 'redis.test');
+      const result = await cacheGetJson(
+         'cache:bad-schema',
+         PayloadSchema,
+         'redis.test'
+      );
 
       expect(result).toBeNull();
       expect(mockDel).toHaveBeenCalledWith('cache:bad-schema');
       expect(mockedWarn).toHaveBeenCalledTimes(1);
       const [meta] = mockedWarn.mock.calls[0];
-      expect(meta).toMatchObject({ source: 'redis.test', key: 'cache:bad-schema' });
+      expect(meta).toMatchObject({
+         source: 'redis.test',
+         key: 'cache:bad-schema',
+      });
       expect(JSON.stringify(meta)).not.toContain('secret-bad-data');
    });
 
@@ -79,7 +92,10 @@ describe('cacheGetJson', () => {
       expect(mockDel).toHaveBeenCalledWith('cache:corrupt');
       expect(mockedWarn).toHaveBeenCalledTimes(1);
       const [meta] = mockedWarn.mock.calls[0];
-      expect(meta).toMatchObject({ type: 'redis_cache_corrupt', key: 'cache:corrupt' });
+      expect(meta).toMatchObject({
+         type: 'redis_cache_corrupt',
+         key: 'cache:corrupt',
+      });
       expect(JSON.stringify(meta)).not.toContain('corrupt-json-secret');
    });
 });
