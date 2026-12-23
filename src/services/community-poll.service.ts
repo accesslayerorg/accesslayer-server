@@ -49,7 +49,7 @@ export class CommunityPollService {
     const poll: Poll = {
       id,
       keyId,
-      creatorWallet,
+      creatorWallet: callerWallet,
       question,
       options: [...options],
       expiresAt,
