@@ -1,12 +1,21 @@
 import nodemailer from 'nodemailer';
 import { envConfig } from '../config';
 import { logger } from './logger.utils';
+
 export interface ISendMailOptions {
    to: string;
    subject: string;
    text?: string;
    html?: string;
    attachments?: any[];
+   /** Optional idempotency key to prevent duplicate queued deliveries (#1447). */
+   idempotencyKey?: string;
+}
+
+export interface DirectSendResult {
+   ok: boolean;
+   messageId?: string;
+   error?: string;
 }
 
 // Create reusable transporter
@@ -26,19 +35,24 @@ const createTransporter = () => {
    });
 };
 
-export const SendMail = async ({
+/**
+ * Low-level SMTP delivery used by the persistent email queue worker (#1447).
+ * Callers should normally use SendMail / SendMailAsync so messages are
+ * persisted before delivery.
+ */
+export const sendMailDirect = async ({
    to,
    subject,
    text,
    html,
    attachments,
-}: ISendMailOptions) => {
+}: ISendMailOptions): Promise<DirectSendResult> => {
    const { GMAIL_USER, GMAIL_APP_PASSWORD } = envConfig;
 
    // Skip email in development if not configured
    if (!GMAIL_USER || !GMAIL_APP_PASSWORD) {
       logger.info({ to, subject }, 'Email skipped (Gmail not configured)');
-      return true;
+      return { ok: true, messageId: 'skipped-unconfigured' };
    }
 
    try {
@@ -46,7 +60,7 @@ export const SendMail = async ({
 
       if (!transporter) {
          logger.error('Could not create email transporter');
-         return false;
+         return { ok: false, error: 'Could not create email transporter' };
       }
 
       const mailOptions = {
@@ -64,9 +78,66 @@ export const SendMail = async ({
          { to, messageId: info.messageId },
          'Email sent successfully via Gmail'
       );
+      return { ok: true, messageId: info.messageId };
+   } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
+      logger.error({ error, to }, 'Failed to send email via Gmail');
+      return { ok: false, error: message };
+   }
+};
+
+/**
+ * Persist an outgoing email to the database queue before sending (#1447).
+ * The background email queue worker handles delivery with exponential backoff
+ * and status tracking, so provider outages delay mail instead of losing it.
+ */
+export const SendMail = async ({
+   to,
+   subject,
+   text,
+   html,
+   attachments,
+   idempotencyKey,
+}: ISendMailOptions): Promise<boolean> => {
+   if (!envConfig.EMAIL_QUEUE_ENABLED) {
+      const result = await sendMailDirect({
+         to,
+         subject,
+         text,
+         html,
+         attachments,
+      });
+      return result.ok;
+   }
+
+   try {
+      // Lazy import avoids loading Prisma/audit dependencies when only
+      // formatting helpers (e.g. EmailTemplates) are imported in unit tests.
+      const { enqueueEmail } = await import(
+         '../modules/email/email-queue.service'
+      );
+      const { deduplicated, record } = await enqueueEmail({
+         to,
+         subject,
+         text,
+         html: html || generateProjectTemplate(text || '', subject),
+         attachments,
+         idempotencyKey,
+      });
+      logger.info(
+         {
+            emailId: record.id,
+            idempotencyKey: record.idempotencyKey,
+            deduplicated,
+            to,
+         },
+         deduplicated
+            ? 'Email already queued (idempotency hit)'
+            : 'Email persisted to queue for delivery'
+      );
       return true;
    } catch (error) {
-      logger.error({ error, to }, 'Failed to send email via Gmail');
+      logger.error({ error, to, subject }, 'Failed to enqueue outgoing email');
       return false;
    }
 };
@@ -104,14 +175,15 @@ export const SendMailAsync = async ({
    text,
    html,
    attachments,
+   idempotencyKey,
 }: ISendMailOptions) => {
-   // Fire and forget - don't wait for response
-   SendMail({ to, subject, text, html, attachments })
+   // Fire and forget - persists to queue without blocking caller
+   SendMail({ to, subject, text, html, attachments, idempotencyKey })
       .then(() => {
-         logger.info({ to }, 'Async email sent');
+         logger.info({ to }, 'Async email queued');
       })
       .catch(error => {
-         logger.error({ error, to }, 'Async email failed');
+         logger.error({ error, to }, 'Async email enqueue failed');
       });
 };
 

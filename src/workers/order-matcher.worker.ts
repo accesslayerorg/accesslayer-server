@@ -130,6 +130,7 @@ async function processOrderPage(
    const snapshots = (await prisma.creatorPriceSnapshot.findMany({
       where: { creatorId: { in: keyIds } },
       select: { creatorId: true, currentPrice: true },
+      take: Math.max(1, keyIds.length),
    })) as PriceSnapshot[];
 
    const prices = new Map<string, bigint>();

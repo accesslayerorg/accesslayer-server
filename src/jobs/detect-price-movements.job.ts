@@ -3,6 +3,7 @@ import { envConfig } from '../config';
 import { logger } from '../utils/logger.utils';
 import { prisma } from '../utils/prisma.utils';
 import { PRICE_MOVED_THRESHOLD_PCT } from '../constants/notifications.constants';
+import { DEFAULT_JOB_BATCH_SIZE } from '../constants/pagination.constants';
 import { writePriceMovedKeys } from '../modules/keys/price-moved.redis';
 
 export type DetectPriceMovementsResult = {
@@ -25,42 +26,63 @@ function percentChange(current: bigint, baseline: bigint): number | null {
 }
 
 /**
- * Compare each active key's current price to its 24h-ago snapshot and write
- * keys that moved more than PRICE_MOVED_THRESHOLD_PCT into Redis.
+ * Compare each active key's current price to its 24h-ago snapshot in bounded
+ * cursor-paginated batches (O(batchSize) memory per query) and write keys that
+ * moved more than PRICE_MOVED_THRESHOLD_PCT into Redis.
  */
-export async function detectPriceMovements(): Promise<DetectPriceMovementsResult> {
-   const snapshots = await prisma.creatorPriceSnapshot.findMany({
-      where: {
-         currentPrice: { gt: 0 },
-         price24hAgo: { gt: 0 },
-      },
-      select: {
-         creatorId: true,
-         currentPrice: true,
-         price24hAgo: true,
-      },
-   });
-
+export async function detectPriceMovements(
+   batchSize: number = DEFAULT_JOB_BATCH_SIZE
+): Promise<DetectPriceMovementsResult> {
    const flagged: string[] = [];
-   for (const snapshot of snapshots) {
-      const change = percentChange(snapshot.currentPrice, snapshot.price24hAgo);
-      if (change !== null && Math.abs(change) > PRICE_MOVED_THRESHOLD_PCT) {
-         flagged.push(snapshot.creatorId);
+   let scanned = 0;
+   let cursor: string | undefined;
+
+   for (;;) {
+      const snapshots = await prisma.creatorPriceSnapshot.findMany({
+         where: {
+            currentPrice: { gt: 0 },
+            price24hAgo: { gt: 0 },
+         },
+         orderBy: { creatorId: 'asc' },
+         take: batchSize,
+         ...(cursor ? { cursor: { creatorId: cursor }, skip: 1 } : {}),
+         select: {
+            creatorId: true,
+            currentPrice: true,
+            price24hAgo: true,
+         },
+      });
+
+      if (snapshots.length === 0) {
+         break;
       }
+
+      scanned += snapshots.length;
+      for (const snapshot of snapshots) {
+         const change = percentChange(snapshot.currentPrice, snapshot.price24hAgo);
+         if (change !== null && Math.abs(change) > PRICE_MOVED_THRESHOLD_PCT) {
+            flagged.push(snapshot.creatorId);
+         }
+      }
+
+      if (snapshots.length < batchSize) {
+         break;
+      }
+      cursor = snapshots[snapshots.length - 1].creatorId;
    }
 
    await writePriceMovedKeys(flagged);
 
    logger.info(
       {
-         scanned: snapshots.length,
+         scanned,
          flagged: flagged.length,
       },
       'detectPriceMovements: completed'
    );
 
    return {
-      scanned: snapshots.length,
+      scanned,
       flagged: flagged.length,
       keyIds: flagged,
    };

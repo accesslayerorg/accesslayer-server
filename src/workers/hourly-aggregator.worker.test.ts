@@ -85,7 +85,7 @@ describe('HourlyAggregator.aggregateRange', () => {
       const trades = Array.from({ length: 1000 }, (_, i) =>
          trade('k1', '0.1', '0.1', t0 + i)
       );
-      tradeFindMany.mockResolvedValue(trades);
+      tradeFindMany.mockResolvedValueOnce(trades).mockResolvedValueOnce([]);
       const [bucket] = await HourlyAggregator.aggregateRange(
          new Date(t0),
          new Date(t0 + HOUR)
