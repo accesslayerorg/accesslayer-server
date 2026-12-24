@@ -56,3 +56,18 @@ datasource db {
   provider = "postgres"
   url      = env("DATABASE_URL") // You can safely ignore the error on this line.
 }
+
+model KeyPostReaction {
+  id        String   @id @default(cuid())
+  keyId     String   @map("key_id")
+  postId    String   @map("post_id")
+  wallet    String
+  emoji     String
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@unique([wallet, postId])
+  @@index([keyId, postId])
+  @@map("key_post_reactions")
+}
+

@@ -69,6 +69,7 @@ import reservesRouter from '../reserves/reserves.routes';
 import contentAccessRouter from '../content-access/content-access.routes';
 import tipsRouter from '../tips/tips.routes';
 import keyPollsRouter from './key-polls.routes';
+import keyPostReactionsRouter from './key-post-reactions.routes';
 import { keyAnnouncementsRouter } from '../announcements/announcements.routes';
 import { keyReportsRouter } from '../reports/key-reports.routes';
 import {
@@ -2441,6 +2442,7 @@ router.use('/', contentAccessRouter);
 // Mount tip history routes (#1132)
 router.use('/', tipsRouter);
 router.use('/', keyPollsRouter);
+router.use('/', keyPostReactionsRouter);
 router.use('/', keyAnnouncementsRouter);
 // Key report submission (#1226): POST /:keyId/reports
 router.use('/', keyReportsRouter);

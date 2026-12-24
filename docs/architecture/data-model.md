@@ -2,8 +2,7 @@
 
 Generated from [prisma/schema](../../prisma/schema). Run `pnpm docs:data-model` to regenerate.
 
-<!-- Schema SHA-256: d09203050d6380f71a285806ad60e4b1390430679379e6843e4839fca66bffd2 -->
-<!-- Schema SHA-256: 4f1a4921fccb273c8c9171d8ba011caac97e2bf5cd13bd1dcc6544cf27ae2c3f -->
+<!-- Schema SHA-256: ff612eb727c6e44889a8297de195a7948e004f3a89fdc008c5d46658182bd63b -->
 
 ## Domains
 
@@ -5017,6 +5016,24 @@ No FK to the read model: terminal events can arrive ahead of their schedule.
 
 - `@@index([recipient, seenAt])`
 - `@@index([sender])`
+
+### KeyPostReaction
+
+| Field | Type | Attributes | Description |
+| --- | --- | --- | --- |
+| `id` | `String` | `@id @default(cuid())` |  |
+| `keyId` | `String` | `@map("key_id")` |  |
+| `postId` | `String` | `@map("post_id")` |  |
+| `wallet` | `String` |  |  |
+| `emoji` | `String` |  |  |
+| `createdAt` | `DateTime` | `@default(now()) @map("created_at")` |  |
+| `updatedAt` | `DateTime` | `@updatedAt @map("updated_at")` |  |
+
+**Model attributes**
+
+- `@@unique([wallet, postId])`
+- `@@index([keyId, postId])`
+- `@@map("key_post_reactions")`
 
 ## screener.prisma
 
