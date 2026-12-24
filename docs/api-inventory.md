@@ -8,10 +8,10 @@ This document lists the current HTTP endpoints exposed by the Access Layer Serve
 
 Routes for service availability checks and diagnostics.
 
-| Method | Path               | Description                                                   |
-| :----- | :----------------- | :------------------------------------------------------------ |
-| `GET`  | `/health`          | Simple liveness check for load balancers and uptime monitors. |
-| `GET`  | `/health/ready`    | Readiness check that verifies critical dependencies.          |
+| Method | Path               | Description                                                                                        |
+| :----- | :----------------- | :------------------------------------------------------------------------------------------------- |
+| `GET`  | `/health`          | Simple liveness check for load balancers and uptime monitors.                                      |
+| `GET`  | `/health/ready`    | Readiness check that verifies critical dependencies.                                               |
 | `GET`  | `/health/detailed` | Detailed diagnostics including system and database status. Admin or internal service key required. |
 
 ## Auth Module
@@ -223,16 +223,16 @@ marker (a `status` column or a non-terminal proposal state) instead of being
 reported as on-chain, and the endpoint returns `202 Accepted`. Nothing is
 reported as done until a transaction hash exists.
 
-| Method   | Path                                      | Behavior                                                                                                       |
-| :------- | :---------------------------------------- | :------------------------------------------------------------------------------------------------------------- |
-| `POST`   | `/admin/oracle/callers`                   | Records the caller with status `pending` (202). The `add_approved_caller` call is not submitted.               |
-| `DELETE` | `/admin/oracle/callers/:address`          | Marks the caller `removing` (202) instead of deleting it. The `remove_approved_caller` call is not submitted.  |
-| `POST`   | `/admin/acl`                              | Records the entry with status `pending` (202). The `whitelist_contract` call is not submitted.                 |
-| `DELETE` | `/admin/acl/:contractId`                  | Marks the entry `removing` (202) instead of deleting it. The `revoke_contract` call is not submitted.          |
+| Method   | Path                                      | Behavior                                                                                                                             |
+| :------- | :---------------------------------------- | :----------------------------------------------------------------------------------------------------------------------------------- |
+| `POST`   | `/admin/oracle/callers`                   | Records the caller with status `pending` (202). The `add_approved_caller` call is not submitted.                                     |
+| `DELETE` | `/admin/oracle/callers/:address`          | Marks the caller `removing` (202) instead of deleting it. The `remove_approved_caller` call is not submitted.                        |
+| `POST`   | `/admin/acl`                              | Records the entry with status `pending` (202). The `whitelist_contract` call is not submitted.                                       |
+| `DELETE` | `/admin/acl/:contractId`                  | Marks the entry `removing` (202) instead of deleting it. The `revoke_contract` call is not submitted.                                |
 | `POST`   | `/admin/proposals/:id/sign`               | At threshold the proposal moves to `pending_execution` (202); it is approved, not executed. The config-change call is not submitted. |
-| `POST`   | `/keys/:keyId/proposals/:proposalId/vote` | Records the vote as `pending` (202) without changing the proposal tally. The `cast_vote` call is not submitted. |
-| `POST`   | `/keys/:keyId/buyback`                    | Records a `pending` buyback and zeroes the holder position (202). The XLM payout is not submitted.             |
-| `POST`   | `/keys/:keyId/burn`                       | Returns `501 NOT_IMPLEMENTED`; nothing is recorded because the burn cannot be reconciled safely.               |
+| `POST`   | `/keys/:keyId/proposals/:proposalId/vote` | Records the vote as `pending` (202) without changing the proposal tally. The `cast_vote` call is not submitted.                      |
+| `POST`   | `/keys/:keyId/buyback`                    | Records a `pending` buyback and zeroes the holder position (202). The XLM payout is not submitted.                                   |
+| `POST`   | `/keys/:keyId/burn`                       | Returns `501 NOT_IMPLEMENTED`; nothing is recorded because the burn cannot be reconciled safely.                                     |
 
 Read-only handlers that still reach a Soroban RPC view through a TODO
 (`admin/key-sync.service.ts`, `admin/key-snapshot.service.ts`,
