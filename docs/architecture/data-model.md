@@ -3,6 +3,7 @@
 Generated from [prisma/schema](../../prisma/schema). Run `pnpm docs:data-model` to regenerate.
 
 <!-- Schema SHA-256: ff612eb727c6e44889a8297de195a7948e004f3a89fdc008c5d46658182bd63b -->
+<!-- Schema SHA-256: d09203050d6380f71a285806ad60e4b1390430679379e6843e4839fca66bffd2 -->
 <!-- Schema SHA-256: 4f1a4921fccb273c8c9171d8ba011caac97e2bf5cd13bd1dcc6544cf27ae2c3f -->
 
 ## Domains
@@ -735,6 +736,7 @@ On-chain badge mints indexed by their original chain position.
 
 - `@@unique([holder, keyId, ledger])`
 - `@@index([holder, keyId, ledger])`
+- `@@index([keyId, holder, ledger])`
 - `@@index([timestamp])`
 - `@@map("balance_checkpoints")`
 
@@ -2306,6 +2308,26 @@ Per-wallet voting weight frozen at proposal creation (#878).  The server cannot 
 - `@@unique([keyId, proposalId, voter])`
 - `@@index([keyId, proposalId])`
 - `@@map("proposal_votes")`
+
+### ProposalSnapshotVote
+
+Signed for/against/abstain vote weighted by the wallet's key balance at the proposal's snapshot ledger (#1528).  Kept apart from `proposal_votes`, whose weights come from staked balances or current holdings and must not be summed with snapshot key balances.
+
+| Field | Type | Attributes | Description |
+| --- | --- | --- | --- |
+| `id` | `String` | `@id @default(cuid())` |  |
+| `proposalId` | `String` |  | GovernanceProposal.id of the proposal voted on. |
+| `wallet` | `String` |  |  |
+| `vote` | `String` |  | for &#124; against &#124; abstain |
+| `weight` | `Decimal` | `@db.Decimal(20, 7)` | Key balance of `wallet` at `snapshotLedger`. |
+| `snapshotLedger` | `Int` |  |  |
+| `signature` | `String` |  | Base64 Ed25519 signature authorising the vote, kept for audit. |
+| `createdAt` | `DateTime` | `@default(now())` |  |
+
+**Model attributes**
+
+- `@@unique([proposalId, wallet])`
+- `@@map("proposal_snapshot_votes")`
 
 ### TimelockProposal
 
