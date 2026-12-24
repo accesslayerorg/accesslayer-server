@@ -2,8 +2,7 @@
 
 Generated from [prisma/schema](../../prisma/schema). Run `pnpm docs:data-model` to regenerate.
 
-<!-- Schema SHA-256: d09203050d6380f71a285806ad60e4b1390430679379e6843e4839fca66bffd2 -->
-<!-- Schema SHA-256: 4f1a4921fccb273c8c9171d8ba011caac97e2bf5cd13bd1dcc6544cf27ae2c3f -->
+<!-- Schema SHA-256: afda425f66d17d39a2909e24b090ed832582bb81785e37124d32626d14b254f8 -->
 
 ## Domains
 
@@ -42,6 +41,7 @@ Generated from [prisma/schema](../../prisma/schema). Run `pnpm docs:data-model` 
 - [dividend.prisma](#dividendprisma)
 - [dutch-auction.prisma](#dutch-auctionprisma)
 - [early-incentive.prisma](#early-incentiveprisma)
+- [email-queue.prisma](#email-queueprisma)
 - [embed.prisma](#embedprisma)
 - [escrow-orders.prisma](#escrow-ordersprisma)
 - [factory.prisma](#factoryprisma)
@@ -1818,6 +1818,37 @@ Append-only log of EarlySlotFilled events. Slots filled is a count of these rows
 - `@@unique([txHash, eventIndex])`
 - `@@index([invoiceId, ledger(sort: Desc), eventIndex(sort: Desc)])`
 - `@@map("invoice_early_slot_events")`
+
+## email-queue.prisma
+
+[Schema source](../../prisma/schema/email-queue.prisma)
+
+### EmailMessage
+
+| Field | Type | Attributes | Description |
+| --- | --- | --- | --- |
+| `id` | `String` | `@id @default(cuid())` |  |
+| `idempotencyKey` | `String` | `@unique` |  |
+| `to` | `String` |  |  |
+| `subject` | `String` |  |  |
+| `text` | `String?` |  |  |
+| `html` | `String?` |  |  |
+| `attachments` | `Json?` |  |  |
+| `status` | `EmailDeliveryStatus` | `@default(PENDING)` |  |
+| `attempts` | `Int` | `@default(0)` |  |
+| `maxAttempts` | `Int` | `@default(5)` |  |
+| `nextAttemptAt` | `DateTime` | `@default(now())` |  |
+| `lastError` | `String?` |  |  |
+| `providerMessageId` | `String?` |  |  |
+| `sentAt` | `DateTime?` |  |  |
+| `createdAt` | `DateTime` | `@default(now())` |  |
+| `updatedAt` | `DateTime` | `@updatedAt` |  |
+
+**Model attributes**
+
+- `@@index([status, nextAttemptAt])`
+- `@@index([status, createdAt])`
+- `@@map("email_messages")`
 
 ## embed.prisma
 

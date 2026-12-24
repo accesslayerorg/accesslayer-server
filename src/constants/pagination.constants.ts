@@ -26,3 +26,13 @@ export const MAX_PAGE_SIZE = 100;
  * Minimum allowed page size.
  */
 export const MIN_PAGE_SIZE = 1;
+
+/**
+ * Default batch size for background jobs scanning database tables.
+ */
+export const DEFAULT_JOB_BATCH_SIZE = 200;
+
+/**
+ * Maximum batch size allowed for background job table scans.
+ */
+export const MAX_JOB_BATCH_SIZE = 1000;

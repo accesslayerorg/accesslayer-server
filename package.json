@@ -35,6 +35,8 @@
       "lint:fix": "eslint . --ext .js,.ts,.jsx,.tsx --fix",
       "check": "pnpm lint && pnpm build",
       "report:unused-exports": "ts-node --transpile-only scripts/report-unused-exports.ts",
+      "changelog:generate": "node scripts/generate-changelog.mjs",
+      "check:queries": "node scripts/check-unbounded-queries.mjs",
       "prepare": "husky",
       "lint-staged": "lint-staged",
       "db:up": "docker compose up -d postgres",

@@ -53,6 +53,8 @@ describe('twap-computation job', () => {
 
       expect(mockPrisma.creatorProfile.findMany).toHaveBeenCalledWith({
          where: { deprecatedAt: null },
+         orderBy: { id: 'asc' },
+         take: 200,
          select: { id: true },
       });
       expect(result.scannedKeys).toBe(2);

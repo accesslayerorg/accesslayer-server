@@ -107,6 +107,10 @@ import {
    stopOrderMatcherWorker,
 } from './workers/order-matcher.worker';
 import {
+   startEmailQueueWorker,
+   stopEmailQueueWorker,
+} from './workers/email-queue.worker';
+import {
    attachPriceWebSocketGateway,
    closePriceWebSocketGateway,
 } from './modules/price-stream/price-stream.gateway';
@@ -201,6 +205,7 @@ async function startServer() {
       startCacheWarmerWorker();
       startSessionActivityCleanupJob();
       startRetentionWorker();
+      startEmailQueueWorker();
       startAccountLifecycleWorker();
       startPartitionManagerWorker();
       startCampaignCronJobs();
@@ -272,6 +277,7 @@ function createGracefulShutdownHandler(server: ReturnType<typeof app.listen>) {
       stopCacheWarmerWorker();
       stopSessionActivityCleanupJob();
       stopRetentionWorker();
+      stopEmailQueueWorker();
       stopAccountLifecycleWorker();
       stopPartitionManagerWorker();
       stopCampaignCronJobs();
