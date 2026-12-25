@@ -48,6 +48,11 @@ export interface CircuitBreakerState {
    maxBps: number;
    /** True when the latest trip met or exceeded the current threshold. */
    active: boolean;
+   /** Issue #1532 compatibility fields */
+   status: 'active' | 'triggered';
+   triggered_at: string | null;
+   velocity_pct: number | null;
+   threshold_pct: number;
    config: CircuitBreakerConfig;
    tripCount: number;
    limit: number;
@@ -152,6 +157,10 @@ export async function getCircuitBreakerState(
       keyId: creator.id,
       maxBps: config.maxBps,
       active,
+      status: active ? 'triggered' : 'active',
+      triggered_at: active && latest ? latest.occurredAt.toISOString() : null,
+      velocity_pct: latest ? latest.actualBps / 100 : null,
+      threshold_pct: config.maxBps / 100,
       config,
       tripCount,
       limit: query.limit,

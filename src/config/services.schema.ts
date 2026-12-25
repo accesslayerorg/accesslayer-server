@@ -33,4 +33,8 @@ export const servicesSchema = z.object({
          'PINATA_GATEWAY_URL must be a valid URL (e.g. https://gateway.pinata.cloud/ipfs)'
       )
       .default('https://gateway.pinata.cloud/ipfs'),
+
+   // Circuit breaker admin webhook (#1532). When set, trigger events are POSTed
+   // to this endpoint with velocity and threshold data.
+   CIRCUIT_BREAKER_ALERT_WEBHOOK_URL: optionalNonEmptyString,
 });
