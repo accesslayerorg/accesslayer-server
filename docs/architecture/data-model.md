@@ -2,7 +2,7 @@
 
 Generated from [prisma/schema](../../prisma/schema). Run `pnpm docs:data-model` to regenerate.
 
-<!-- Schema SHA-256: 848255d45685b0beacd0f12d8d31622aa7e3450b37cb8e79d57e746a3ae9a0d7 -->
+<!-- Schema SHA-256: f97b0f0195bffa622e07e49f78a3b574042e35f19a4141f963f724150e9d9ba9 -->
 
 ## Domains
 
@@ -41,6 +41,7 @@ Generated from [prisma/schema](../../prisma/schema). Run `pnpm docs:data-model` 
 - [dividend.prisma](#dividendprisma)
 - [dutch-auction.prisma](#dutch-auctionprisma)
 - [early-incentive.prisma](#early-incentiveprisma)
+- [email-queue.prisma](#email-queueprisma)
 - [embed.prisma](#embedprisma)
 - [escrow-orders.prisma](#escrow-ordersprisma)
 - [factory.prisma](#factoryprisma)
@@ -734,6 +735,7 @@ On-chain badge mints indexed by their original chain position.
 
 - `@@unique([holder, keyId, ledger])`
 - `@@index([holder, keyId, ledger])`
+- `@@index([keyId, holder, ledger])`
 - `@@index([timestamp])`
 - `@@map("balance_checkpoints")`
 
@@ -1817,6 +1819,37 @@ Append-only log of EarlySlotFilled events. Slots filled is a count of these rows
 - `@@index([invoiceId, ledger(sort: Desc), eventIndex(sort: Desc)])`
 - `@@map("invoice_early_slot_events")`
 
+## email-queue.prisma
+
+[Schema source](../../prisma/schema/email-queue.prisma)
+
+### EmailMessage
+
+| Field | Type | Attributes | Description |
+| --- | --- | --- | --- |
+| `id` | `String` | `@id @default(cuid())` |  |
+| `idempotencyKey` | `String` | `@unique` |  |
+| `to` | `String` |  |  |
+| `subject` | `String` |  |  |
+| `text` | `String?` |  |  |
+| `html` | `String?` |  |  |
+| `attachments` | `Json?` |  |  |
+| `status` | `EmailDeliveryStatus` | `@default(PENDING)` |  |
+| `attempts` | `Int` | `@default(0)` |  |
+| `maxAttempts` | `Int` | `@default(5)` |  |
+| `nextAttemptAt` | `DateTime` | `@default(now())` |  |
+| `lastError` | `String?` |  |  |
+| `providerMessageId` | `String?` |  |  |
+| `sentAt` | `DateTime?` |  |  |
+| `createdAt` | `DateTime` | `@default(now())` |  |
+| `updatedAt` | `DateTime` | `@updatedAt` |  |
+
+**Model attributes**
+
+- `@@index([status, nextAttemptAt])`
+- `@@index([status, createdAt])`
+- `@@map("email_messages")`
+
 ## embed.prisma
 
 [Schema source](../../prisma/schema/embed.prisma)
@@ -2306,6 +2339,26 @@ Per-wallet voting weight frozen at proposal creation (#878).  The server cannot 
 - `@@index([keyId, proposalId])`
 - `@@map("proposal_votes")`
 
+### ProposalSnapshotVote
+
+Signed for/against/abstain vote weighted by the wallet's key balance at the proposal's snapshot ledger (#1528).  Kept apart from `proposal_votes`, whose weights come from staked balances or current holdings and must not be summed with snapshot key balances.
+
+| Field | Type | Attributes | Description |
+| --- | --- | --- | --- |
+| `id` | `String` | `@id @default(cuid())` |  |
+| `proposalId` | `String` |  | GovernanceProposal.id of the proposal voted on. |
+| `wallet` | `String` |  |  |
+| `vote` | `String` |  | for &#124; against &#124; abstain |
+| `weight` | `Decimal` | `@db.Decimal(20, 7)` | Key balance of `wallet` at `snapshotLedger`. |
+| `snapshotLedger` | `Int` |  |  |
+| `signature` | `String` |  | Base64 Ed25519 signature authorising the vote, kept for audit. |
+| `createdAt` | `DateTime` | `@default(now())` |  |
+
+**Model attributes**
+
+- `@@unique([proposalId, wallet])`
+- `@@map("proposal_snapshot_votes")`
+
 ### TimelockProposal
 
 | Field | Type | Attributes | Description |
@@ -2612,6 +2665,30 @@ The immutable signed envelope enforces the price limit on chain. A worker may re
 
 - `@@index([sellerWallet])`
 - `@@index([status])`
+
+### InstalmentPayment
+
+Instalment payment schedule indexed from InstalmentPaid contract events (#1177).  - One row per (invoiceId, instalmentNumber); the InstalmentPaid event both defines the instalment (amount, dueDate) and records its payment (paidAt, txHash, ledger). Replays and overlapping ingestion windows are idempotent because the upsert is keyed on the schedule identity rather than the event. - `paidAt` is null until the instalment is paid, so paid / pending / overdue status is derived at request time from `paidAt` and `dueDate`. - `invoiceId` is intentionally NOT a foreign key: an event can arrive before the invoice itself has been indexed, and a FK would reject it, leaving a permanent gap in the schedule.
+
+| Field | Type | Attributes | Description |
+| --- | --- | --- | --- |
+| `id` | `String` | `@id @default(cuid())` |  |
+| `invoiceId` | `String` |  |  |
+| `instalmentNumber` | `Int` |  | 1-based position of the instalment within the invoice schedule. |
+| `amount` | `Decimal` | `@default(0)` | Amount due for this instalment. |
+| `dueDate` | `DateTime` |  | When the instalment is due (from the event / schedule). |
+| `paidAt` | `DateTime?` |  | When the instalment was paid; null while unpaid. |
+| `txHash` | `String?` |  | Transaction that settled the instalment; null while unpaid. |
+| `ledger` | `Int?` |  | Ledger the payment was observed in; null while unpaid. |
+| `eventIndex` | `Int?` |  | Event position within the transaction; null while unpaid. |
+| `createdAt` | `DateTime` | `@default(now())` |  |
+| `updatedAt` | `DateTime` | `@updatedAt` |  |
+
+**Model attributes**
+
+- `@@unique([invoiceId, instalmentNumber])`
+- `@@index([invoiceId, dueDate])`
+- `@@map("instalment_payments")`
 
 ## issuer-verification.prisma
 

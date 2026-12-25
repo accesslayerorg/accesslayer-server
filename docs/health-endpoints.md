@@ -4,12 +4,12 @@ The health module exposes four endpoints with different contracts and intended c
 
 ## Endpoints overview
 
-| Endpoint                      | Purpose                                                      | Consumer                                  | Auth |
-| ----------------------------- | ------------------------------------------------------------ | ----------------------------------------- | ---- |
-| `GET /api/v1/health`          | Dependency health — probes database, Redis, and Horizon      | Load balancers, uptime monitors           | Public |
-| `GET /api/v1/health/ready`    | Readiness — confirms all critical dependencies are reachable | Kubernetes `readinessProbe`, deploy gates | Public |
+| Endpoint                      | Purpose                                                      | Consumer                                  | Auth                          |
+| ----------------------------- | ------------------------------------------------------------ | ----------------------------------------- | ----------------------------- |
+| `GET /api/v1/health`          | Dependency health — probes database, Redis, and Horizon      | Load balancers, uptime monitors           | Public                        |
+| `GET /api/v1/health/ready`    | Readiness — confirms all critical dependencies are reachable | Kubernetes `readinessProbe`, deploy gates | Public                        |
 | `GET /api/v1/health/detailed` | Diagnostics — full system snapshot                           | Operators, dashboards                     | Admin or internal service key |
-| `GET /api/v1/health/indexer`  | Worker heartbeat — confirms the indexer is running           | Alerting, internal monitoring             | Public |
+| `GET /api/v1/health/indexer`  | Worker heartbeat — confirms the indexer is running           | Alerting, internal monitoring             | Public                        |
 
 `GET /api/v1/health` actively probes the database (a lightweight `SELECT 1`), Redis (a `PING`), and Stellar Horizon (fetching the root endpoint). It responds `200` when every dependency is reachable and `503` when any dependency is degraded, so load balancers and uptime monitors can verify end-to-end connectivity.
 

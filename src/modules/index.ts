@@ -106,6 +106,7 @@ import stakingRouter from './staking/staking.routes';
 import { stakingEpochRouter, keyEpochRouter } from './staking/staking-epoch.routes';
 import sellersRouter from './sellers/sellers.routes';
 import governanceRouter from './governance/governance.routes';
+import proposalVoteRouter from './governance/proposal-vote.routes';
 import factoryRouter from './factory/factory.routes';
 import lpRouter from './lp/lp.routes';
 import auctionRouter from './auctions/auction.routes';
@@ -249,6 +250,8 @@ router.use('/staking', routeBodySizeLimit('default'), stakingEpochRouter);
 router.use('/keys', routeBodySizeLimit('default'), keyEpochRouter);
 router.use('/sellers', routeBodySizeLimit('default'), sellersRouter);
 router.use('/governance', routeBodySizeLimit('default'), governanceRouter);
+// #1528: signed for/against/abstain votes weighted by snapshot key balance.
+router.use('/proposals', routeBodySizeLimit('default'), proposalVoteRouter);
 router.use('/factory', routeBodySizeLimit('default'), factoryRouter);
 router.use('/lp', routeBodySizeLimit('default'), lpRouter);
 router.use('/auctions', routeBodySizeLimit('default'), auctionRouter);

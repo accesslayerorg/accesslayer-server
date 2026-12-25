@@ -34,33 +34,33 @@ export class CommunityPollService {
       ) => number
    ) {}
 
-   createPoll(
-      keyId: string,
-      callerWallet: string,
-      question: string,
-      options: string[],
-      expiresAt: number
-   ): Poll {
-      const creator = this.getKeyCreator(keyId);
-      if (!creator || creator !== callerWallet) {
-         throw new Error('Only the key creator can create a poll');
-      }
-      if (options.length < 2) {
-         throw new Error('Poll requires at least two options');
-      }
-      const id = `poll_${++this.seq}`;
-      const poll: Poll = {
-         id,
-         keyId,
-         creatorWallet: callerWallet,
-         question,
-         options: [...options],
-         expiresAt,
-         votes: new Map(),
-      };
-      this.polls.set(id, poll);
-      return poll;
-   }
+  createPoll(
+    keyId: string,
+    callerWallet: string,
+    question: string,
+    options: string[],
+    expiresAt: number,
+  ): Poll {
+    const creator = this.getKeyCreator(keyId);
+    if (!creator || creator !== callerWallet) {
+      throw new Error('Only the key creator can create a poll');
+    }
+    if (options.length < 2) {
+      throw new Error('Poll requires at least two options');
+    }
+    const id = `poll_${++this.seq}`;
+    const poll: Poll = {
+      id,
+      keyId,
+      creatorWallet: creator,
+      question,
+      options: [...options],
+      expiresAt,
+      votes: new Map(),
+    };
+    this.polls.set(id, poll);
+    return poll;
+  }
 
    castVote(
       pollId: string,
