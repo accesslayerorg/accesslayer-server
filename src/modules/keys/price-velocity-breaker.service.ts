@@ -65,8 +65,89 @@ export interface CircuitBreakerResetEvent {
    resetAt: string;
 }
 
+export interface KeyCircuitBreakerLogEntry {
+   id: string;
+   keyId: string;
+   action: string;
+   velocityPct: number | null;
+   thresholdPct: number | null;
+   actorWallet: string | null;
+   metadata: unknown;
+   createdAt: string;
+}
+
+export interface PriceVelocityBreakerStatus {
+   keyId: string;
+   status: 'active' | 'triggered';
+   triggeredAt: string | null;
+   velocityPct: number | null;
+   thresholdPct: number;
+   windowSize: number;
+}
+
 const emitter = new EventEmitter();
 emitter.setMaxListeners(50);
+
+async function postCircuitBreakerWebhook(
+   payload: CircuitBreakerTriggeredEvent
+): Promise<void> {
+   const url = envConfig.CIRCUIT_BREAKER_ALERT_WEBHOOK_URL;
+   if (!url) return;
+   try {
+      const res = await fetch(url, {
+         method: 'POST',
+         headers: { 'Content-Type': 'application/json' },
+         body: JSON.stringify(payload),
+      });
+      if (!res.ok) {
+         logger.warn(
+            { status: res.status, keyId: payload.keyId },
+            'Circuit breaker webhook responded with non-2xx status'
+         );
+      }
+   } catch (error) {
+      logger.error(
+         { error, keyId: payload.keyId },
+         'Failed to deliver circuit breaker webhook'
+      );
+   }
+}
+
+async function logCircuitBreakerAction(
+   db: any,
+   data: {
+      keyId: string;
+      action: 'triggered' | 'reset';
+      velocityPct?: number | null;
+      thresholdPct?: number | null;
+      actorWallet?: string | null;
+      metadata?: Record<string, unknown>;
+   }
+): Promise<void> {
+   try {
+      await db.keyCircuitBreakerLog.create({
+         data: {
+            keyId: data.keyId,
+            action: data.action,
+            velocityPct:
+               data.velocityPct === null || data.velocityPct === undefined
+                  ? null
+                  : data.velocityPct.toFixed(6),
+            thresholdPct:
+               data.thresholdPct === null || data.thresholdPct === undefined
+                  ? null
+                  : data.thresholdPct.toFixed(6),
+            actorWallet: data.actorWallet ?? null,
+            metadata: (data.metadata as any) ?? undefined,
+         },
+      });
+   } catch (error) {
+      logger.error(
+         { error, keyId: data.keyId, action: data.action },
+         'Failed to write circuit breaker audit log'
+      );
+   }
+}
 
 /** Subscribe to `circuit_breaker_triggered`. Returns an unsubscribe function. */
 export function onCircuitBreakerTriggered(
@@ -233,8 +314,98 @@ export async function checkPriceVelocityAfterTrade(
       targetId: trade.creatorId,
       metadata: { ...event },
    });
+   await logCircuitBreakerAction(db, {
+      keyId: trade.creatorId,
+      action: 'triggered',
+      velocityPct: evaluation.velocityPct,
+      thresholdPct: evaluation.thresholdPct,
+      metadata: {
+         windowSize: evaluation.windowSize,
+         currentPrice: evaluation.currentPrice,
+         referencePrice: evaluation.referencePrice,
+         tradeTxHash: trade.txHash,
+         tradeLedger: trade.ledger,
+         triggeredAt: event.triggeredAt,
+      },
+   });
+   await postCircuitBreakerWebhook(event);
 
    return evaluation;
+}
+
+export async function getPriceVelocityBreakerStatus(
+   db: any,
+   keyId: string
+): Promise<PriceVelocityBreakerStatus> {
+   const creator = await db.creatorProfile.findFirst({
+      where: { OR: [{ id: keyId }, { handle: keyId }] },
+      select: { id: true },
+   });
+   if (!creator) throw new BreakerKeyNotFoundError(keyId);
+
+   const [open, latest] = await Promise.all([
+      db.priceVelocityBreakerTrip.findFirst({
+         where: { keyId: creator.id, status: PRICE_VELOCITY_TRIP_STATUS.TRIPPED },
+         orderBy: { triggeredAt: 'desc' },
+      }),
+      db.priceVelocityBreakerTrip.findFirst({
+         where: { keyId: creator.id },
+         orderBy: { triggeredAt: 'desc' },
+      }),
+   ]);
+
+   const config = getPriceVelocityConfig();
+   const source = open ?? latest;
+   return {
+      keyId: creator.id,
+      status: open ? 'triggered' : 'active',
+      triggeredAt: open?.triggeredAt
+         ? new Date(open.triggeredAt).toISOString()
+         : null,
+      velocityPct: source ? Number(source.velocityPct) : null,
+      thresholdPct: source ? Number(source.thresholdPct) : config.thresholdPct,
+      windowSize: source ? Number(source.windowSize) : config.windowSize,
+   };
+}
+
+export async function getKeyCircuitBreakerLog(
+   db: any,
+   keyId: string,
+   limit = 50,
+   offset = 0
+): Promise<{ keyId: string; total: number; limit: number; offset: number; entries: KeyCircuitBreakerLogEntry[] }> {
+   const creator = await db.creatorProfile.findFirst({
+      where: { OR: [{ id: keyId }, { handle: keyId }] },
+      select: { id: true },
+   });
+   if (!creator) throw new BreakerKeyNotFoundError(keyId);
+
+   const [total, rows] = await Promise.all([
+      db.keyCircuitBreakerLog.count({ where: { keyId: creator.id } }),
+      db.keyCircuitBreakerLog.findMany({
+         where: { keyId: creator.id },
+         orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+         take: limit,
+         skip: offset,
+      }),
+   ]);
+
+   return {
+      keyId: creator.id,
+      total,
+      limit,
+      offset,
+      entries: rows.map((r: any) => ({
+         id: r.id,
+         keyId: r.keyId,
+         action: r.action,
+         velocityPct: r.velocityPct == null ? null : Number(r.velocityPct),
+         thresholdPct: r.thresholdPct == null ? null : Number(r.thresholdPct),
+         actorWallet: r.actorWallet ?? null,
+         metadata: r.metadata ?? null,
+         createdAt: new Date(r.createdAt).toISOString(),
+      })),
+   };
 }
 
 // ── Admin reset ────────────────────────────────────────────────────────────
@@ -403,6 +574,12 @@ export async function resetPriceVelocityBreaker(
       target: 'CreatorKey',
       targetId: keyId,
       metadata: { tripId: open.id },
+   });
+   await logCircuitBreakerAction(db, {
+      keyId,
+      action: 'reset',
+      actorWallet: adminWallet,
+      metadata: { tripId: open.id, resetAt: event.resetAt },
    });
 
    return {

@@ -46,12 +46,18 @@ function makeDb(
       },
       creatorProfile: {
          findUnique: jest.fn(async () => ({ id: 'key-1' })),
+         findFirst: jest.fn(async () => ({ id: 'key-1' })),
          update: jest.fn(async () => ({})),
       },
       priceVelocityBreakerTrip: {
          findFirst: jest.fn(async () => openTrip),
          create: jest.fn(async () => ({ id: 'trip-1' })),
          updateMany: jest.fn(async () => ({ count: 1 })),
+      },
+      keyCircuitBreakerLog: {
+         create: jest.fn(async () => ({ id: 'log-1' })),
+         count: jest.fn(async () => 0),
+         findMany: jest.fn(async () => []),
       },
    };
 }
