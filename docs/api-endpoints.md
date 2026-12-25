@@ -1129,7 +1129,7 @@ Returns the wallet's `escape` status and its `holdings`. Each holding has
 
 ---
 
-See [Local Setup](./local-setup.md) for development environment configuration.
+See [Local Development Setup](./local-development-setup.md) for development environment configuration.
 
 ## Dividend Snapshot Endpoints
 

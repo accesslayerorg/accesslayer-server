@@ -1,65 +1,84 @@
 # Rate Limiting Configuration
 
-This document outlines the rate limiting mechanisms in place for the Access Layer API, their default thresholds, behavior, and instructions for configuring custom per-endpoint limits.
+This guide describes how the Access Layer API limits request rates, the defaults, which endpoints have stricter limits, and the response clients receive when a limit is exceeded.
 
 ## Overview
 
-The Access Layer server implements rate limiting to protect the system against resource exhaustion, Denial-of-Service (DoS) attacks, brute-force attempts, and scraper activity.
+Rate limiting protects the system against resource exhaustion, denial-of-service attacks, brute-force attempts, and scraper activity. It uses [`express-rate-limit`](https://www.npmjs.com/package/express-rate-limit) in three layers:
 
-Rate limiting is implemented using the `express-rate-limit` middleware, which registers a global limiter applied to all incoming API requests (except for health checks and doc serving paths that bypass it or have their own handling).
+1. **Global limiter** (`appRateLimit`) applied to every request that passes through the Express app.
+2. **Dedicated authentication limiter** on credential routes (`/auth/login`, `/auth/register`, `/auth/refresh`, `/auth/challenge`, `/auth/passkey/*`).
+3. **Per-endpoint limiters** on the embed endpoints and the XLM fiat-rate proxy.
 
-A few routes additionally mount a stricter per-endpoint limiter on top of the global limiter (see [Custom Per-Endpoint Thresholds](#custom-per-endpoint-thresholds)). A request to one of those routes must satisfy both limits.
+A request to an endpoint with a dedicated limiter must satisfy both that limiter and the global limiter.
 
-- **Middleware Location:** [rate.middleware.ts](file:///c:/Users/PC/Desktop/accesslayer-server/src/middlewares/rate.middleware.ts)
-- **Application Setup:** [app.ts](file:///c:/Users/PC/Desktop/accesslayer-server/src/app.ts) (mounted via `app.use(appRateLimit)`)
+- **Global middleware:** `src/middlewares/rate.middleware.ts`
+- **Auth middleware:** `src/middlewares/auth-rate-limit.middleware.ts`
+- **Mounted in:** `src/app.ts` via `app.use(appRateLimit)`
+- **Shared counter store:** `src/utils/redis-rate-limit-store.ts`
+- **Error helper:** `src/utils/rate-limit-response.utils.ts`
 
----
+The global limiter runs after authentication-independent middleware and before the routers, so it applies to API routes, health checks, and docs routes alike. There are no route exemptions. It is skipped only in test mode (`NODE_ENV=test`, `MODE=test`) or when `DISABLE_RATE_LIMIT=true`.
 
-## Default Thresholds
+The app also sets:
 
-The default rate limit configuration uses a sliding/fixed window rate limiter based on the client IP address.
+```typescript
+app.set('trust proxy', 1);
+```
 
-| Environment                | Limit (Requests) | Window Size | Units   | Description                                                                 |
-| :------------------------- | :--------------- | :---------- | :------ | :-------------------------------------------------------------------------- |
-| **Production**             | `1,000`          | `15`        | minutes | Standard rate limit for API consumers                                       |
-| **Development** / **Test** | `10,000`         | `15`        | minutes | Relaxed rate limit to facilitate local testing and manual integration tests |
+This makes the limiter key off the real client IP when the server runs behind a reverse proxy or load balancer.
 
-The window duration is fixed in code:
+## Shared counters (Redis)
 
-- **Default Window:** `15` minutes (`RATE_LIMIT_WINDOW_MS` = `15 * 60 * 1000` milliseconds).
-- **Production Limit:** `1,000` requests per window.
-- **Development/Test Limit:** `10,000` requests per window.
+The global limiter, the embed limiter, and the fiat-rate limiter store counters in Redis through `src/utils/redis-rate-limit-store.ts`, so several API instances share one limit and counters survive a restart. Each limiter has its own key prefix:
 
----
+| Limiter            | Prefix           |
+| :----------------- | :--------------- |
+| Global app limiter | `rl:app:`        |
+| Embed endpoints    | `rl:embed:`      |
+| XLM fiat rates     | `rl:fiat-rates:` |
 
-## Standard Rate Limit Headers
+When Redis is disabled (`ENABLE_REDIS_CACHE=false`), unreachable, or a command fails, these limiters fall back to per-process memory counters and log a warning once per outage (`rate_limit_store_fallback`). They return to Redis automatically when it recovers (`rate_limit_store_recovered`). A Redis outage never takes the API down, but while it lasts each instance enforces the limit on its own.
 
-Every successful and failed API response includes standard HTTP headers defined by the IETF draft RFC for rate limiting. These headers allow client applications to dynamically adjust their request rates.
+The dedicated authentication limiter uses Redis sorted sets directly (prefix `rl:auth:`). When Redis is unavailable, it **fails open** and allows the request through while logging an error. See [Authentication endpoint limits](#authentication-endpoint-limits).
 
-| Header Name           | Type    | Description                                                      |
+## Default limits and window
+
+The global limiter uses a fixed window keyed by client IP:
+
+| `MODE`                                 | Max requests | Window |
+| :------------------------------------- | -----------: | :----- |
+| `production`                           |       `1000` | 15 min |
+| `development` / `test` (anything else) |      `10000` | 15 min |
+
+Code constants in `src/middlewares/rate.middleware.ts`:
+
+- Window size: `RATE_LIMIT_WINDOW_MS = 15 * 60 * 1000`
+- Max: `envConfig.MODE === 'production' ? 1000 : 10000`
+
+The global limiter has no environment variables for tuning. The only environment-based change is `MODE`. The dedicated authentication limiter is tunable via the `AUTH_RATE_LIMIT_*` variables described below.
+
+## Rate-limit headers
+
+Responses from limiters created with `express-rate-limit` (global, embed, fiat rates) include the standard headers:
+
+| Header                | Type    | Description                                                      |
 | :-------------------- | :------ | :--------------------------------------------------------------- |
 | `RateLimit-Limit`     | Integer | The maximum number of allowed requests in the window.            |
 | `RateLimit-Remaining` | Integer | The number of remaining requests allowed in the current window.  |
 | `RateLimit-Reset`     | Integer | The time at which the rate limit resets (in Unix epoch seconds). |
 
-> [!NOTE]
-> The legacy headers (e.g. `X-RateLimit-*`) are explicitly disabled (`legacyHeaders: false`) to comply with modern API standards.
+Legacy headers such as `X-RateLimit-*` are disabled (`legacyHeaders: false`).
 
----
+Rejected requests also include `Retry-After` in seconds. The dedicated authentication limiter sets `Retry-After` but does not add the `RateLimit-*` headers.
 
-## Rate-Exceeded Response Behavior
+## Rate-exceeded response behavior
 
-When a client exceeds the allowed request threshold, the server rejects the request immediately without hitting controllers or the database.
+When a client exceeds a limit, the server rejects the request without reaching the controller or database:
 
-### Response Metadata
-
-- **HTTP Status Code:** `429 Too Many Requests`
-- **Response Headers:**
-   - `Retry-After`: The duration in seconds that the client must wait before making another request (e.g., `900` seconds if a client is blocked at the start of a window).
-
-### Response Body
-
-The response returns a JSON object following the API error pattern:
+- **HTTP status:** `429 Too Many Requests`
+- **Headers:** `Retry-After` (seconds until retry)
+- **Body:** the shared rate-limit error shape from `sendRateLimitError`:
 
 ```json
 {
@@ -70,17 +89,16 @@ The response returns a JSON object following the API error pattern:
 }
 ```
 
-- **`type`**: Always returns `'RATE_LIMIT_EXCEEDED'`.
-- **`message`**: A human-readable message instructing the client.
-- **`retryAfterSeconds`**: Integer representing the remaining seconds of the block.
-- **`timestamp`**: ISO-8601 string of the exact date and time the block occurred.
+- `type`: always `"RATE_LIMIT_EXCEEDED"`.
+- `message`: human-readable guidance.
+- `retryAfterSeconds`: seconds to wait (900 for the global 15-minute window; 60 for the fiat-rate limiter; `AUTH_RATE_LIMIT_WINDOW_MS / 1000` for auth routes).
+- `timestamp`: ISO-8601 time of the rejection.
 
----
+This limiter response is not the standard `{ success: false, error: { code, message } }` error envelope. Other middleware can return a `RATE_LIMIT` error code with the standard envelope (for example, the relay and buy-cooldown checks).
 
-## Authentication Endpoint Rate Limits
+## Authentication endpoint limits
 
-The credential endpoints have a dedicated, stricter Redis-backed limiter
-(`src/middlewares/auth-rate-limit.middleware.ts`). It is mounted on:
+Credential endpoints use a dedicated, stricter Redis-backed sliding-window limiter (`authRateLimit` in `src/middlewares/auth-rate-limit.middleware.ts`). It is mounted in `src/modules/auth/auth.routes.ts` on:
 
 - `POST /api/v1/auth/login`
 - `POST /api/v1/auth/register`
@@ -88,23 +106,20 @@ The credential endpoints have a dedicated, stricter Redis-backed limiter
 - `POST /api/v1/auth/challenge`
 - `/api/v1/auth/passkey/*`
 
-Counters use Redis sorted sets so limits are shared across all API
-instances, and each route has its own namespace (`login`, `register`,
-`refresh`, `challenge`, `passkey`).
+Counters use Redis sorted sets so limits are shared across all API instances, and each route has its own namespace (`login`, `register`, `refresh`, `challenge`, `passkey`).
 
 ### Keying
 
 Each request is counted against two buckets:
 
-- **IP:** the client IP (`req.ip`, with `trust proxy` configured in
-  `src/app.ts`).
-- **Account / wallet:** when available from the request (`wallet_address`,
-  `walletAddress`, `wallet`, `email`, or `account` fields) or from the JWT
-  `wallet`/`sub` claim in the `Authorization` header or refresh token body.
+- **IP:** the client IP (`req.ip`, with `trust proxy` configured in `src/app.ts`).
+- **Account / wallet:** when available from the request (`wallet_address`, `walletAddress`, `wallet`, `email`, or `account` fields) or from the JWT `wallet`/`sub` claim in the `Authorization` header or refresh token body.
 
 A request is rejected if **either** bucket exceeds its limit.
 
 ### Defaults
+
+All four values are validated in `src/config.schema.ts` and documented in `.env.example`.
 
 | Variable                                  | Default  | Meaning                                                      |
 | :---------------------------------------- | :------- | :----------------------------------------------------------- |
@@ -113,53 +128,45 @@ A request is rejected if **either** bucket exceeds its limit.
 | `AUTH_RATE_LIMIT_ACCOUNT_MAX`             | `10`     | Maximum requests per account/wallet per route in the window. |
 | `AUTH_RATE_LIMIT_VIOLATION_LOG_THRESHOLD` | `3`      | Rejections from one IP before escalating the security log.   |
 
-These defaults are stricter than the global limiter (1,000 requests per
-15 minutes in production). All four values are validated in
-`src/config.schema.ts`.
-
 ### Responses and monitoring
 
-Rejected requests return HTTP `429` using the shared rate-limit error format
-(`sendRateLimitError`), including the `Retry-After` header. Every rejection is
-logged as `auth_rate_limit_exceeded`; once the same IP reaches
-`AUTH_RATE_LIMIT_VIOLATION_LOG_THRESHOLD` rejections in the window, the event
-is escalated to `auth_rate_limit_repeated_violation` for security monitoring.
+Rejected requests return HTTP `429` with the shared rate-limit error format and `Retry-After` header. Every rejection is logged as `auth_rate_limit_exceeded`; once the same IP reaches `AUTH_RATE_LIMIT_VIOLATION_LOG_THRESHOLD` rejections in the window, the event is escalated to `auth_rate_limit_repeated_violation` for security monitoring.
 
----
+If Redis is unavailable, the auth limiter logs an error and allows the request through (fail open). It never blocks authentication because of a Redis outage.
 
-## Custom Per-Endpoint Thresholds
+## Other per-endpoint limits
 
-Most endpoints only use the global limit described above. The endpoints below add a stricter per-endpoint limiter that is evaluated **in addition to** the global limit — a request must satisfy both to succeed.
+These limiters are evaluated **in addition to** the global limit. A request must satisfy both to succeed.
 
-| Endpoint                                       | Limit | Window       | Key       | Source                                                  |
-| :--------------------------------------------- | :---- | :----------- | :-------- | :------------------------------------------------------ |
-| `GET /v1/rates/xlm`<br>`GET /api/v1/rates/xlm` | `60`  | `60` seconds | Client IP | [rates.routes.ts](../src/modules/rates/rates.routes.ts) |
+| Endpoint                                                                              | Limit | Window       | Key       | Source                                                  |
+| :------------------------------------------------------------------------------------ | :---- | :----------- | :-------- | :------------------------------------------------------ |
+| `GET /api/v1/embed/keys/:handle/badge.svg`<br>`GET /api/v1/embed/keys/:handle/widget` | `120` | `60` seconds | Client IP | [embed.routes.ts](../src/modules/embed/embed.routes.ts) |
+| `GET /v1/rates/xlm`<br>`GET /api/v1/rates/xlm`                                        | `60`  | `60` seconds | Client IP | [rates.routes.ts](../src/modules/rates/rates.routes.ts) |
 
-The authentication routes above also use their own dedicated limiter, in addition to the global limit.
+The embed limiter is skipped in test mode or when `DISABLE_RATE_LIMIT=true`, matching the global limiter.
 
 Notes on the fiat-rate limiter:
 
 - Both mounts share a single limiter instance, so requests to `/v1/rates/xlm` and `/api/v1/rates/xlm` draw from the same per-IP budget.
 - The limit exists to protect the upstream fiat-rate provider against abuse. Cached responses (`stale: false` or `stale: true`) still count toward the limit.
 - Exceeding it returns `429 Too Many Requests` with the standard `RATE_LIMIT_EXCEEDED` body and `retryAfterSeconds: 60`.
-- It uses `express-rate-limit`'s default in-memory store, so counters are per server process and reset on restart.
+- Counters use the shared Redis store with the `rl:fiat-rates:` prefix and fall back to per-process memory when Redis is unavailable.
 
-If you are developing new endpoints that are computationally expensive or susceptible to abuse (e.g., wallet authentication, payment initiation, email dispatch, heavy database query searches), you should define custom limits.
+### Adding a custom rate limiter
 
-### Adding a Custom Rate Limiter
+To apply a custom rate limit to a specific route or group of routes:
 
-To apply custom rate limits to a specific route or group of routes:
+1. Import `express-rate-limit`, the config, the Redis store helper, and the error helper.
+2. Define a dedicated limiter instance with its own store prefix.
+3. Mount it as route middleware before the controller.
 
-1. Import the configuration and rate limit helpers.
-2. Define a dedicated rate limiter instance.
-3. Apply the rate limiter as a route middleware.
-
-#### Example implementation:
+Example:
 
 ```typescript
 import rateLimit from 'express-rate-limit';
 import { envConfig } from '../../config';
 import { sendRateLimitError } from '../../utils/rate-limit-response.utils';
+import { createRateLimitStore } from '../../utils/redis-rate-limit-store';
 
 // Define the custom window and limit (e.g., 50 requests per 5 minutes)
 const CUSTOM_WINDOW_MS = 5 * 60 * 1000;
@@ -169,6 +176,11 @@ export const expensiveEndpointLimit = rateLimit({
    max: envConfig.MODE === 'production' ? 50 : 500,
    standardHeaders: true,
    legacyHeaders: false,
+   store: createRateLimitStore('expensive'),
+   skip: () =>
+      process.env.NODE_ENV === 'test' ||
+      process.env.DISABLE_RATE_LIMIT === 'true' ||
+      envConfig.MODE === 'test',
    handler: (_req, res) => {
       sendRateLimitError(res, CUSTOM_WINDOW_MS / 1000);
    },
@@ -193,21 +205,9 @@ router.post(
 export default router;
 ```
 
----
+## Related documentation
 
-## Trust Proxy Configuration
-
-Because the Access Layer is deployed behind load balancers or reverse proxies (like Nginx or Cloudflare), the server is configured to trust upstream proxy headers to correctly identify client IP addresses:
-
-```typescript
-app.set('trust proxy', 1);
-```
-
-This prevents the rate limiting middleware from rate limiting the proxy's IP address instead of the client's actual IP address.
-
----
-
-## Related Documentation
-
-- [Configuration Guide](./configuration.md) - Loading environment configurations.
-- [Error Code Registry](./ERROR_CODE_REGISTRY.md) - Standard API error shapes.
+- [Configuration guide](./configuration.md) — environment variables and validation.
+- [Request body size limits](./body-size-limits.md) — the sibling per-route-group request limit.
+- [API error response format](./error-response.md) — standard error shapes for non-limiter errors.
+- [Error code registry](./ERROR_CODE_REGISTRY.md) — `RATE_LIMIT` error code used by other middleware.
