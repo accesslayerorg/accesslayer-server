@@ -7,6 +7,7 @@ import { envConfig } from '../config';
 import { logger } from '../utils/logger.utils';
 import { prisma } from '../utils/prisma.utils';
 import { TWAP_WINDOWS } from '../constants/redis.constants';
+import { DEFAULT_JOB_BATCH_SIZE } from '../constants/pagination.constants';
 import {
    computeAndCacheTwap,
    KeyNotFoundError,
@@ -21,42 +22,59 @@ export type TwapComputationResult = {
 
 /**
  * Compute and cache TWAP for every active key (deprecatedAt null)
- * across all windows. Missing keys are covered on each run, which is
- * also the backfill path for newly created keys.
+ * across all windows in bounded cursor-paginated batches.
  */
 export async function computeTwapForAllKeys(
-   now: Date = new Date()
+   now: Date = new Date(),
+   batchSize: number = DEFAULT_JOB_BATCH_SIZE
 ): Promise<TwapComputationResult> {
-   const activeKeys = await prisma.creatorProfile.findMany({
-      where: { deprecatedAt: null },
-      select: { id: true },
-   });
-
+   let scannedKeys = 0;
    let computedWrites = 0;
    let failedWrites = 0;
+   let cursor: string | undefined;
 
-   for (const key of activeKeys as Array<{ id: string }>) {
-      for (const window of TWAP_WINDOWS) {
-         try {
-            await computeAndCacheTwap(key.id, window, now);
-            computedWrites += 1;
-         } catch (error) {
-            failedWrites += 1;
-            logger.warn(
-               { error, keyId: key.id, window },
-               'twap-computation: failed for key/window'
-            );
+   for (;;) {
+      const activeKeys = (await prisma.creatorProfile.findMany({
+         where: { deprecatedAt: null },
+         orderBy: { id: 'asc' },
+         take: batchSize,
+         ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),
+         select: { id: true },
+      })) as Array<{ id: string }>;
+
+      if (activeKeys.length === 0) {
+         break;
+      }
+
+      scannedKeys += activeKeys.length;
+      for (const key of activeKeys) {
+         for (const window of TWAP_WINDOWS) {
+            try {
+               await computeAndCacheTwap(key.id, window, now);
+               computedWrites += 1;
+            } catch (error) {
+               failedWrites += 1;
+               logger.warn(
+                  { error, keyId: key.id, window },
+                  'twap-computation: failed for key/window'
+               );
+            }
          }
       }
+
+      if (activeKeys.length < batchSize) {
+         break;
+      }
+      cursor = activeKeys[activeKeys.length - 1].id;
    }
 
    logger.info(
-      { scannedKeys: activeKeys.length, computedWrites, failedWrites },
+      { scannedKeys, computedWrites, failedWrites },
       'twap-computation: completed'
    );
 
    return {
-      scannedKeys: activeKeys.length,
+      scannedKeys,
       computedWrites,
       failedWrites,
    };

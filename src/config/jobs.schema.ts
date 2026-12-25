@@ -112,24 +112,16 @@ export const jobsSchema = z.object({
 
    // Campaign evaluation and expiry cron (#campaign-cron)
    CAMPAIGN_CRON_ENABLED: booleanCoerce.default(true),
-   CAMPAIGN_EVALUATION_INTERVAL_HOURS: z.coerce
-      .number()
-      .int()
-      .positive()
-      .default(24),
-   CAMPAIGN_END_CHECK_INTERVAL_MINUTES: z.coerce
-      .number()
-      .int()
-      .positive()
-      .default(60),
-   CAMPAIGN_QUALIFICATION_BATCH_SIZE: z.coerce
-      .number()
-      .int()
-      .positive()
-      .default(100),
-   CAMPAIGN_QUALIFICATION_CONCURRENCY: z.coerce
-      .number()
-      .int()
-      .positive()
-      .default(5),
+   CAMPAIGN_EVALUATION_INTERVAL_HOURS: z.coerce.number().int().positive().default(24),
+   CAMPAIGN_END_CHECK_INTERVAL_MINUTES: z.coerce.number().int().positive().default(60),
+   CAMPAIGN_QUALIFICATION_BATCH_SIZE: z.coerce.number().int().positive().default(100),
+   CAMPAIGN_QUALIFICATION_CONCURRENCY: z.coerce.number().int().positive().default(5),
+
+   // Persistent email queue (#1447)
+   EMAIL_QUEUE_ENABLED: booleanCoerce.default(true),
+   EMAIL_QUEUE_POLL_INTERVAL_MS: z.coerce.number().int().positive().default(5000),
+   EMAIL_QUEUE_BATCH_SIZE: z.coerce.number().int().min(1).max(100).default(20),
+   EMAIL_QUEUE_MAX_ATTEMPTS: z.coerce.number().int().min(1).max(20).default(5),
+   EMAIL_QUEUE_RETRY_BASE_MS: z.coerce.number().int().positive().default(5000),
+   EMAIL_QUEUE_RETRY_MAX_MS: z.coerce.number().int().positive().default(300_000),
 });

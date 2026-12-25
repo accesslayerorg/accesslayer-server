@@ -49,6 +49,9 @@ jobs:
          - name: Check import cycles and module boundaries
            run: pnpm check:dependencies
 
+         - name: Check for new unbounded findMany queries
+           run: pnpm check:queries
+
          - name: Build
            run: pnpm build
 

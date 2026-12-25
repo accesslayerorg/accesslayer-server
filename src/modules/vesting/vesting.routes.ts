@@ -190,10 +190,6 @@ vestingRouter.get(
    }
 );
 
-vestingRouter.all('/:keyId/:wallet', (_req, res) => {
-   res.set('Allow', 'GET').sendStatus(405);
-});
-
 /**
  * POST /api/v1/vesting/:keyId/claim
  *
@@ -208,102 +204,137 @@ vestingRouter.post(
          const keyId = String(req.params.keyId);
          const wallet = req.user!.wallet;
 
-         const schedule = await prisma.vestingSchedule.findUnique({
-            where: { keyId_wallet: { keyId, wallet } },
-         });
+      const result = await prisma.$transaction(async tx => {
+        const schedule = await tx.vestingSchedule.findUnique({
+          where: { keyId_wallet: { keyId, wallet } },
+        });
 
-         if (!schedule) {
-            sendNotFound(res, 'Vesting schedule');
-            return;
-         }
+        if (!schedule) {
+          return { kind: 'not_found' as const };
+        }
 
-         if (schedule.wallet.toLowerCase() !== wallet.toLowerCase()) {
-            sendError(
-               res,
-               403,
-               ErrorCode.FORBIDDEN,
-               'Only the beneficiary can claim vested keys'
-            );
-            return;
-         }
+        if (schedule.wallet.toLowerCase() !== wallet.toLowerCase()) {
+          return { kind: 'forbidden' as const };
+        }
 
-         const ledger = await prisma.indexedLedger.findFirst({
-            orderBy: { updatedAt: 'desc' },
-            select: { ledger: true },
-         });
-         const currentLedger = ledger?.ledger ?? 0;
+        const ledger = await tx.indexedLedger.findFirst({
+          orderBy: { updatedAt: 'desc' },
+          select: { ledger: true },
+        });
+        const currentLedger = ledger?.ledger ?? 0;
 
-         const total = BigInt(schedule.totalKeys.toString());
-         const claimed = BigInt(schedule.claimedKeys.toString());
-         const start = schedule.startLedger;
-         const end = schedule.endLedger;
+        const total = BigInt(schedule.totalKeys.toString());
+        const claimed = BigInt(schedule.claimedKeys.toString());
+        const start = schedule.startLedger;
+        const end = schedule.endLedger;
 
-         let vested = 0n;
-         if (currentLedger >= end) {
-            vested = total;
-         } else if (currentLedger > start) {
-            const elapsed = BigInt(currentLedger - start);
-            const duration = BigInt(end - start);
-            vested = (total * elapsed) / duration;
-         }
+        let vested = 0n;
+        if (currentLedger >= end) {
+          vested = total;
+        } else if (currentLedger > start) {
+          const elapsed = BigInt(currentLedger - start);
+          const duration = BigInt(end - start);
+          vested = (total * elapsed) / duration;
+        }
 
-         const claimable = vested > claimed ? vested - claimed : 0n;
+        const claimable = vested > claimed ? vested - claimed : 0n;
 
-         if (claimable <= 0n) {
-            sendError(res, 400, ErrorCode.BAD_REQUEST, 'NothingToClaim');
-            return;
-         }
+        if (claimable <= 0n) {
+          return { kind: 'nothing' as const };
+        }
 
-         const newClaimed = claimed + claimable;
-         await prisma.vestingSchedule.update({
-            where: { keyId_wallet: { keyId, wallet } },
-            data: { claimedKeys: newClaimed.toString() },
-         });
+        const newClaimed = claimed + claimable;
+        const updated = await tx.vestingSchedule.updateMany({
+          where: {
+            keyId,
+            wallet,
+            claimedKeys: schedule.claimedKeys,
+          },
+          data: { claimedKeys: newClaimed.toString() },
+        });
 
-         const updatedClaimable =
-            vested > newClaimed ? vested - newClaimed : 0n;
-         const txHash = generateSecureId('optimistic');
-         await prisma.vestingClaimHistory.create({
-            data: {
-               vestingId: schedule.id,
-               keyId: schedule.keyId,
-               wallet: schedule.wallet,
-               claimedAmount: claimable.toString(),
-               txHash,
-               ledger: currentLedger,
+        if (updated.count !== 1) {
+          return { kind: 'conflict' as const };
+        }
+
+        const updatedClaimable = vested > newClaimed ? vested - newClaimed : 0n;
+        const txHash = generateSecureId('optimistic');
+        await tx.vestingClaimHistory.create({
+          data: {
+            vestingId: schedule.id,
+            keyId: schedule.keyId,
+            wallet: schedule.wallet,
+            claimedAmount: claimable.toString(),
+            txHash,
+            ledger: currentLedger,
+          },
+        });
+
+        await tx.activity.create({
+          data: {
+            type: 'KEYS_CLAIMED',
+            actor: wallet,
+            creatorId: keyId,
+            payload: {
+              keyId,
+              claimed: claimable.toString(),
+              claimableAfter: updatedClaimable.toString(),
             },
-         });
-         await invalidateKeyVestingCache(keyId, wallet);
+          },
+        });
 
-         await prisma.activity.create({
-            data: {
-               type: 'KEYS_CLAIMED',
-               actor: wallet,
-               creatorId: keyId,
-               payload: {
-                  keyId,
-                  claimed: claimable.toString(),
-                  claimableAfter: updatedClaimable.toString(),
-               },
-            },
-         });
+        return {
+          kind: 'ok' as const,
+          claimed: claimable.toString(),
+          claimableAmount: updatedClaimable.toString(),
+        };
+      });
 
-         sendSuccess(res, {
-            claimed: claimable.toString(),
-            claimableAmount: updatedClaimable.toString(),
-         });
-      } catch (error) {
-         logger.error(
-            { error, keyId: req.params.keyId },
-            'Vesting claim failed'
-         );
-         next(error);
+      if (result.kind === 'not_found') {
+        sendNotFound(res, 'Vesting schedule');
+        return;
       }
-   }
+      if (result.kind === 'forbidden') {
+        sendError(
+          res,
+          403,
+          ErrorCode.FORBIDDEN,
+          'Only the beneficiary can claim vested keys'
+        );
+        return;
+      }
+      if (result.kind === 'nothing') {
+        sendError(res, 400, ErrorCode.BAD_REQUEST, 'NothingToClaim');
+        return;
+      }
+      if (result.kind === 'conflict') {
+        sendError(
+          res,
+          409,
+          ErrorCode.CONFLICT,
+          'Vesting claim already in progress'
+        );
+        return;
+      }
+
+      await invalidateKeyVestingCache(keyId, wallet);
+      sendSuccess(res, {
+        claimed: result.claimed,
+        claimableAmount: result.claimableAmount,
+      });
+    } catch (error) {
+      logger.error({ error, keyId: req.params.keyId }, 'Vesting claim failed');
+      next(error);
+    }
+  }
 );
 
 vestingRouter.all('/:keyId/claim', (_req, res) => {
    res.set('Allow', 'POST').sendStatus(405);
+});
+
+vestingRouter.all('/:keyId/:wallet', (_req, res) => {
+  res.set('Allow', 'GET').sendStatus(405);
 });
 
 export default vestingRouter;

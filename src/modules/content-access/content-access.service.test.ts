@@ -288,6 +288,8 @@ describe('content-access.service', () => {
       });
 
       it('enforces exact THRESHOLD balance boundary in off-chain fallback', async () => {
+         // check_access is only sent when the key resolves to a Stellar address.
+         mockResolveCreatorId.mockResolvedValue(CONTRACT_ID);
          const minHoldXdr = xdr.ScVal.scvU32(5).toXDR('base64');
 
          // Below threshold: 4 < 5 → denied
@@ -320,6 +322,8 @@ describe('content-access.service', () => {
       });
 
       it('prefers live on-chain balance over stale indexed KeyOwnership balance', async () => {
+         // check_access is only sent when the key resolves to a Stellar address.
+         mockResolveCreatorId.mockResolvedValue(CONTRACT_ID);
          const minHoldXdr = xdr.ScVal.scvU32(10).toXDR('base64');
          mockKeyOwnershipFindUnique.mockResolvedValue({ balance: 99 }); // stale high DB balance
 
@@ -336,6 +340,8 @@ describe('content-access.service', () => {
       });
 
       it('falls back to indexed KeyOwnership balance when get_key_balance RPC fails', async () => {
+         // check_access is only sent when the key resolves to a Stellar address.
+         mockResolveCreatorId.mockResolvedValue(CONTRACT_ID);
          const minHoldXdr = xdr.ScVal.scvU32(3).toXDR('base64');
          mockKeyOwnershipFindUnique.mockResolvedValueOnce({ balance: 3 });
 
@@ -353,6 +359,8 @@ describe('content-access.service', () => {
       });
 
       it('denies access when balance RPC fails and no indexed balance exists', async () => {
+         // check_access is only sent when the key resolves to a Stellar address.
+         mockResolveCreatorId.mockResolvedValue(CONTRACT_ID);
          const minHoldXdr = xdr.ScVal.scvU32(1).toXDR('base64');
          mockKeyOwnershipFindUnique.mockResolvedValueOnce(null);
 

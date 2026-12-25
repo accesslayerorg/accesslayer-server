@@ -48,6 +48,8 @@ describe('Platform Status API Integration Tests', () => {
          expect(res.status).toBe(200);
          expect(res.body.success).toBe(true);
          expect(res.body.status).toBe('operational');
+         expect(typeof res.body.version).toBe('string');
+         expect(typeof res.body.commit).toBe('string');
          expect(Array.isArray(res.body.services)).toBe(true);
          expect(res.body.services.length).toBe(5);
 

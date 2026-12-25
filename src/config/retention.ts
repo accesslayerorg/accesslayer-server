@@ -35,6 +35,13 @@ export const RETENTION_RULES: readonly RetentionRule[] = [
       maxAgeDays: 30,
    },
    {
+      tableName: 'email_messages',
+      timestampColumn: 'createdAt',
+      maxAgeDays: 30,
+      statusColumn: 'status',
+      eligibleStatuses: ['SENT', 'FAILED'],
+   },
+   {
       tableName: 'retention_runs',
       timestampColumn: 'createdAt',
       maxAgeDays: 90,

@@ -2,7 +2,7 @@
 
 Generated from [prisma/schema](../../prisma/schema). Run `pnpm docs:data-model` to regenerate.
 
-<!-- Schema SHA-256: 4f1a4921fccb273c8c9171d8ba011caac97e2bf5cd13bd1dcc6544cf27ae2c3f -->
+<!-- Schema SHA-256: afda425f66d17d39a2909e24b090ed832582bb81785e37124d32626d14b254f8 -->
 
 ## Domains
 
@@ -41,6 +41,7 @@ Generated from [prisma/schema](../../prisma/schema). Run `pnpm docs:data-model` 
 - [dividend.prisma](#dividendprisma)
 - [dutch-auction.prisma](#dutch-auctionprisma)
 - [early-incentive.prisma](#early-incentiveprisma)
+- [email-queue.prisma](#email-queueprisma)
 - [embed.prisma](#embedprisma)
 - [escrow-orders.prisma](#escrow-ordersprisma)
 - [factory.prisma](#factoryprisma)
@@ -734,6 +735,7 @@ On-chain badge mints indexed by their original chain position.
 
 - `@@unique([holder, keyId, ledger])`
 - `@@index([holder, keyId, ledger])`
+- `@@index([keyId, holder, ledger])`
 - `@@index([timestamp])`
 - `@@map("balance_checkpoints")`
 
@@ -1817,6 +1819,37 @@ Append-only log of EarlySlotFilled events. Slots filled is a count of these rows
 - `@@index([invoiceId, ledger(sort: Desc), eventIndex(sort: Desc)])`
 - `@@map("invoice_early_slot_events")`
 
+## email-queue.prisma
+
+[Schema source](../../prisma/schema/email-queue.prisma)
+
+### EmailMessage
+
+| Field | Type | Attributes | Description |
+| --- | --- | --- | --- |
+| `id` | `String` | `@id @default(cuid())` |  |
+| `idempotencyKey` | `String` | `@unique` |  |
+| `to` | `String` |  |  |
+| `subject` | `String` |  |  |
+| `text` | `String?` |  |  |
+| `html` | `String?` |  |  |
+| `attachments` | `Json?` |  |  |
+| `status` | `EmailDeliveryStatus` | `@default(PENDING)` |  |
+| `attempts` | `Int` | `@default(0)` |  |
+| `maxAttempts` | `Int` | `@default(5)` |  |
+| `nextAttemptAt` | `DateTime` | `@default(now())` |  |
+| `lastError` | `String?` |  |  |
+| `providerMessageId` | `String?` |  |  |
+| `sentAt` | `DateTime?` |  |  |
+| `createdAt` | `DateTime` | `@default(now())` |  |
+| `updatedAt` | `DateTime` | `@updatedAt` |  |
+
+**Model attributes**
+
+- `@@index([status, nextAttemptAt])`
+- `@@index([status, createdAt])`
+- `@@map("email_messages")`
+
 ## embed.prisma
 
 [Schema source](../../prisma/schema/embed.prisma)
@@ -2305,6 +2338,26 @@ Per-wallet voting weight frozen at proposal creation (#878).  The server cannot 
 - `@@unique([keyId, proposalId, voter])`
 - `@@index([keyId, proposalId])`
 - `@@map("proposal_votes")`
+
+### ProposalSnapshotVote
+
+Signed for/against/abstain vote weighted by the wallet's key balance at the proposal's snapshot ledger (#1528).  Kept apart from `proposal_votes`, whose weights come from staked balances or current holdings and must not be summed with snapshot key balances.
+
+| Field | Type | Attributes | Description |
+| --- | --- | --- | --- |
+| `id` | `String` | `@id @default(cuid())` |  |
+| `proposalId` | `String` |  | GovernanceProposal.id of the proposal voted on. |
+| `wallet` | `String` |  |  |
+| `vote` | `String` |  | for &#124; against &#124; abstain |
+| `weight` | `Decimal` | `@db.Decimal(20, 7)` | Key balance of `wallet` at `snapshotLedger`. |
+| `snapshotLedger` | `Int` |  |  |
+| `signature` | `String` |  | Base64 Ed25519 signature authorising the vote, kept for audit. |
+| `createdAt` | `DateTime` | `@default(now())` |  |
+
+**Model attributes**
+
+- `@@unique([proposalId, wallet])`
+- `@@map("proposal_snapshot_votes")`
 
 ### TimelockProposal
 

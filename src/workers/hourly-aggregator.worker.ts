@@ -103,68 +103,65 @@ export class HourlyAggregator {
     */
    static async verifyRange(
       from: Date,
-      to: Date
-   ): Promise<
-      {
-         keyId: string;
-         bucketStart: Date;
-         expected: string;
-         stored: string | null;
-      }[]
-   > {
+      to: Date,
+      batchSize = 500
+   ): Promise<{ keyId: string; bucketStart: Date; expected: string; stored: string | null }[]> {
       const start = floorToUtcHour(from);
       const endExclusive = new Date(floorToUtcHour(to).getTime() + HOUR_MS);
-      const trades = await prisma.trade.findMany({
-         where: { timestamp: { gte: start, lt: endExclusive } },
-         select: {
-            creatorId: true,
-            quantity: true,
-            price: true,
-            timestamp: true,
-         },
-      });
-      const expected = new Map<
-         string,
-         {
-            keyId: string;
-            bucketStart: Date;
-            trades: number;
-            volume: Prisma.Decimal;
+      const expected = new Map<string, { keyId: string; bucketStart: Date; trades: number; volume: Prisma.Decimal }>();
+      let tradeOffset = 0;
+
+      for (;;) {
+         const trades = await prisma.trade.findMany({
+            where: { timestamp: { gte: start, lt: endExclusive } },
+            orderBy: [{ timestamp: 'asc' }, { id: 'asc' }],
+            skip: tradeOffset,
+            take: batchSize,
+            select: { creatorId: true, quantity: true, price: true, timestamp: true },
+         });
+         if (trades.length === 0) break;
+
+         for (const trade of trades) {
+            const bucketStart = floorToUtcHour(trade.timestamp);
+            const key = `${trade.creatorId}::${bucketStart.toISOString()}`;
+            const value = exactTradeValue(trade.quantity, trade.price);
+            const current = expected.get(key);
+            if (current) {
+               current.trades += 1;
+               current.volume = current.volume.add(value);
+            } else {
+               expected.set(key, { keyId: trade.creatorId, bucketStart, trades: 1, volume: value });
+            }
          }
-      >();
-      for (const trade of trades) {
-         const bucketStart = floorToUtcHour(trade.timestamp);
-         const key = `${trade.creatorId}::${bucketStart.toISOString()}`;
-         const value = exactTradeValue(trade.quantity, trade.price);
-         const current = expected.get(key);
-         if (current) {
-            current.trades += 1;
-            current.volume = current.volume.add(value);
-         } else {
-            expected.set(key, {
-               keyId: trade.creatorId,
-               bucketStart,
-               trades: 1,
-               volume: value,
-            });
-         }
+
+         if (trades.length < batchSize) break;
+         tradeOffset += trades.length;
       }
-      const stored = await prisma.tradeHourlyStat.findMany({
-         where: { bucketStart: { gte: start, lt: endExclusive } },
-         select: { keyId: true, bucketStart: true, trades: true, volume: true },
-      });
-      const storedByKey = new Map(
-         stored.map(row => [
-            `${row.keyId}::${row.bucketStart.toISOString()}`,
-            row,
-         ])
-      );
-      const mismatches: {
-         keyId: string;
-         bucketStart: Date;
-         expected: string;
-         stored: string | null;
-      }[] = [];
+
+      const storedByKey = new Map<string, { keyId: string; bucketStart: Date; trades: number; volume: unknown }>();
+      let statCursor: string | undefined;
+
+      for (;;) {
+         const stored = await prisma.tradeHourlyStat.findMany({
+            where: { bucketStart: { gte: start, lt: endExclusive } },
+            orderBy: { id: 'asc' },
+            take: batchSize,
+            ...(statCursor ? { cursor: { id: statCursor }, skip: 1 } : {}),
+            select: { id: true, keyId: true, bucketStart: true, trades: true, volume: true },
+         });
+         if (stored.length === 0) break;
+
+         for (const row of stored) {
+            storedByKey.set(`${row.keyId}::${row.bucketStart.toISOString()}`, row);
+         }
+
+         if (stored.length < batchSize) break;
+         const nextStatCursor = stored[stored.length - 1].id;
+         if (!nextStatCursor || nextStatCursor === statCursor) break;
+         statCursor = nextStatCursor;
+      }
+
+      const mismatches: { keyId: string; bucketStart: Date; expected: string; stored: string | null }[] = [];
       for (const [key, bucket] of expected) {
          const row = storedByKey.get(key);
          const expectedVolume = toStoredVolume(bucket.volume);
@@ -192,23 +189,9 @@ export class HourlyAggregator {
     */
    static async aggregateRange(
       fromInclusive: Date,
-      toExclusive: Date
+      toExclusive: Date,
+      batchSize = 500
    ): Promise<HourlyBucketAggregate[]> {
-      const trades = await prisma.trade.findMany({
-         where: {
-            timestamp: {
-               gte: fromInclusive,
-               lt: toExclusive,
-            },
-         },
-         select: {
-            creatorId: true,
-            quantity: true,
-            price: true,
-            timestamp: true,
-         },
-      });
-
       const totals = new Map<
          string,
          {
@@ -218,24 +201,50 @@ export class HourlyAggregator {
             volume: Prisma.Decimal;
          }
       >();
+      let tradeOffset = 0;
 
-      for (const trade of trades) {
-         const bucketStart = floorToUtcHour(trade.timestamp);
-         const mapKey = `${trade.creatorId}::${bucketStart.toISOString()}`;
-         const tradeVolume = exactTradeValue(trade.quantity, trade.price);
+      for (;;) {
+         const trades = await prisma.trade.findMany({
+            where: {
+               timestamp: {
+                  gte: fromInclusive,
+                  lt: toExclusive,
+               },
+            },
+            orderBy: [{ timestamp: 'asc' }, { id: 'asc' }],
+            skip: tradeOffset,
+            take: batchSize,
+            select: {
+               creatorId: true,
+               quantity: true,
+               price: true,
+               timestamp: true,
+            },
+         });
 
-         const existing = totals.get(mapKey);
-         if (existing) {
-            existing.trades += 1;
-            existing.volume = existing.volume.add(tradeVolume);
-         } else {
-            totals.set(mapKey, {
-               keyId: trade.creatorId,
-               bucketStart,
-               trades: 1,
-               volume: tradeVolume,
-            });
+         if (trades.length === 0) break;
+
+         for (const trade of trades) {
+            const bucketStart = floorToUtcHour(trade.timestamp);
+            const mapKey = `${trade.creatorId}::${bucketStart.toISOString()}`;
+            const tradeVolume = exactTradeValue(trade.quantity, trade.price);
+
+            const existing = totals.get(mapKey);
+            if (existing) {
+               existing.trades += 1;
+               existing.volume = existing.volume.add(tradeVolume);
+            } else {
+               totals.set(mapKey, {
+                  keyId: trade.creatorId,
+                  bucketStart,
+                  trades: 1,
+                  volume: tradeVolume,
+               });
+            }
          }
+
+         if (trades.length < batchSize) break;
+         tradeOffset += trades.length;
       }
 
       const results: HourlyBucketAggregate[] = Array.from(totals.values()).map(

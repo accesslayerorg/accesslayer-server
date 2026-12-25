@@ -8,7 +8,9 @@ import { getRedisClient } from '../../utils/redis.utils';
 import { horizonGet } from '../../clients/horizon.client';
 import { indexerHeartbeat } from '../../utils/heartbeat.service';
 import { logger } from '../../utils/logger.utils';
-import { buildPaginationMeta } from '../../utils/pagination.utils';
+import { buildPaginationMeta, clampPageSize } from '../../utils/pagination.utils';
+import { getBuildMetadata } from '../../utils/version.utils';
+import { MAX_JOB_BATCH_SIZE } from '../../constants/pagination.constants';
 import {
    CORE_SERVICES,
    CreateIncidentInput,
@@ -427,10 +429,14 @@ export async function getLatestStatus(): Promise<StatusResponse> {
       overallStatus = 'degraded';
    }
 
+   const { version, commit } = getBuildMetadata();
+
    return {
       success: true,
       status: overallStatus,
       timestamp: nowIso,
+      version,
+      commit,
       services,
    };
 }
@@ -454,6 +460,8 @@ export async function get30DayUptimeHistory(
          const results = await dbProbeModel.findMany({
             where: { createdAt: { gte: windowStart } },
             select: { service: true, status: true },
+            orderBy: { createdAt: 'desc' },
+            take: MAX_JOB_BATCH_SIZE,
          });
          if (Array.isArray(results) && results.length > 0) {
             dbRecords = results;
@@ -581,7 +589,7 @@ export async function getIncidents(options: {
    pagination: ReturnType<typeof buildPaginationMeta>;
 }> {
    const page = Math.max(1, options.page ?? 1);
-   const limit = Math.max(1, options.limit ?? 20);
+   const limit = clampPageSize(options.limit, 20);
 
    // Try DB first
    try {

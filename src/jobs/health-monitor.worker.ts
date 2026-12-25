@@ -118,10 +118,23 @@ async function executeHealthMonitorPass(
    loadPrice: CollateralPriceLoader
 ): Promise<HealthMonitorResult> {
    const startedAt = Date.now();
-   const positions = await prisma.lendingPosition.findMany({
-      where: { liquidatedAt: null },
-      include: { health: { select: { warningAt: true } } },
-   });
+   const batchSize = 200;
+   const positions: Awaited<ReturnType<typeof prisma.lendingPosition.findMany>> = [];
+   let cursor: string | undefined;
+
+   for (;;) {
+      const page = await prisma.lendingPosition.findMany({
+         where: { liquidatedAt: null },
+         include: { health: { select: { warningAt: true } } },
+         orderBy: { id: 'asc' },
+         take: batchSize,
+         ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),
+      });
+      if (page.length === 0) break;
+      positions.push(...page);
+      if (page.length < batchSize) break;
+      cursor = page[page.length - 1].id;
+   }
 
    const priceCache = new Map<string, Promise<number | null>>();
    for (const position of positions) {
