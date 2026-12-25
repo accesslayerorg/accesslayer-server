@@ -28,6 +28,8 @@ export function parseAlertRulesYaml(content) {
    const rules = [];
    let current = null;
    let section = null;
+   let sectionIndent = 0;
+   let fieldIndent = 0;
    let inExprBlock = false;
    let exprIndent = 0;
 
@@ -35,7 +37,7 @@ export function parseAlertRulesYaml(content) {
       if (inExprBlock) {
          const trimmed = rawLine.trim();
          const indent = rawLine.search(/\S/);
-         if (trimmed === '' || (indent >= exprIndent && indent !== -1)) {
+         if (trimmed === '' || (indent > exprIndent && indent !== -1)) {
             current.expr = `${current.expr}${current.expr ? '\n' : ''}${trimmed}`;
             continue;
          }
@@ -45,58 +47,65 @@ export function parseAlertRulesYaml(content) {
       const trimmed = rawLine.trim();
       if (!trimmed || trimmed.startsWith('#')) continue;
 
-      const alertMatch = rawLine.match(/^\s{6}-\s+alert:\s*(.+)$/);
+      const indent = rawLine.search(/\S/);
+
+      const alertMatch = rawLine.match(/^(\s*)-\s+alert:\s*(.+)$/);
       if (alertMatch) {
          if (current) rules.push(current);
          current = {
-            alert: alertMatch[1].trim(),
+            alert: alertMatch[2].trim(),
             expr: '',
             for: '',
             labels: {},
             annotations: {},
          };
+         fieldIndent = alertMatch[1].length + 2;
          section = null;
          continue;
       }
 
       if (!current) continue;
 
-      const exprBlockMatch = rawLine.match(/^\s{8}expr:\s*\|\s*$/);
-      if (exprBlockMatch) {
-         inExprBlock = true;
-         exprIndent = 10;
+      const kvMatch = rawLine.match(/^\s*([a-zA-Z0-9_]+):\s*(.*)$/);
+      if (!kvMatch) continue;
+
+      const key = kvMatch[1];
+      const val = kvMatch[2].trim();
+
+      if (indent <= fieldIndent && key !== 'labels' && key !== 'annotations') {
+         section = null;
+      }
+
+      if (section && indent > sectionIndent) {
+         current[section][key] = val.replace(/^(["'])(.*)\1$/, '$2');
          continue;
       }
 
-      const exprInlineMatch = rawLine.match(/^\s{8}expr:\s*(.+)$/);
-      if (exprInlineMatch) {
-         current.expr = exprInlineMatch[1].trim();
-         continue;
-      }
-
-      const forMatch = rawLine.match(/^\s{8}for:\s*(.+)$/);
-      if (forMatch) {
-         current.for = forMatch[1].trim();
-         continue;
-      }
-
-      if (/^\s{8}labels:\s*$/.test(rawLine)) {
-         section = 'labels';
-         continue;
-      }
-
-      if (/^\s{8}annotations:\s*$/.test(rawLine)) {
-         section = 'annotations';
-         continue;
-      }
-
-      if (section) {
-         const kvMatch = rawLine.match(/^\s{10}([a-zA-Z0-9_]+):\s*(.+)$/);
-         if (kvMatch) {
-            const key = kvMatch[1];
-            const val = kvMatch[2].trim().replace(/^"(.*)"$/, '$1');
-            current[section][key] = val;
+      if (key === 'expr') {
+         if (val === '|' || val === '>') {
+            inExprBlock = true;
+            exprIndent = indent;
+         } else {
+            current.expr = val;
          }
+         continue;
+      }
+
+      if (key === 'for') {
+         current.for = val;
+         continue;
+      }
+
+      if (key === 'labels' && val === '') {
+         section = 'labels';
+         sectionIndent = indent;
+         continue;
+      }
+
+      if (key === 'annotations' && val === '') {
+         section = 'annotations';
+         sectionIndent = indent;
+         continue;
       }
    }
 

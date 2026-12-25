@@ -23,13 +23,16 @@ function parseRules(content: string): ParsedAlertRule[] {
    const rules: ParsedAlertRule[] = [];
    let current: ParsedAlertRule | null = null;
    let section: 'labels' | 'annotations' | null = null;
+   let sectionIndent = 0;
+   let fieldIndent = 0;
    let inExprBlock = false;
+   let exprIndent = 0;
 
    for (const rawLine of lines) {
       if (inExprBlock) {
          const trimmed = rawLine.trim();
          const indent = rawLine.search(/\S/);
-         if (trimmed === '' || (indent >= 10 && indent !== -1)) {
+         if (trimmed === '' || (indent > exprIndent && indent !== -1)) {
             if (current && trimmed) {
                current.expr = `${current.expr}${current.expr ? ' ' : ''}${trimmed}`;
             }
@@ -38,49 +41,64 @@ function parseRules(content: string): ParsedAlertRule[] {
          inExprBlock = false;
       }
 
-      const alertMatch = rawLine.match(/^\s{6}-\s+alert:\s*(.+)$/);
+      const trimmedLine = rawLine.trim();
+      if (!trimmedLine || trimmedLine.startsWith('#')) continue;
+
+      const indent = rawLine.search(/\S/);
+
+      const alertMatch = rawLine.match(/^(\s*)-\s+alert:\s*(.+)$/);
       if (alertMatch) {
          if (current) rules.push(current);
-         current = { alert: alertMatch[1].trim(), expr: '', for: '' };
+         current = { alert: alertMatch[2].trim(), expr: '', for: '' };
+         fieldIndent = alertMatch[1].length + 2;
          section = null;
          continue;
       }
       if (!current) continue;
 
-      if (/^\s{8}expr:\s*\|\s*$/.test(rawLine)) {
-         inExprBlock = true;
-         continue;
+      const kv = rawLine.match(/^\s*([a-zA-Z0-9_]+):\s*(.*)$/);
+      if (!kv) continue;
+      const key = kv[1];
+      const rawVal = kv[2].trim();
+      const val = rawVal.replace(/^(["'])(.*)\1$/, '$2');
+
+      if (indent <= fieldIndent && key !== 'labels' && key !== 'annotations') {
+         section = null;
       }
-      const exprInline = rawLine.match(/^\s{8}expr:\s*(.+)$/);
-      if (exprInline) {
-         current.expr = exprInline[1].trim();
-         continue;
-      }
-      const forMatch = rawLine.match(/^\s{8}for:\s*(.+)$/);
-      if (forMatch) {
-         current.for = forMatch[1].trim();
-         continue;
-      }
-      if (/^\s{8}labels:\s*$/.test(rawLine)) {
-         section = 'labels';
-         continue;
-      }
-      if (/^\s{8}annotations:\s*$/.test(rawLine)) {
-         section = 'annotations';
-         continue;
-      }
-      if (section === 'labels') {
-         const sev = rawLine.match(/^\s{10}severity:\s*(.+)$/);
-         if (sev) current.severity = sev[1].trim();
-      } else if (section === 'annotations') {
-         const kv = rawLine.match(
-            /^\s{10}(summary|description|runbook_url):\s*"?(.+?)"?$/
-         );
-         if (kv) {
-            if (kv[1] === 'summary') current.summary = kv[2];
-            if (kv[1] === 'description') current.description = kv[2];
-            if (kv[1] === 'runbook_url') current.runbookUrl = kv[2];
+
+      if (section && indent > sectionIndent) {
+         if (section === 'labels' && key === 'severity') {
+            current.severity = val;
+         } else if (section === 'annotations') {
+            if (key === 'summary') current.summary = val;
+            if (key === 'description') current.description = val;
+            if (key === 'runbook_url') current.runbookUrl = val;
          }
+         continue;
+      }
+
+      if (key === 'expr') {
+         if (rawVal === '|' || rawVal === '>') {
+            inExprBlock = true;
+            exprIndent = indent;
+         } else {
+            current.expr = rawVal;
+         }
+         continue;
+      }
+      if (key === 'for') {
+         current.for = rawVal;
+         continue;
+      }
+      if (key === 'labels' && rawVal === '') {
+         section = 'labels';
+         sectionIndent = indent;
+         continue;
+      }
+      if (key === 'annotations' && rawVal === '') {
+         section = 'annotations';
+         sectionIndent = indent;
+         continue;
       }
    }
    if (current) rules.push(current);
