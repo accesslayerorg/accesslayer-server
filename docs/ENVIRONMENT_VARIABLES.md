@@ -16,7 +16,7 @@ Variables are grouped by domain; each domain corresponds to a file in `src/confi
 - [Third-Party Services](#third-party-services)
 - [Stellar](#stellar)
 - [Protocol](#protocol)
-- [Indexer](#indexer)
+- [Query Performance](#query-performance)
 - [Background Jobs](#background-jobs)
 - [Observability](#observability)
 

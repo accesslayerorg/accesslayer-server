@@ -133,7 +133,7 @@ budget.
 
 The schema is added by
 `prisma/schema/migrations/20261017140000_add_social_metadata`. See
-[database-migrations.md](./database-migrations.md) for naming and workflow.
+[migrations.md](./migrations.md) for naming and workflow.
 
 ## Tests
 

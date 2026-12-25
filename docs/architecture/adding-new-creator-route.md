@@ -647,15 +647,15 @@ export const httpGetCreatorById: AsyncController = async (req, res, next) => {
 
 ## Additional Resources
 
-- [Creator Request Lifecycle](./creator-request-lifecycle.md)
-- [Query Normalization Debug](./query-normalization-debug.md)
-- [Error Code Registry](./ERROR_CODE_REGISTRY.md)
-- [API Versioning](../api/api-versioning.md)
+- [Creator Request Lifecycle](../creator-request-lifecycle.md)
+- [Query Normalization Debug](../query-normalization-debug.md)
+- [Error Code Registry](../ERROR_CODE_REGISTRY.md)
+- [API Versioning](../api-versioning.md)
 
 export const CREATOR_PUBLIC_ROUTE_NAMES = {
-  LIST: "creators:list",
-  GET_PROFILE: "creators:profile:get",
-  UPSERT_PROFILE: "creators:profile:upsert",
-  GET_STATS: "creators:stats:get",
-  FEATURED: "creators:featured",
+LIST: "creators:list",
+GET_PROFILE: "creators:profile:get",
+UPSERT_PROFILE: "creators:profile:upsert",
+GET_STATS: "creators:stats:get",
+FEATURED: "creators:featured",
 } as const;

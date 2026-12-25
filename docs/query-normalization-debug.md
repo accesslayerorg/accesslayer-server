@@ -4,6 +4,37 @@
 
 The query normalization debug helper provides diagnostic snapshots of query parsing and normalization for troubleshooting and validation purposes. It's designed to be optional, secure, and zero-overhead when not in use.
 
+## Quick start
+
+1. Start the server with debug logging enabled:
+
+   ```bash
+   LOG_LEVEL=debug pnpm dev
+   ```
+
+2. Make a request to an endpoint that uses `parsePublicQuery`:
+
+   ```bash
+   curl "http://localhost:3000/api/v1/creators?limit=10&search=alice"
+   ```
+
+3. Look for a `Query normalization debug snapshot` log line containing `queryNormalization`. Invalid queries log `valid: false` with `errors`.
+
+4. Disable debug logging by restarting with `LOG_LEVEL=info pnpm start` (or leaving `LOG_LEVEL` unset, which defaults to `info`).
+
+Common requests to try:
+
+```bash
+# Invalid query values
+curl "http://localhost:3000/api/v1/creators?limit=invalid"
+
+# Whitespace trimming
+curl "http://localhost:3000/api/v1/creators?search=%20%20alice%20%20"
+
+# Empty values
+curl "http://localhost:3000/api/v1/creators?search=&limit="
+```
+
 ## Features
 
 ### 1. Optional Debug Logging
@@ -94,7 +125,7 @@ export const logger = pino({
 Or via environment variable:
 
 ```bash
-LOG_LEVEL=debug npm run dev
+LOG_LEVEL=debug pnpm dev
 ```
 
 ### Disable Debug Logging (Default)
@@ -102,7 +133,7 @@ LOG_LEVEL=debug npm run dev
 Keep logger at `info` level or higher:
 
 ```bash
-LOG_LEVEL=info npm start
+LOG_LEVEL=info pnpm start
 ```
 
 ## Debug Output Example
@@ -291,7 +322,7 @@ edgeCases.forEach(query => {
 Run the test suite to verify functionality:
 
 ```bash
-npx ts-node src/utils/test/query-normalization-debug.utils.test.ts
+pnpm exec ts-node src/utils/test/query-normalization-debug.utils.test.ts
 ```
 
 Tests cover:
