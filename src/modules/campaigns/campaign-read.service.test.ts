@@ -15,6 +15,7 @@ import { Prisma } from '@prisma/client';
 import { prisma } from '../../utils/prisma.utils';
 import { cacheGetJson, cacheSetJson, cacheInvalidate } from '../../utils/redis.utils';
 import {
+   CAMPAIGN_LEADERBOARD_CACHE_TTL_SECONDS,
    campaignReadStatus, campaignReward, getCampaignEligibility,
    getCampaignLeaderboard, listCampaigns, invalidateCampaignCache,
 } from './campaign-read.service';
@@ -112,16 +113,65 @@ describe('campaign read API', () => {
 
    it('ranks qualified wallets in score order with stable tie breaking', async () => {
       (prisma.campaignEligibility.findMany as jest.Mock).mockResolvedValue([
-         { wallet: 'A', score: new Prisma.Decimal(123), claimed: false },
-         { wallet: 'B', score: new Prisma.Decimal(77), claimed: true },
+         {
+            wallet: 'A', score: new Prisma.Decimal(123), criteriaProgress: { volume: '123' },
+            eligible: true, claimed: false,
+         },
+         {
+            wallet: 'B', score: new Prisma.Decimal(77), criteriaProgress: { volume: '77' },
+            eligible: true, claimed: true,
+         },
       ]);
       expect((await getCampaignLeaderboard('1141', 25))?.items).toMatchObject([
-         { rank: 1, wallet: 'A', score: '123', reward_amount: '307' },
-         { rank: 2, wallet: 'B', score: '77', claimed: true },
+         {
+            rank: 1, wallet: 'A', score: '123', qualified: true, reward_amount: '307',
+            criteria_progress: {
+               score: '123', threshold: '100', total_score: '200', details: { volume: '123' },
+            },
+         },
+         {
+            rank: 2, wallet: 'B', score: '77', qualified: true, claimed: true,
+            criteria_progress: {
+               score: '77', threshold: '100', total_score: '200', details: { volume: '77' },
+            },
+         },
       ]);
       expect(prisma.campaignEligibility.findMany).toHaveBeenCalledWith(expect.objectContaining({
          where: { campaignId: '1141', eligible: true }, orderBy: [{ score: 'desc' }, { wallet: 'asc' }],
       }));
+      expect(cacheSetJson).toHaveBeenCalledWith(
+         'campaigns:1141:leaderboard:25', expect.objectContaining({ campaign_id: '1141' }),
+         CAMPAIGN_LEADERBOARD_CACHE_TTL_SECONDS,
+      );
+      expect(CAMPAIGN_LEADERBOARD_CACHE_TTL_SECONDS).toBe(300);
+   });
+
+   it('returns and caches an empty leaderboard when no wallets qualified', async () => {
+      (prisma.campaignEligibility.findMany as jest.Mock).mockResolvedValue([]);
+      await expect(getCampaignLeaderboard('1141', 25)).resolves.toEqual({
+         campaign_id: '1141', items: [],
+      });
+      expect(cacheSetJson).toHaveBeenCalledWith(
+         'campaigns:1141:leaderboard:25', { campaign_id: '1141', items: [] }, 300,
+      );
+   });
+
+   it('serves a cached leaderboard without database queries', async () => {
+      const cached = {
+         campaign_id: '1141',
+         items: [{
+            rank: 1, wallet, score: '123', qualified: true, claimed: false,
+            reward_amount: '307',
+            criteria_progress: {
+               score: '123', threshold: '100', total_score: '200', details: { volume: '123' },
+            },
+         }],
+      };
+      (cacheGetJson as jest.Mock).mockResolvedValue(cached);
+      await expect(getCampaignLeaderboard('1141', 25)).resolves.toEqual(cached);
+      expect(prisma.campaign.findUnique).not.toHaveBeenCalled();
+      expect(prisma.campaignEligibility.findMany).not.toHaveBeenCalled();
+      expect(prisma.campaignEvent.aggregate).not.toHaveBeenCalled();
    });
 
    it('invalidates every page and wallet when cumulative scores change', async () => {

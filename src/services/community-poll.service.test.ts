@@ -10,6 +10,7 @@ describe('CommunityPollService (#1570)', () => {
 
     expect(() => svc.createPoll('k1', 'G_OTHER', 'Q?', ['A', 'B'], 5000)).toThrow(/creator/i);
     const poll = svc.createPoll('k1', 'G_CREATOR', 'Next topic?', ['DeFi', 'ZK'], 5000);
+    expect(poll.creatorWallet).toBe('G_CREATOR');
 
     expect(() => svc.castVote(poll.id, 'G_ZERO', 0, 1000)).toThrow(/balance/i);
 

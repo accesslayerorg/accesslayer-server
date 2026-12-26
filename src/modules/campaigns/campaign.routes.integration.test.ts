@@ -75,7 +75,14 @@ describeDatabase('campaign events to REST against PostgreSQL', () => {
       const response = await request(app).get('/campaigns/' + campaignId + '/leaderboard');
       expect(response.status).toBe(200);
       expect(response.body.data.items).toMatchObject([
-         { rank: 1, wallet: secondWallet, score: '6' }, { rank: 2, wallet, score: '4' },
+         {
+            rank: 1, wallet: secondWallet, score: '6', qualified: true,
+            criteria_progress: { score: '6', threshold: '3', total_score: '10', details: null },
+         },
+         {
+            rank: 2, wallet, score: '4', qualified: true,
+            criteria_progress: { score: '4', threshold: '3', total_score: '10', details: null },
+         },
       ]);
       expect((await request(app).get('/campaigns/' + campaignId + '/eligibility/bad')).status).toBe(400);
       expect((await request(app).get('/campaigns?limit=0')).status).toBe(400);
