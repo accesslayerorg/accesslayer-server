@@ -1,5 +1,5 @@
 /** @type {import("jest").Config} **/
-module.exports = {
+const base = {
    testEnvironment: 'node',
    transform: {
       '^.+\\.[tj]sx?$': [
@@ -10,8 +10,6 @@ module.exports = {
          },
       ],
    },
-   maxWorkers: 2,
-   workerIdleMemoryLimit: '512MB',
    moduleNameMapper: {
       '^chalk$': '<rootDir>/src/__mocks__/chalk.ts',
       '^k6/crypto$': '<rootDir>/loadtest/__mocks__/k6-crypto.ts',
@@ -29,4 +27,35 @@ module.exports = {
       // a leaked global cannot crash the runner.
       globalsCleanup: 'off',
    },
+};
+
+module.exports = {
+   maxWorkers: 2,
+   workerIdleMemoryLimit: '512MB',
+   // Two projects separate unit and integration tests. Both auto-discover by
+   // filename pattern so new tests are picked up without config edits.
+   // Integration tests (*.integration.test.ts or src/__tests__/integration/**)
+   // also trigger real-Prisma setup in jest.integration.setup.ts.
+   projects: [
+      {
+         ...base,
+         displayName: 'unit',
+         testMatch: [
+            '<rootDir>/src/**/*.test.ts',
+            '<rootDir>/loadtest/**/*.test.ts',
+         ],
+         testPathIgnorePatterns: [
+            '\\.integration\\.test\\.ts$',
+            '/src/__tests__/integration/',
+         ],
+      },
+      {
+         ...base,
+         displayName: 'integration',
+         testMatch: [
+            '<rootDir>/src/**/*.integration.test.ts',
+            '<rootDir>/src/__tests__/integration/**/*.test.ts',
+         ],
+      },
+   ],
 };
