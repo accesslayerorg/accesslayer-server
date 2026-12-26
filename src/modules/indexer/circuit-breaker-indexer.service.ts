@@ -15,6 +15,12 @@ import {
    processIndexerChainEvents,
    IndexerChainEvent,
 } from '../../utils/indexer-event-processor.utils';
+import {
+   CIRCUIT_BREAKER_TRIGGERED_EVENT,
+   logCircuitBreakerAction,
+   postCircuitBreakerWebhook,
+   runInTransaction,
+} from '../keys/price-velocity-breaker.service';
 
 /** Domain event type emitted by the contract's circuit breaker. */
 export const CIRCUIT_BREAKER_TRIPPED_EVENT_TYPE = 'CIRCUIT_BREAKER_TRIPPED';
@@ -127,20 +133,37 @@ export async function processCircuitBreakerEvents(
          profile.user?.stellarWallet?.address ??
          '';
 
+      const maxBps = toOptionalBps(typedEvent.maxBps);
+      const occurredAt = toEventTimestamp(typedEvent.occurredAt);
       const inserted = await recordCircuitBreakerTrip({
          keyId: profile.id,
          creatorWallet,
          actualBps,
-         maxBps: toOptionalBps(typedEvent.maxBps),
+         maxBps,
          ledger: Number(typedEvent.ledger),
          txHash: String(typedEvent.txHash),
          eventIndex: Number(typedEvent.eventIndex),
-         occurredAt: toEventTimestamp(typedEvent.occurredAt),
+         occurredAt,
       });
 
       if (!inserted) {
          return;
       }
+
+      const triggeredAt = occurredAt.toISOString();
+      const velocityPct = actualBps / 100;
+      const thresholdPct = maxBps === null ? null : maxBps / 100;
+      await postCircuitBreakerWebhook({
+         type: CIRCUIT_BREAKER_TRIGGERED_EVENT,
+         keyId: profile.id,
+         velocityPct,
+         ...(thresholdPct === null ? {} : { thresholdPct }),
+         triggeredAt,
+         source: 'on_chain',
+         txHash: String(typedEvent.txHash),
+         ledger: Number(typedEvent.ledger),
+         eventIndex: Number(typedEvent.eventIndex),
+      });
 
       logger.info(
          {
@@ -148,7 +171,7 @@ export async function processCircuitBreakerEvents(
             keyId: profile.id,
             creatorWallet,
             actualBps,
-            maxBps: toOptionalBps(typedEvent.maxBps),
+            maxBps,
             ledger: typedEvent.ledger,
             txHash: typedEvent.txHash,
          },
@@ -165,7 +188,24 @@ async function recordCircuitBreakerTrip(
    trip: IndexedCircuitBreakerTrip
 ): Promise<boolean> {
    try {
-      await prisma.circuitBreakerTrip.create({ data: trip });
+      await runInTransaction(prisma, async tx => {
+         await tx.circuitBreakerTrip.create({ data: trip });
+         await logCircuitBreakerAction(tx, {
+            keyId: trip.keyId,
+            action: 'triggered',
+            velocityPct: trip.actualBps / 100,
+            thresholdPct: trip.maxBps === null ? null : trip.maxBps / 100,
+            metadata: {
+               source: 'on_chain',
+               txHash: trip.txHash,
+               ledger: trip.ledger,
+               eventIndex: trip.eventIndex,
+               occurredAt: trip.occurredAt.toISOString(),
+               actualBps: trip.actualBps,
+               maxBps: trip.maxBps,
+            },
+         });
+      });
       return true;
    } catch (error) {
       if (isUniqueConstraintError(error)) {

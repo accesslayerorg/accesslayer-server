@@ -6,6 +6,8 @@ module.exports = {
       "<rootDir>/src/middlewares/sanctioned-address.middleware.test.ts",
       "<rootDir>/src/workers/order-keeper.worker.test.ts",
       "<rootDir>/src/modules/keys/key-holder-balance-invalidation.test.ts",
+      "<rootDir>/src/modules/keys/circuit-breaker.*.test.ts",
+      "<rootDir>/src/modules/keys/price-velocity-breaker.*.test.ts",
       "<rootDir>/src/modules/airdrops/airdrop.integration.test.ts",
       "<rootDir>/src/modules/airdrops/airdrop.routes.test.ts",
       "<rootDir>/src/modules/airdrops/airdrop.schemas.test.ts",

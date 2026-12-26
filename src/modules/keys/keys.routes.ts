@@ -3,7 +3,7 @@ import { getFeeSchedule, getFeeCurve } from './fee-schedule.service';
 import { getLaunchCapStatus, getLaunchCapRamp } from './launch-cap.service';
 import { prisma } from '../../utils/prisma.utils';
 // src/modules/keys/keys.routes.ts
-import { Router } from 'express';
+import { Router, type NextFunction, type Request, type Response } from 'express';
 import { z } from 'zod';
 import { getSubscriptionStatus } from './subscription-status.service';
 import {
@@ -185,13 +185,16 @@ import {
 } from './circuit-breaker.service';
 import { circuitBreakerQuerySchema } from './circuit-breaker.schemas';
 import {
+   BreakerAdminPausedError,
+   BreakerConcurrentModificationError,
    BreakerKeyNotFoundError,
    BreakerNotTrippedError,
    ResetSignatureError,
+   getCircuitBreakerLiveStatus,
    getKeyCircuitBreakerLog,
-   getPriceVelocityBreakerStatus,
    resetPriceVelocityBreaker,
    verifyResetSignature,
+   type OnChainBreakerState,
 } from './price-velocity-breaker.service';
 import {
    simulateKeyTrade,
@@ -844,12 +847,41 @@ router.get('/:keyId/leaderboard', httpGetKeyEventLeaderboard);
  */
 router.get('/:keyId/leaderboard/:wallet', httpGetWalletKeyEventLeaderboard);
 
+function deriveOnChainBreakerState(state: any): OnChainBreakerState {
+   const active =
+      state.status === 'triggered' ||
+      (state.status === undefined && state.active === true);
+   const latestTrip = state.trips?.[0];
+   return {
+      active,
+      triggeredAt:
+         active
+            ? (state.triggered_at ?? latestTrip?.occurredAt ?? null)
+            : null,
+      velocityPct: active
+        ? (state.velocity_pct ??
+          (latestTrip?.actualBps !== undefined
+             ? latestTrip.actualBps / 100
+             : null))
+        : null,
+      thresholdPct: state.threshold_pct ?? null,
+      latestTripId: latestTrip?.id ?? null,
+   };
+}
+
 /**
  * GET /api/v1/keys/:keyId/circuit-breaker?limit=&offset=
  *
  * Returns circuit breaker status for the key (active/triggered), trigger
  * details, and paginated trip history. Combines the on-chain threshold state
- * with the off-chain velocity breaker state used by #1195/#1532.
+ * with the live off-chain velocity breaker state and admin pause state used by
+ * #1195/#1532. On-chain trip rows are historical: a completed velocity breaker
+ * reset resolves a prior on-chain trip in live status without erasing history.
+ *
+ * Canonical identifier decision: `:keyId` may be a creator id or handle. Admin
+ * reset signatures bind the raw path identifier; canonicalization to the
+ * creator id happens only after signature verification, and status/log/reset
+ * all share the same resolver.
  */
 router.get('/:keyId/circuit-breaker', async (req, res, next) => {
    const parsed = circuitBreakerQuerySchema.safeParse(req.query);
@@ -865,35 +897,30 @@ router.get('/:keyId/circuit-breaker', async (req, res, next) => {
    try {
       const keyId = String(req.params.keyId);
       const state = await getCircuitBreakerState(keyId, parsed.data);
-      let velocity: Awaited<ReturnType<typeof getPriceVelocityBreakerStatus>> | null =
+      const onChain = deriveOnChainBreakerState(state);
+      let live: Awaited<ReturnType<typeof getCircuitBreakerLiveStatus>> | null =
          null;
       try {
-         velocity = await getPriceVelocityBreakerStatus(prisma, keyId);
+         live = await getCircuitBreakerLiveStatus(prisma, keyId, onChain);
       } catch (e) {
          // Keep endpoint functional when velocity-breaker state is unavailable.
          if (!(e instanceof BreakerKeyNotFoundError)) {
             logger.warn(
                { error: e, keyId },
-               'GET /keys/:keyId/circuit-breaker velocity status lookup failed'
+               'GET /keys/:keyId/circuit-breaker live status lookup failed'
             );
          }
       }
 
-      // Prefer the live velocity breaker (it gates trading) for status fields.
-      const status = velocity?.status === 'triggered' ? 'triggered' : state.status;
+      const status = live?.status ?? (onChain.active ? 'triggered' : 'active');
       sendSuccess(res, {
          ...state,
+         active: status === 'triggered',
          status,
-         triggered_at: velocity?.triggeredAt ?? state.triggered_at,
-         velocity_pct:
-            velocity?.velocityPct !== null && velocity?.velocityPct !== undefined
-               ? velocity.velocityPct
-               : state.velocity_pct,
-         threshold_pct:
-            velocity?.thresholdPct !== undefined
-               ? velocity.thresholdPct
-               : state.threshold_pct,
-         ...(velocity ? { velocity } : {}),
+         triggered_at: live ? live.triggeredAt : onChain.triggeredAt,
+         velocity_pct: live ? live.velocityPct : onChain.velocityPct,
+         threshold_pct: live?.thresholdPct ?? onChain.thresholdPct,
+         ...(live ? { ...live } : {}),
       });
    } catch (error) {
       if (
@@ -913,41 +940,117 @@ router.get('/:keyId/circuit-breaker', async (req, res, next) => {
 
 /**
  * GET /api/v1/keys/:keyId/circuit-breaker/log?limit=&offset=
- * Returns audit log of trigger/reset events for the key's circuit breaker.
+ * Admin-only audit log of trigger/reset events for the key's circuit breaker.
  */
-router.get('/:keyId/circuit-breaker/log', async (req, res, next) => {
-   const parsed = circuitBreakerQuerySchema.safeParse(req.query);
-   if (!parsed.success) {
-      sendValidationError(
+router.get(
+   '/:keyId/circuit-breaker/log',
+   adminGuard,
+   async (req, res, next) => {
+      const parsed = circuitBreakerQuerySchema.safeParse(req.query);
+      if (!parsed.success) {
+         sendValidationError(
+            res,
+            'Invalid circuit breaker log query',
+            zodIssuesToDetails(parsed.error.issues)
+         );
+         return;
+      }
+      try {
+         const keyId = String(req.params.keyId);
+         sendSuccess(
+            res,
+            await getKeyCircuitBreakerLog(
+               prisma,
+               keyId,
+               parsed.data.limit,
+               parsed.data.offset
+            )
+         );
+      } catch (error) {
+         if (error instanceof BreakerKeyNotFoundError) {
+            sendNotFound(res, 'Key');
+            return;
+         }
+         logger.error(
+            { error, keyId: req.params.keyId },
+            'GET /keys/:keyId/circuit-breaker/log failed'
+         );
+         next(error);
+      }
+   }
+);
+
+async function httpResetKeyCircuitBreaker(
+   req: Request,
+   res: Response,
+   next: NextFunction
+): Promise<void> {
+   const keyId = String(req.params.keyId);
+   const header = (name: string): string | undefined => {
+      const raw = req.headers[name];
+      const value = Array.isArray(raw) ? raw[0] : raw;
+      return typeof value === 'string' && value.trim()
+         ? value.trim()
+         : undefined;
+   };
+   const adminWallet = header('x-wallet-address');
+   const signature = header('x-wallet-signature');
+   const timestamp = header('x-timestamp');
+   if (!adminWallet || !signature || !timestamp) {
+      sendError(
          res,
-         'Invalid circuit breaker log query',
-         zodIssuesToDetails(parsed.error.issues)
+         400,
+         ErrorCode.BAD_REQUEST,
+         'Missing required signature headers: x-wallet-address, x-wallet-signature, x-timestamp'
       );
       return;
    }
-   try {
-      const keyId = String(req.params.keyId);
-      sendSuccess(
-         res,
-         await getKeyCircuitBreakerLog(
-            prisma,
-            keyId,
-            parsed.data.limit,
-            parsed.data.offset
-         )
-      );
-   } catch (error) {
-      if (error instanceof BreakerKeyNotFoundError) {
-         sendNotFound(res, 'Key');
+
+    try {
+       verifyResetSignature({ keyId, adminWallet, signature, timestamp });
+       const state = await getCircuitBreakerState(keyId, {
+          limit: 1,
+          offset: 0,
+       });
+       sendSuccess(
+          res,
+          await resetPriceVelocityBreaker(prisma, keyId, adminWallet, {
+             onChain: deriveOnChainBreakerState(state),
+          })
+       );
+    } catch (error) {
+      if (error instanceof ResetSignatureError) {
+         const code =
+            error.status === 400
+               ? ErrorCode.BAD_REQUEST
+               : error.status === 401
+                 ? ErrorCode.UNAUTHORIZED
+                 : ErrorCode.FORBIDDEN;
+         sendError(res, error.status, code, error.message);
+         return;
+      }
+       if (
+          error instanceof BreakerKeyNotFoundError ||
+          error instanceof CircuitBreakerKeyNotFoundError
+       ) {
+          sendNotFound(res, 'Key');
+          return;
+       }
+       if (
+          error instanceof BreakerNotTrippedError ||
+          error instanceof BreakerAdminPausedError ||
+          error instanceof BreakerConcurrentModificationError
+       ) {
+         sendConflict(res, error.message);
          return;
       }
       logger.error(
-         { error, keyId: req.params.keyId },
-         'GET /keys/:keyId/circuit-breaker/log failed'
+         { error, keyId, method: req.method },
+         `${req.method} /keys/:keyId/circuit-breaker/reset failed`
       );
       next(error);
    }
-});
+}
 
 /**
  * POST /api/v1/keys/:keyId/circuit-breaker/reset
@@ -962,119 +1065,13 @@ router.get('/:keyId/circuit-breaker/log', async (req, res, next) => {
 router.post(
    '/:keyId/circuit-breaker/reset',
    adminGuard,
-   async (req, res, next) => {
-      const keyId = String(req.params.keyId);
-      const header = (name: string): string | undefined => {
-         const raw = req.headers[name];
-         const value = Array.isArray(raw) ? raw[0] : raw;
-         return typeof value === 'string' && value.trim()
-            ? value.trim()
-            : undefined;
-      };
-      const adminWallet = header('x-wallet-address');
-      const signature = header('x-wallet-signature');
-      const timestamp = header('x-timestamp');
-      if (!adminWallet || !signature || !timestamp) {
-         sendError(
-            res,
-            400,
-            ErrorCode.BAD_REQUEST,
-            'Missing required signature headers: x-wallet-address, x-wallet-signature, x-timestamp'
-         );
-         return;
-      }
-
-      try {
-         verifyResetSignature({ keyId, adminWallet, signature, timestamp });
-         sendSuccess(
-            res,
-            await resetPriceVelocityBreaker(prisma, keyId, adminWallet)
-         );
-      } catch (error) {
-         if (error instanceof ResetSignatureError) {
-            const code =
-               error.status === 400
-                  ? ErrorCode.BAD_REQUEST
-                  : error.status === 401
-                    ? ErrorCode.UNAUTHORIZED
-                    : ErrorCode.FORBIDDEN;
-            sendError(res, error.status, code, error.message);
-            return;
-         }
-         if (error instanceof BreakerKeyNotFoundError) {
-            sendNotFound(res, 'Key');
-            return;
-         }
-         if (error instanceof BreakerNotTrippedError) {
-            sendConflict(res, error.message);
-            return;
-         }
-         logger.error(
-            { error, keyId },
-            'POST /keys/:keyId/circuit-breaker/reset failed'
-         );
-         next(error);
-      }
-   }
+   httpResetKeyCircuitBreaker
 );
 
 router.put(
    '/:keyId/circuit-breaker/reset',
    adminGuard,
-   async (req, res, next) => {
-      const keyId = String(req.params.keyId);
-      const header = (name: string): string | undefined => {
-         const raw = req.headers[name];
-         const value = Array.isArray(raw) ? raw[0] : raw;
-         return typeof value === 'string' && value.trim()
-            ? value.trim()
-            : undefined;
-      };
-      const adminWallet = header('x-wallet-address');
-      const signature = header('x-wallet-signature');
-      const timestamp = header('x-timestamp');
-      if (!adminWallet || !signature || !timestamp) {
-         sendError(
-            res,
-            400,
-            ErrorCode.BAD_REQUEST,
-            'Missing required signature headers: x-wallet-address, x-wallet-signature, x-timestamp'
-         );
-         return;
-      }
-
-      try {
-         verifyResetSignature({ keyId, adminWallet, signature, timestamp });
-         sendSuccess(
-            res,
-            await resetPriceVelocityBreaker(prisma, keyId, adminWallet)
-         );
-      } catch (error) {
-         if (error instanceof ResetSignatureError) {
-            const code =
-               error.status === 400
-                  ? ErrorCode.BAD_REQUEST
-                  : error.status === 401
-                    ? ErrorCode.UNAUTHORIZED
-                    : ErrorCode.FORBIDDEN;
-            sendError(res, error.status, code, error.message);
-            return;
-         }
-         if (error instanceof BreakerKeyNotFoundError) {
-            sendNotFound(res, 'Key');
-            return;
-         }
-         if (error instanceof BreakerNotTrippedError) {
-            sendConflict(res, error.message);
-            return;
-         }
-         logger.error(
-            { error, keyId },
-            'PUT /keys/:keyId/circuit-breaker/reset failed'
-         );
-         next(error);
-      }
-   }
+   httpResetKeyCircuitBreaker
 );
 
 /**

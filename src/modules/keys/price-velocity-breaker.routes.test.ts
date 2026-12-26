@@ -3,6 +3,11 @@
 
 jest.mock('../../utils/prisma.utils', () => ({ prisma: {} }));
 
+jest.mock('./circuit-breaker.service', () => ({
+   getCircuitBreakerState: jest.fn(async () => ({ status: 'active' })),
+   KeyNotFoundError: class KeyNotFoundError extends Error {},
+}));
+
 jest.mock('./price-velocity-breaker.service', () => {
    const actual = jest.requireActual('./price-velocity-breaker.service');
    return { ...actual, resetPriceVelocityBreaker: jest.fn() };
@@ -71,7 +76,8 @@ describe('PUT /api/v1/keys/:keyId/circuit-breaker/reset', () => {
       expect(mockReset).toHaveBeenCalledWith(
          expect.anything(),
          'key-1',
-         admin.publicKey()
+         admin.publicKey(),
+         { onChain: expect.objectContaining({ active: false }) }
       );
    });
 

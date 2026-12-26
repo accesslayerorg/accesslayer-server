@@ -255,6 +255,33 @@ describe('services schema', () => {
       const result = servicesSchema.parse(BASE_SERVICES);
       expect(result.PINATA_GATEWAY_URL).toBe('https://gateway.pinata.cloud/ipfs');
    });
+
+   it('validates CIRCUIT_BREAKER_ALERT_WEBHOOK_URL in both schemas', () => {
+      const blank = servicesSchema.parse({
+         ...BASE_SERVICES,
+         CIRCUIT_BREAKER_ALERT_WEBHOOK_URL: '',
+      });
+      expect(blank.CIRCUIT_BREAKER_ALERT_WEBHOOK_URL).toBeUndefined();
+
+      const validUrl = 'https://admin.example.com/hooks/circuit-breaker';
+      expect(
+         servicesSchema.parse({
+            ...BASE_SERVICES,
+            CIRCUIT_BREAKER_ALERT_WEBHOOK_URL: validUrl,
+         }).CIRCUIT_BREAKER_ALERT_WEBHOOK_URL
+      ).toBe(validUrl);
+      expect(
+         envSchema.parse({ ...BASE_ENV, CIRCUIT_BREAKER_ALERT_WEBHOOK_URL: validUrl })
+            .CIRCUIT_BREAKER_ALERT_WEBHOOK_URL
+      ).toBe(validUrl);
+
+      expect(
+         servicesSchema.safeParse({
+            ...BASE_SERVICES,
+            CIRCUIT_BREAKER_ALERT_WEBHOOK_URL: '   ',
+         }).success
+      ).toBe(true);
+   });
 });
 
 describe('stellar schema', () => {

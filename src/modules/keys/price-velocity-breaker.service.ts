@@ -29,6 +29,21 @@ export const PRICE_VELOCITY_TRIP_STATUS = {
 
 /** Signatures older than this are rejected, matching requireStellarSignature. */
 export const RESET_SIGNATURE_TOLERANCE_MS = 5 * 60 * 1000;
+export const CIRCUIT_BREAKER_WEBHOOK_TIMEOUT_MS = 5_000;
+export const ADMIN_PAUSE_ACTIONS = [
+   'pause_creator_trading',
+   'key_trading_paused',
+   'TRADING_PAUSE_APPROVED',
+] as const;
+export const ADMIN_RESUME_ACTIONS = [
+   'resume_creator_trading',
+   'key_trading_resumed',
+] as const;
+export const ADMIN_PAUSE_AUDIT_LOG_ACTIONS = [
+   'key_trading_paused',
+   'TRADING_PAUSE_APPROVED',
+] as const;
+export const ADMIN_RESUME_AUDIT_LOG_ACTIONS = ['key_trading_resumed'] as const;
 
 export interface PriceVelocityConfig {
    thresholdPct: number;
@@ -49,13 +64,17 @@ export interface CircuitBreakerTriggeredEvent {
    type: typeof CIRCUIT_BREAKER_TRIGGERED_EVENT;
    keyId: string;
    velocityPct: number;
-   thresholdPct: number;
-   windowSize: number;
-   currentPrice: string;
-   referencePrice: string;
-   tradeTxHash: string;
-   tradeLedger: number;
+   thresholdPct?: number;
+   windowSize?: number;
+   currentPrice?: string;
+   referencePrice?: string;
+   tradeTxHash?: string;
+   tradeLedger?: number;
    triggeredAt: string;
+   source?: 'velocity' | 'on_chain';
+   txHash?: string;
+   ledger?: number;
+   eventIndex?: number;
 }
 
 export interface CircuitBreakerResetEvent {
@@ -85,10 +104,56 @@ export interface PriceVelocityBreakerStatus {
    windowSize: number;
 }
 
+export interface OnChainBreakerState {
+   active: boolean;
+   triggeredAt: string | null;
+   velocityPct: number | null;
+   thresholdPct: number | null;
+   latestTripId?: string | null;
+}
+
+export interface CircuitBreakerLiveStatus {
+   keyId: string;
+   status: 'active' | 'triggered';
+   triggeredAt: string | null;
+   velocityPct: number | null;
+   thresholdPct: number | null;
+   windowSize: number | null;
+   tradingPaused: boolean;
+   lastResetAt: string | null;
+   source: 'velocity' | 'on_chain' | 'admin_pause' | 'paused' | null;
+   velocity: PriceVelocityBreakerStatus;
+}
+
 const emitter = new EventEmitter();
 emitter.setMaxListeners(50);
 
-async function postCircuitBreakerWebhook(
+export async function runInTransaction<T>(
+   db: any,
+   fn: (tx: any) => Promise<T>,
+   isolationLevel?: 'Serializable'
+): Promise<T> {
+   if (typeof db.$transaction === 'function') {
+      return isolationLevel
+         ? db.$transaction(fn, { isolationLevel })
+         : db.$transaction(fn);
+   }
+   return fn(db);
+}
+
+export async function resolveCircuitBreakerKeyId(
+   db: any,
+   keyId: string
+): Promise<{ id: string; tradingPaused?: boolean }> {
+   const creator = await db.creatorProfile.findFirst({
+      where: { OR: [{ id: keyId }, { handle: keyId }] },
+      select: { id: true, tradingPaused: true },
+   });
+   if (!creator) throw new BreakerKeyNotFoundError(keyId);
+   return creator;
+}
+
+export async function postCircuitBreakerWebhook(
    payload: CircuitBreakerTriggeredEvent
 ): Promise<void> {
    const url = envConfig.CIRCUIT_BREAKER_ALERT_WEBHOOK_URL;
@@ -98,6 +163,7 @@ async function postCircuitBreakerWebhook(
          method: 'POST',
          headers: { 'Content-Type': 'application/json' },
          body: JSON.stringify(payload),
+         signal: AbortSignal.timeout(CIRCUIT_BREAKER_WEBHOOK_TIMEOUT_MS),
       });
       if (!res.ok) {
          logger.warn(
@@ -113,7 +179,7 @@ async function postCircuitBreakerWebhook(
    }
 }
 
-async function logCircuitBreakerAction(
+export async function logCircuitBreakerAction(
    db: any,
    data: {
       keyId: string;
@@ -124,29 +190,22 @@ async function logCircuitBreakerAction(
       metadata?: Record<string, unknown>;
    }
 ): Promise<void> {
-   try {
-      await db.keyCircuitBreakerLog.create({
-         data: {
-            keyId: data.keyId,
-            action: data.action,
-            velocityPct:
-               data.velocityPct === null || data.velocityPct === undefined
-                  ? null
-                  : data.velocityPct.toFixed(6),
-            thresholdPct:
-               data.thresholdPct === null || data.thresholdPct === undefined
-                  ? null
-                  : data.thresholdPct.toFixed(6),
-            actorWallet: data.actorWallet ?? null,
-            metadata: (data.metadata as any) ?? undefined,
-         },
-      });
-   } catch (error) {
-      logger.error(
-         { error, keyId: data.keyId, action: data.action },
-         'Failed to write circuit breaker audit log'
-      );
-   }
+   await db.keyCircuitBreakerLog.create({
+      data: {
+         keyId: data.keyId,
+         action: data.action,
+         velocityPct:
+            data.velocityPct === null || data.velocityPct === undefined
+               ? null
+               : data.velocityPct.toFixed(6),
+         thresholdPct:
+            data.thresholdPct === null || data.thresholdPct === undefined
+               ? null
+               : data.thresholdPct.toFixed(6),
+         actorWallet: data.actorWallet ?? null,
+         metadata: (data.metadata as any) ?? undefined,
+      },
+   });
 }
 
 /** Subscribe to `circuit_breaker_triggered`. Returns an unsubscribe function. */
@@ -261,35 +320,6 @@ export async function checkPriceVelocityAfterTrade(
       return evaluation;
    }
 
-   const open = await db.priceVelocityBreakerTrip.findFirst({
-      where: {
-         keyId: trade.creatorId,
-         status: PRICE_VELOCITY_TRIP_STATUS.TRIPPED,
-      },
-      select: { id: true },
-   });
-   if (open) return evaluation;
-
-   // Pause first: the pause is what protects holders, the trip row explains it.
-   await db.creatorProfile.update({
-      where: { id: trade.creatorId },
-      data: { tradingPaused: true },
-   });
-   await db.priceVelocityBreakerTrip.create({
-      data: {
-         keyId: trade.creatorId,
-         velocityPct: evaluation.velocityPct.toFixed(6),
-         thresholdPct: evaluation.thresholdPct.toFixed(6),
-         windowSize: evaluation.windowSize,
-         currentPrice: evaluation.currentPrice!,
-         referencePrice: evaluation.referencePrice!,
-         tradeTxHash: trade.txHash,
-         tradeLedger: trade.ledger,
-         status: PRICE_VELOCITY_TRIP_STATUS.TRIPPED,
-         triggeredAt: now,
-      },
-   });
-
    const event: CircuitBreakerTriggeredEvent = {
       type: CIRCUIT_BREAKER_TRIGGERED_EVENT,
       keyId: trade.creatorId,
@@ -301,7 +331,56 @@ export async function checkPriceVelocityAfterTrade(
       tradeTxHash: trade.txHash,
       tradeLedger: trade.ledger,
       triggeredAt: now.toISOString(),
+      source: 'velocity',
    };
+
+   const created = await runInTransaction(db, async tx => {
+      const open = await tx.priceVelocityBreakerTrip.findFirst({
+         where: {
+            keyId: trade.creatorId,
+            status: PRICE_VELOCITY_TRIP_STATUS.TRIPPED,
+         },
+         select: { id: true },
+      });
+      if (open) return false;
+
+      await tx.creatorProfile.update({
+         where: { id: trade.creatorId },
+         data: { tradingPaused: true },
+      });
+      await tx.priceVelocityBreakerTrip.create({
+         data: {
+            keyId: trade.creatorId,
+            velocityPct: evaluation.velocityPct!.toFixed(6),
+            thresholdPct: evaluation.thresholdPct.toFixed(6),
+            windowSize: evaluation.windowSize,
+            currentPrice: evaluation.currentPrice!,
+            referencePrice: evaluation.referencePrice!,
+            tradeTxHash: trade.txHash,
+            tradeLedger: trade.ledger,
+            status: PRICE_VELOCITY_TRIP_STATUS.TRIPPED,
+            triggeredAt: now,
+         },
+      });
+      await logCircuitBreakerAction(tx, {
+         keyId: trade.creatorId,
+         action: 'triggered',
+         velocityPct: evaluation.velocityPct,
+         thresholdPct: evaluation.thresholdPct,
+         metadata: {
+            source: 'velocity',
+            windowSize: evaluation.windowSize,
+            currentPrice: evaluation.currentPrice,
+            referencePrice: evaluation.referencePrice,
+            tradeTxHash: trade.txHash,
+            tradeLedger: trade.ledger,
+            triggeredAt: event.triggeredAt,
+         },
+      });
+      return true;
+   });
+   if (!created) return evaluation;
+
    logger.warn(
       event,
       'Key price velocity circuit breaker triggered; trading paused'
@@ -314,20 +393,6 @@ export async function checkPriceVelocityAfterTrade(
       targetId: trade.creatorId,
       metadata: { ...event },
    });
-   await logCircuitBreakerAction(db, {
-      keyId: trade.creatorId,
-      action: 'triggered',
-      velocityPct: evaluation.velocityPct,
-      thresholdPct: evaluation.thresholdPct,
-      metadata: {
-         windowSize: evaluation.windowSize,
-         currentPrice: evaluation.currentPrice,
-         referencePrice: evaluation.referencePrice,
-         tradeTxHash: trade.txHash,
-         tradeLedger: trade.ledger,
-         triggeredAt: event.triggeredAt,
-      },
-   });
    await postCircuitBreakerWebhook(event);
 
    return evaluation;
@@ -337,34 +402,188 @@ export async function getPriceVelocityBreakerStatus(
    db: any,
    keyId: string
 ): Promise<PriceVelocityBreakerStatus> {
-   const creator = await db.creatorProfile.findFirst({
-      where: { OR: [{ id: keyId }, { handle: keyId }] },
-      select: { id: true },
-   });
-   if (!creator) throw new BreakerKeyNotFoundError(keyId);
+   // Canonicalize the key identifier after any signature verification has used
+   // the raw path parameter, so id and handle resolve to the same live state.
+   const creator = await resolveCircuitBreakerKeyId(db, keyId);
 
-   const [open, latest] = await Promise.all([
-      db.priceVelocityBreakerTrip.findFirst({
-         where: { keyId: creator.id, status: PRICE_VELOCITY_TRIP_STATUS.TRIPPED },
-         orderBy: { triggeredAt: 'desc' },
-      }),
-      db.priceVelocityBreakerTrip.findFirst({
-         where: { keyId: creator.id },
-         orderBy: { triggeredAt: 'desc' },
-      }),
-   ]);
+   const open = await db.priceVelocityBreakerTrip.findFirst({
+      where: {
+         keyId: creator.id,
+         status: PRICE_VELOCITY_TRIP_STATUS.TRIPPED,
+      },
+      orderBy: { triggeredAt: 'desc' },
+   });
 
    const config = getPriceVelocityConfig();
-   const source = open ?? latest;
    return {
       keyId: creator.id,
       status: open ? 'triggered' : 'active',
       triggeredAt: open?.triggeredAt
          ? new Date(open.triggeredAt).toISOString()
          : null,
-      velocityPct: source ? Number(source.velocityPct) : null,
-      thresholdPct: source ? Number(source.thresholdPct) : config.thresholdPct,
-      windowSize: source ? Number(source.windowSize) : config.windowSize,
+      velocityPct: open ? Number(open.velocityPct) : null,
+      thresholdPct: open ? Number(open.thresholdPct) : config.thresholdPct,
+      windowSize: open ? Number(open.windowSize) : config.windowSize,
+   };
+}
+
+async function findLatestAdminPauseAction(
+   db: any,
+   keyId: string
+): Promise<{ action: string; createdAt: Date } | null> {
+   const [auditEvent, auditLog] = await Promise.all([
+      db.auditEvent.findFirst({
+         where: {
+            targetId: keyId,
+            action: {
+               in: [...ADMIN_PAUSE_ACTIONS, ...ADMIN_RESUME_ACTIONS],
+            },
+         },
+         orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+         select: { action: true, createdAt: true },
+      }),
+      db.auditLog.findFirst({
+         where: {
+            targetId: keyId,
+            actionType: {
+               in: [
+                  ...ADMIN_PAUSE_AUDIT_LOG_ACTIONS,
+                  ...ADMIN_RESUME_AUDIT_LOG_ACTIONS,
+               ],
+            },
+         },
+         orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+         select: { actionType: true, createdAt: true },
+      }),
+   ]);
+
+   const candidates = [
+      auditEvent
+         ? { action: String(auditEvent.action), createdAt: new Date(auditEvent.createdAt) }
+         : null,
+      auditLog
+         ? { action: String(auditLog.actionType), createdAt: new Date(auditLog.createdAt) }
+         : null,
+   ].filter(
+      (entry): entry is { action: string; createdAt: Date } => entry !== null
+   );
+   candidates.sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime());
+   const latest = candidates[0];
+   if (!latest) return null;
+   const isPause =
+      (ADMIN_PAUSE_ACTIONS as readonly string[]).includes(latest.action) ||
+      (ADMIN_PAUSE_AUDIT_LOG_ACTIONS as readonly string[]).includes(latest.action);
+   return isPause ? latest : null;
+}
+
+export async function getCircuitBreakerLiveStatus(
+   db: any,
+   keyId: string,
+   onChain?: OnChainBreakerState
+): Promise<CircuitBreakerLiveStatus> {
+   const creator = await resolveCircuitBreakerKeyId(db, keyId);
+   const canonicalId = creator.id;
+   const config = getPriceVelocityConfig();
+   const tradingPaused = Boolean(creator.tradingPaused);
+   const [open, lastReset, adminPause] = await Promise.all([
+      db.priceVelocityBreakerTrip.findFirst({
+         where: {
+            keyId: canonicalId,
+            status: PRICE_VELOCITY_TRIP_STATUS.TRIPPED,
+         },
+         orderBy: { triggeredAt: 'desc' },
+      }),
+      db.keyCircuitBreakerLog.findFirst({
+         where: { keyId: canonicalId, action: 'reset' },
+         orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+         select: { createdAt: true },
+      }),
+      findLatestAdminPauseAction(db, canonicalId),
+   ]);
+
+   const lastResetAt = lastReset
+      ? new Date(lastReset.createdAt).toISOString()
+      : null;
+   const velocity: PriceVelocityBreakerStatus = {
+      keyId: canonicalId,
+      status: open ? 'triggered' : 'active',
+      triggeredAt: open?.triggeredAt
+         ? new Date(open.triggeredAt).toISOString()
+         : null,
+      velocityPct: open ? Number(open.velocityPct) : null,
+      thresholdPct: open ? Number(open.thresholdPct) : config.thresholdPct,
+      windowSize: open ? Number(open.windowSize) : config.windowSize,
+   };
+   const base = { tradingPaused, lastResetAt, velocity };
+   const defaultThresholdPct = onChain?.thresholdPct ?? config.thresholdPct;
+
+   if (open) {
+      return {
+         ...base,
+         keyId: canonicalId,
+         status: 'triggered',
+         triggeredAt: velocity.triggeredAt,
+         velocityPct: velocity.velocityPct,
+         thresholdPct: velocity.thresholdPct,
+         windowSize: velocity.windowSize,
+         source: 'velocity',
+      };
+   }
+
+   const onChainUnresolved =
+      Boolean(onChain?.active) &&
+      Boolean(onChain?.triggeredAt) &&
+      (!lastResetAt ||
+         new Date(onChain!.triggeredAt!).getTime() >
+            new Date(lastResetAt).getTime());
+   if (onChainUnresolved) {
+      return {
+         ...base,
+         keyId: canonicalId,
+         status: 'triggered',
+         triggeredAt: onChain!.triggeredAt,
+         velocityPct: onChain!.velocityPct,
+         thresholdPct: onChain!.thresholdPct ?? defaultThresholdPct,
+         windowSize: config.windowSize,
+         source: 'on_chain',
+      };
+   }
+
+   if (adminPause) {
+      return {
+         ...base,
+         keyId: canonicalId,
+         status: 'triggered',
+         triggeredAt: adminPause.createdAt.toISOString(),
+         velocityPct: null,
+         thresholdPct: defaultThresholdPct,
+         windowSize: config.windowSize,
+         source: 'admin_pause',
+      };
+   }
+
+   if (tradingPaused) {
+      return {
+         ...base,
+         keyId: canonicalId,
+         status: 'triggered',
+         triggeredAt: null,
+         velocityPct: null,
+         thresholdPct: defaultThresholdPct,
+         windowSize: config.windowSize,
+         source: 'paused',
+      };
+   }
+
+   return {
+      ...base,
+      keyId: canonicalId,
+      status: 'active',
+      triggeredAt: null,
+      velocityPct: null,
+      thresholdPct: defaultThresholdPct,
+      windowSize: config.windowSize,
+      source: null,
    };
 }
 
@@ -374,11 +593,7 @@ export async function getKeyCircuitBreakerLog(
    limit = 50,
    offset = 0
 ): Promise<{ keyId: string; total: number; limit: number; offset: number; entries: KeyCircuitBreakerLogEntry[] }> {
-   const creator = await db.creatorProfile.findFirst({
-      where: { OR: [{ id: keyId }, { handle: keyId }] },
-      select: { id: true },
-   });
-   if (!creator) throw new BreakerKeyNotFoundError(keyId);
+   const creator = await resolveCircuitBreakerKeyId(db, keyId);
 
    const [total, rows] = await Promise.all([
       db.keyCircuitBreakerLog.count({ where: { keyId: creator.id } }),
@@ -431,6 +646,24 @@ export class BreakerKeyNotFoundError extends Error {
    constructor(keyId: string) {
       super(`Key not found: ${keyId}`);
       this.name = 'BreakerKeyNotFoundError';
+   }
+}
+
+export class BreakerAdminPausedError extends Error {
+   constructor(keyId: string) {
+      super(
+         `Trading for key ${keyId} is paused by an administrator; circuit breaker reset would lift an unrelated pause`
+      );
+      this.name = 'BreakerAdminPausedError';
+   }
+}
+
+export class BreakerConcurrentModificationError extends Error {
+   constructor(keyId: string) {
+      super(
+         `Concurrent modification while resetting circuit breaker for key ${keyId}; retry`
+      );
+      this.name = 'BreakerConcurrentModificationError';
    }
 }
 
@@ -517,51 +750,121 @@ export function verifyResetSignature(params: {
 }
 
 /**
- * Reset a tripped breaker after the admin signature has been verified:
- * closes the open trip and lifts the trading pause.
+ * Reset a tripped breaker after the admin signature has been verified.
+ * Canonicalizes the key id only after signature verification so the signed
+ * path identifier stays bound to the signature.
  */
 export async function resetPriceVelocityBreaker(
    db: any,
    keyId: string,
    adminWallet: string,
-   now: Date = new Date()
+   options: { now?: Date; onChain?: OnChainBreakerState } = {}
 ): Promise<{
    keyId: string;
    tradingPaused: false;
-   resetTripId: string;
+   resetTripId: string | null;
    resetAt: string;
 }> {
-   const creator = await db.creatorProfile.findUnique({
-      where: { id: keyId },
-      select: { id: true },
-   });
-   if (!creator) throw new BreakerKeyNotFoundError(keyId);
+   const now = options.now ?? new Date();
+   let canonicalKeyId: string;
+   let result: { keyId: string; resetTripId: string | null; resetAt: string };
 
-   const open = await db.priceVelocityBreakerTrip.findFirst({
-      where: { keyId, status: PRICE_VELOCITY_TRIP_STATUS.TRIPPED },
-      orderBy: { triggeredAt: 'desc' },
-      select: { id: true },
-   });
-   if (!open) throw new BreakerNotTrippedError(keyId);
+   try {
+      result = await runInTransaction(
+         db,
+         async tx => {
+            const creator = await resolveCircuitBreakerKeyId(tx, keyId);
+            const canonicalId = creator.id;
+            const [open, adminPause, lastReset] = await Promise.all([
+               tx.priceVelocityBreakerTrip.findFirst({
+                  where: {
+                     keyId: canonicalId,
+                     status: PRICE_VELOCITY_TRIP_STATUS.TRIPPED,
+                  },
+                  orderBy: { triggeredAt: 'desc' },
+                  select: { id: true, triggeredAt: true },
+               }),
+               findLatestAdminPauseAction(tx, canonicalId),
+               tx.keyCircuitBreakerLog.findFirst({
+                  where: { keyId: canonicalId, action: 'reset' },
+                  orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+                  select: { createdAt: true },
+               }),
+            ]);
 
-   await db.priceVelocityBreakerTrip.updateMany({
-      where: { keyId, status: PRICE_VELOCITY_TRIP_STATUS.TRIPPED },
-      data: {
-         status: PRICE_VELOCITY_TRIP_STATUS.RESET,
-         resetByWallet: adminWallet,
-         resetAt: now,
-      },
-   });
-   await db.creatorProfile.update({
-      where: { id: keyId },
-      data: { tradingPaused: false },
-   });
+            if (adminPause) {
+               throw new BreakerAdminPausedError(canonicalId);
+            }
+
+            const lastResetAt = lastReset
+               ? new Date(lastReset.createdAt)
+               : null;
+            const onChainUnresolved =
+               Boolean(options.onChain?.active) &&
+               Boolean(options.onChain?.triggeredAt) &&
+               (!lastResetAt ||
+                  new Date(options.onChain!.triggeredAt!).getTime() >
+                     lastResetAt.getTime());
+            if (!open && !onChainUnresolved) {
+               throw new BreakerNotTrippedError(canonicalId);
+            }
+
+            if (open) {
+               const closed = await tx.priceVelocityBreakerTrip.updateMany({
+                  where: {
+                     keyId: canonicalId,
+                     status: PRICE_VELOCITY_TRIP_STATUS.TRIPPED,
+                  },
+                  data: {
+                     status: PRICE_VELOCITY_TRIP_STATUS.RESET,
+                     resetByWallet: adminWallet,
+                     resetAt: now,
+                  },
+               });
+               if (closed.count === 0) {
+                  throw new BreakerNotTrippedError(canonicalId);
+               }
+            }
+
+            await tx.creatorProfile.updateMany({
+               where: { id: canonicalId, tradingPaused: true },
+               data: { tradingPaused: false },
+            });
+
+            const resetAt = now.toISOString();
+            await logCircuitBreakerAction(tx, {
+               keyId: canonicalId,
+               action: 'reset',
+               actorWallet: adminWallet,
+               metadata: {
+                  tripId: open?.id ?? null,
+                  onChainTripId: options.onChain?.latestTripId ?? null,
+                  requestedKeyId: keyId !== canonicalId ? keyId : undefined,
+                  resetAt,
+               },
+            });
+            return { keyId: canonicalId, resetTripId: open?.id ?? null, resetAt };
+         },
+         'Serializable'
+      );
+      canonicalKeyId = result.keyId;
+   } catch (error: any) {
+      if (
+         error?.code === 'P2034' ||
+         /could not serialize|write conflict|deadlock/i.test(
+            String(error?.message)
+         )
+      ) {
+         throw new BreakerConcurrentModificationError(keyId);
+      }
+      throw error;
+   }
 
    const event: CircuitBreakerResetEvent = {
       type: CIRCUIT_BREAKER_RESET_EVENT,
-      keyId,
+      keyId: canonicalKeyId,
       adminWallet,
-      resetAt: now.toISOString(),
+      resetAt: result.resetAt,
    };
    logger.info(
       event,
@@ -572,20 +875,14 @@ export async function resetPriceVelocityBreaker(
       actor: adminWallet,
       action: CIRCUIT_BREAKER_RESET_EVENT,
       target: 'CreatorKey',
-      targetId: keyId,
-      metadata: { tripId: open.id },
-   });
-   await logCircuitBreakerAction(db, {
-      keyId,
-      action: 'reset',
-      actorWallet: adminWallet,
-      metadata: { tripId: open.id, resetAt: event.resetAt },
+      targetId: canonicalKeyId,
+      metadata: { tripId: result.resetTripId },
    });
 
    return {
-      keyId,
+      keyId: canonicalKeyId,
       tradingPaused: false,
-      resetTripId: open.id,
-      resetAt: event.resetAt,
+      resetTripId: result.resetTripId,
+      resetAt: result.resetAt,
    };
 }

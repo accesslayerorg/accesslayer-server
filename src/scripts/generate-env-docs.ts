@@ -89,6 +89,8 @@ const DESCRIPTIONS: Record<string, string> = {
    PAYSTACK_SECRET_KEY: 'Paystack secret key for payment processing.',
    PAYSTACK_PUBLIC_KEY: 'Paystack public key (optional).',
    PINATA_GATEWAY_URL: 'Base gateway used to resolve IPFS avatar CIDs.',
+   CIRCUIT_BREAKER_ALERT_WEBHOOK_URL:
+      'Admin webhook URL receiving circuit_breaker_triggered events (#1532).',
 
    // stellar
    STELLAR_NETWORK: 'Stellar network: `testnet` or `mainnet`.',
