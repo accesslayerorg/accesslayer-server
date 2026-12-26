@@ -118,7 +118,7 @@ async function executeHealthMonitorPass(
 ): Promise<HealthMonitorResult> {
    const startedAt = Date.now();
    const batchSize = 200;
-   const positions: Awaited<ReturnType<typeof prisma.lendingPosition.findMany>> = [];
+   const positions: OpenPositionRow[] = [];
    let cursor: string | undefined;
 
    for (;;) {
