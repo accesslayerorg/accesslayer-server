@@ -85,16 +85,17 @@ Variables are grouped by domain; each domain corresponds to a file in `src/confi
 
 ## Third-Party Services
 
-| Variable                | Type   | Required | Default                             | Description                                    |
-| ----------------------- | ------ | -------- | ----------------------------------- | ---------------------------------------------- |
-| `GMAIL_USER`            | string | Yes      | —                                   | Gmail account used for outbound email.         |
-| `GMAIL_APP_PASSWORD`    | string | Yes      | —                                   | Gmail app-specific password.                   |
-| `CLOUDINARY_CLOUD_NAME` | string | Yes      | —                                   | Cloudinary cloud name.                         |
-| `CLOUDINARY_API_KEY`    | string | Yes      | —                                   | Cloudinary API key.                            |
-| `CLOUDINARY_API_SECRET` | string | Yes      | —                                   | Cloudinary API secret.                         |
-| `PAYSTACK_SECRET_KEY`   | string | Yes      | —                                   | Paystack secret key for payment processing.    |
-| `PAYSTACK_PUBLIC_KEY`   | string | No       | —                                   | Paystack public key (optional).                |
-| `PINATA_GATEWAY_URL`    | URL    | No       | `https://gateway.pinata.cloud/ipfs` | Base gateway used to resolve IPFS avatar CIDs. |
+| Variable                            | Type   | Required | Default                             | Description                                                           |
+| ----------------------------------- | ------ | -------- | ----------------------------------- | --------------------------------------------------------------------- |
+| `GMAIL_USER`                        | string | Yes      | —                                   | Gmail account used for outbound email.                                |
+| `GMAIL_APP_PASSWORD`                | string | Yes      | —                                   | Gmail app-specific password.                                          |
+| `CLOUDINARY_CLOUD_NAME`             | string | Yes      | —                                   | Cloudinary cloud name.                                                |
+| `CLOUDINARY_API_KEY`                | string | Yes      | —                                   | Cloudinary API key.                                                   |
+| `CLOUDINARY_API_SECRET`             | string | Yes      | —                                   | Cloudinary API secret.                                                |
+| `PAYSTACK_SECRET_KEY`               | string | Yes      | —                                   | Paystack secret key for payment processing.                           |
+| `PAYSTACK_PUBLIC_KEY`               | string | No       | —                                   | Paystack public key (optional).                                       |
+| `PINATA_GATEWAY_URL`                | URL    | No       | `https://gateway.pinata.cloud/ipfs` | Base gateway used to resolve IPFS avatar CIDs.                        |
+| `CIRCUIT_BREAKER_ALERT_WEBHOOK_URL` | string | No       | —                                   | Admin webhook URL receiving circuit_breaker_triggered events (#1532). |
 
 ---
 

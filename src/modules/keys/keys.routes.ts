@@ -3,7 +3,7 @@ import { getFeeSchedule, getFeeCurve } from './fee-schedule.service';
 import { getLaunchCapStatus, getLaunchCapRamp } from './launch-cap.service';
 import { prisma } from '../../utils/prisma.utils';
 // src/modules/keys/keys.routes.ts
-import { Router } from 'express';
+import { Router, type NextFunction, type Request, type Response } from 'express';
 import { z } from 'zod';
 import { getSubscriptionStatus } from './subscription-status.service';
 import {
@@ -185,11 +185,16 @@ import {
 } from './circuit-breaker.service';
 import { circuitBreakerQuerySchema } from './circuit-breaker.schemas';
 import {
+   BreakerAdminPausedError,
+   BreakerConcurrentModificationError,
    BreakerKeyNotFoundError,
    BreakerNotTrippedError,
    ResetSignatureError,
+   getCircuitBreakerLiveStatus,
+   getKeyCircuitBreakerLog,
    resetPriceVelocityBreaker,
    verifyResetSignature,
+   type OnChainBreakerState,
 } from './price-velocity-breaker.service';
 import {
    simulateKeyTrade,
@@ -842,19 +847,41 @@ router.get('/:keyId/leaderboard', httpGetKeyEventLeaderboard);
  */
 router.get('/:keyId/leaderboard/:wallet', httpGetWalletKeyEventLeaderboard);
 
+function deriveOnChainBreakerState(state: any): OnChainBreakerState {
+   const active =
+      state.status === 'triggered' ||
+      (state.status === undefined && state.active === true);
+   const latestTrip = state.trips?.[0];
+   return {
+      active,
+      triggeredAt:
+         active
+            ? (state.triggered_at ?? latestTrip?.occurredAt ?? null)
+            : null,
+      velocityPct: active
+        ? (state.velocity_pct ??
+          (latestTrip?.actualBps !== undefined
+             ? latestTrip.actualBps / 100
+             : null))
+        : null,
+      thresholdPct: state.threshold_pct ?? null,
+      latestTripId: latestTrip?.id ?? null,
+   };
+}
+
 /**
  * GET /api/v1/keys/:keyId/circuit-breaker?limit=&offset=
  *
- * Returns the key's circuit breaker state: the configured max_bps (read from
- * the contract and cached for 5 minutes, falling back to the indexed value),
- * whether the breaker is currently active (the latest trip's actual bps met or
- * exceeded the threshold), and the paginated trip history, newest first
- * (50 per page by default). Resolves keyId by DB id or handle.
+ * Returns circuit breaker status for the key (active/triggered), trigger
+ * details, and paginated trip history. Combines the on-chain threshold state
+ * with the live off-chain velocity breaker state and admin pause state used by
+ * #1195/#1532. On-chain trip rows are historical: a completed velocity breaker
+ * reset resolves a prior on-chain trip in live status without erasing history.
  *
- * Responses:
- *   200 — { keyId, maxBps, active, config, tripCount, limit, offset, trips }
- *   400 — invalid pagination query
- *   404 — key not found
+ * Canonical identifier decision: `:keyId` may be a creator id or handle. Admin
+ * reset signatures bind the raw path identifier; canonicalization to the
+ * creator id happens only after signature verification, and status/log/reset
+ * all share the same resolver.
  */
 router.get('/:keyId/circuit-breaker', async (req, res, next) => {
    const parsed = circuitBreakerQuerySchema.safeParse(req.query);
@@ -869,9 +896,37 @@ router.get('/:keyId/circuit-breaker', async (req, res, next) => {
 
    try {
       const keyId = String(req.params.keyId);
-      sendSuccess(res, await getCircuitBreakerState(keyId, parsed.data));
+      const state = await getCircuitBreakerState(keyId, parsed.data);
+      const onChain = deriveOnChainBreakerState(state);
+      let live: Awaited<ReturnType<typeof getCircuitBreakerLiveStatus>> | null =
+         null;
+      try {
+         live = await getCircuitBreakerLiveStatus(prisma, keyId, onChain);
+      } catch (e) {
+         // Keep endpoint functional when velocity-breaker state is unavailable.
+         if (!(e instanceof BreakerKeyNotFoundError)) {
+            logger.warn(
+               { error: e, keyId },
+               'GET /keys/:keyId/circuit-breaker live status lookup failed'
+            );
+         }
+      }
+
+      const status = live?.status ?? (onChain.active ? 'triggered' : 'active');
+      sendSuccess(res, {
+         ...state,
+         active: status === 'triggered',
+         status,
+         triggered_at: live ? live.triggeredAt : onChain.triggeredAt,
+         velocity_pct: live ? live.velocityPct : onChain.velocityPct,
+         threshold_pct: live?.thresholdPct ?? onChain.thresholdPct,
+         ...(live ? { ...live } : {}),
+      });
    } catch (error) {
-      if (error instanceof CircuitBreakerKeyNotFoundError) {
+      if (
+         error instanceof CircuitBreakerKeyNotFoundError ||
+         error instanceof BreakerKeyNotFoundError
+      ) {
          sendNotFound(res, 'Key');
          return;
       }
@@ -884,80 +939,139 @@ router.get('/:keyId/circuit-breaker', async (req, res, next) => {
 });
 
 /**
- * PUT /api/v1/keys/:keyId/circuit-breaker/reset
- *
- * Resumes trading on a key paused by the price velocity circuit breaker
- * (#1195). Requires an admin JWT and an Ed25519 signature from a wallet in
- * ADMIN_MULTISIG_WALLETS over SHA256("circuit-breaker-reset:<keyId>:<timestamp>").
- *
- * Headers: x-wallet-address, x-wallet-signature (base64), x-timestamp (Unix ms,
- * within 5 minutes).
- *
- * Responses:
- *   200 — { keyId, tradingPaused: false, resetTripId, resetAt }
- *   400 — missing or malformed signature headers
- *   401 — missing/invalid admin JWT, or expired signature
- *   403 — signer is not an admin wallet, or the signature does not verify
- *   404 — key not found
- *   409 — the breaker is not tripped for this key
+ * GET /api/v1/keys/:keyId/circuit-breaker/log?limit=&offset=
+ * Admin-only audit log of trigger/reset events for the key's circuit breaker.
  */
-router.put(
-   '/:keyId/circuit-breaker/reset',
+router.get(
+   '/:keyId/circuit-breaker/log',
    adminGuard,
    async (req, res, next) => {
-      const keyId = String(req.params.keyId);
-      const header = (name: string): string | undefined => {
-         const raw = req.headers[name];
-         const value = Array.isArray(raw) ? raw[0] : raw;
-         return typeof value === 'string' && value.trim()
-            ? value.trim()
-            : undefined;
-      };
-      const adminWallet = header('x-wallet-address');
-      const signature = header('x-wallet-signature');
-      const timestamp = header('x-timestamp');
-      if (!adminWallet || !signature || !timestamp) {
-         sendError(
+      const parsed = circuitBreakerQuerySchema.safeParse(req.query);
+      if (!parsed.success) {
+         sendValidationError(
             res,
-            400,
-            ErrorCode.BAD_REQUEST,
-            'Missing required signature headers: x-wallet-address, x-wallet-signature, x-timestamp'
+            'Invalid circuit breaker log query',
+            zodIssuesToDetails(parsed.error.issues)
          );
          return;
       }
-
       try {
-         verifyResetSignature({ keyId, adminWallet, signature, timestamp });
+         const keyId = String(req.params.keyId);
          sendSuccess(
             res,
-            await resetPriceVelocityBreaker(prisma, keyId, adminWallet)
+            await getKeyCircuitBreakerLog(
+               prisma,
+               keyId,
+               parsed.data.limit,
+               parsed.data.offset
+            )
          );
       } catch (error) {
-         if (error instanceof ResetSignatureError) {
-            const code =
-               error.status === 400
-                  ? ErrorCode.BAD_REQUEST
-                  : error.status === 401
-                    ? ErrorCode.UNAUTHORIZED
-                    : ErrorCode.FORBIDDEN;
-            sendError(res, error.status, code, error.message);
-            return;
-         }
          if (error instanceof BreakerKeyNotFoundError) {
             sendNotFound(res, 'Key');
             return;
          }
-         if (error instanceof BreakerNotTrippedError) {
-            sendConflict(res, error.message);
-            return;
-         }
          logger.error(
-            { error, keyId },
-            'PUT /keys/:keyId/circuit-breaker/reset failed'
+            { error, keyId: req.params.keyId },
+            'GET /keys/:keyId/circuit-breaker/log failed'
          );
          next(error);
       }
    }
+);
+
+async function httpResetKeyCircuitBreaker(
+   req: Request,
+   res: Response,
+   next: NextFunction
+): Promise<void> {
+   const keyId = String(req.params.keyId);
+   const header = (name: string): string | undefined => {
+      const raw = req.headers[name];
+      const value = Array.isArray(raw) ? raw[0] : raw;
+      return typeof value === 'string' && value.trim()
+         ? value.trim()
+         : undefined;
+   };
+   const adminWallet = header('x-wallet-address');
+   const signature = header('x-wallet-signature');
+   const timestamp = header('x-timestamp');
+   if (!adminWallet || !signature || !timestamp) {
+      sendError(
+         res,
+         400,
+         ErrorCode.BAD_REQUEST,
+         'Missing required signature headers: x-wallet-address, x-wallet-signature, x-timestamp'
+      );
+      return;
+   }
+
+    try {
+       verifyResetSignature({ keyId, adminWallet, signature, timestamp });
+       const state = await getCircuitBreakerState(keyId, {
+          limit: 1,
+          offset: 0,
+       });
+       sendSuccess(
+          res,
+          await resetPriceVelocityBreaker(prisma, keyId, adminWallet, {
+             onChain: deriveOnChainBreakerState(state),
+          })
+       );
+    } catch (error) {
+      if (error instanceof ResetSignatureError) {
+         const code =
+            error.status === 400
+               ? ErrorCode.BAD_REQUEST
+               : error.status === 401
+                 ? ErrorCode.UNAUTHORIZED
+                 : ErrorCode.FORBIDDEN;
+         sendError(res, error.status, code, error.message);
+         return;
+      }
+       if (
+          error instanceof BreakerKeyNotFoundError ||
+          error instanceof CircuitBreakerKeyNotFoundError
+       ) {
+          sendNotFound(res, 'Key');
+          return;
+       }
+       if (
+          error instanceof BreakerNotTrippedError ||
+          error instanceof BreakerAdminPausedError ||
+          error instanceof BreakerConcurrentModificationError
+       ) {
+         sendConflict(res, error.message);
+         return;
+      }
+      logger.error(
+         { error, keyId, method: req.method },
+         `${req.method} /keys/:keyId/circuit-breaker/reset failed`
+      );
+      next(error);
+   }
+}
+
+/**
+ * POST /api/v1/keys/:keyId/circuit-breaker/reset
+ *
+ * Resumes trading on a key paused by the price velocity circuit breaker.
+ * Requires an admin JWT and an Ed25519 signature from a wallet in
+ * ADMIN_MULTISIG_WALLETS over SHA256("circuit-breaker-reset:<keyId>:<timestamp>").
+ *
+ * Headers: x-wallet-address, x-wallet-signature (base64), x-timestamp (Unix ms,
+ * within 5 minutes).
+ */
+router.post(
+   '/:keyId/circuit-breaker/reset',
+   adminGuard,
+   httpResetKeyCircuitBreaker
+);
+
+router.put(
+   '/:keyId/circuit-breaker/reset',
+   adminGuard,
+   httpResetKeyCircuitBreaker
 );
 
 /**

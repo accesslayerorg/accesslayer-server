@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { servicesSchema } from './config/services.schema';
 
 /**
  * Centralized Zod schema for all environment variables.
@@ -368,6 +369,10 @@ export const envSchema = z
          .min(1)
          .max(500)
          .default(10),
+
+      // Admin webhook for key circuit breaker trigger notifications (#1532).
+      CIRCUIT_BREAKER_ALERT_WEBHOOK_URL:
+         servicesSchema.shape.CIRCUIT_BREAKER_ALERT_WEBHOOK_URL,
 
       // Key content gate config cache (#1150)
       GATE_CONFIG_CACHE_TTL_SECONDS: z.coerce

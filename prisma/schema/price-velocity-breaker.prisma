@@ -36,3 +36,19 @@ model PriceVelocityBreakerTrip {
   @@index([triggeredAt])
   @@map("price_velocity_breaker_trips")
 }
+
+/// Audit log for key circuit breaker trigger/reset actions (#1532).
+model KeyCircuitBreakerLog {
+  id           String   @id @default(cuid())
+  keyId        String
+  action       String
+  velocityPct  Decimal? @db.Decimal(20, 6)
+  thresholdPct Decimal? @db.Decimal(20, 6)
+  actorWallet  String?
+  metadata     Json?
+  createdAt    DateTime @default(now())
+
+  @@index([keyId, createdAt])
+  @@index([action, createdAt])
+  @@map("key_circuit_breaker_log")
+}

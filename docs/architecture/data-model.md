@@ -2,7 +2,7 @@
 
 Generated from [prisma/schema](../../prisma/schema). Run `pnpm docs:data-model` to regenerate.
 
-<!-- Schema SHA-256: afda425f66d17d39a2909e24b090ed832582bb81785e37124d32626d14b254f8 -->
+<!-- Schema SHA-256: 16b37049ff9b7458129ce2e0b4d004b31af624c30b71b3b01c4bf2da8ee352c2 -->
 
 ## Domains
 
@@ -4253,6 +4253,27 @@ One price velocity breaker trip for a key.
 - `@@index([keyId, status])`
 - `@@index([triggeredAt])`
 - `@@map("price_velocity_breaker_trips")`
+
+### KeyCircuitBreakerLog
+
+Audit log for key circuit breaker trigger/reset actions (#1532).
+
+| Field | Type | Attributes | Description |
+| --- | --- | --- | --- |
+| `id` | `String` | `@id @default(cuid())` |  |
+| `keyId` | `String` |  |  |
+| `action` | `String` |  |  |
+| `velocityPct` | `Decimal?` | `@db.Decimal(20, 6)` |  |
+| `thresholdPct` | `Decimal?` | `@db.Decimal(20, 6)` |  |
+| `actorWallet` | `String?` |  |  |
+| `metadata` | `Json?` |  |  |
+| `createdAt` | `DateTime` | `@default(now())` |  |
+
+**Model attributes**
+
+- `@@index([keyId, createdAt])`
+- `@@index([action, createdAt])`
+- `@@map("key_circuit_breaker_log")`
 
 ## protocol-config.prisma
 
