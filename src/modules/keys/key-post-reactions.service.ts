@@ -7,6 +7,20 @@ export class InsufficientKeyBalanceError extends Error {
    }
 }
 
+export class KeyNotFoundError extends Error {
+   constructor(keyId: string) {
+      super(`Key ${keyId} not found`);
+      this.name = 'KeyNotFoundError';
+   }
+}
+
+export class KeyPostNotFoundError extends Error {
+   constructor(postId: string) {
+      super(`Post ${postId} not found`);
+      this.name = 'KeyPostNotFoundError';
+   }
+}
+
 export interface ReactToPostInput {
    keyId: string;
    postId: string;
@@ -14,39 +28,57 @@ export interface ReactToPostInput {
    emoji: string;
 }
 
+async function resolveCreatorId(keyId: string): Promise<string | null> {
+   const key = await prisma.creatorProfile.findFirst({
+      where: { OR: [{ id: keyId }, { handle: keyId }] },
+      select: { id: true },
+   });
+   return key?.id ?? null;
+}
+
 export async function getHolderKeyBalance(
    keyId: string,
    wallet: string
 ): Promise<bigint> {
-   const prismaAny = prisma as unknown as {
-      keyHolding?: {
-         findFirst: (args: {
-            where: { keyId: string; walletAddress: string };
-            select: { balance: boolean };
-         }) => Promise<{ balance: bigint | number | string } | null>;
-      };
-   };
-
-   if (!prismaAny.keyHolding) {
+   const creatorId = await resolveCreatorId(keyId);
+   if (!creatorId) {
       return 0n;
    }
 
-   const holding = await prismaAny.keyHolding.findFirst({
-      where: { keyId, walletAddress: wallet },
+   const ownership = await prisma.keyOwnership.findUnique({
+      where: {
+         ownerAddress_creatorId: {
+            ownerAddress: wallet,
+            creatorId,
+         },
+      },
       select: { balance: true },
    });
 
-   if (!holding) {
+   if (!ownership) {
       return 0n;
    }
 
-   return BigInt(holding.balance);
+   return BigInt(Math.trunc(Number(ownership.balance)));
 }
 
 export async function reactToKeyPost(input: ReactToPostInput) {
-   const balance = await getHolderKeyBalance(input.keyId, input.wallet);
+   const creatorId = await resolveCreatorId(input.keyId);
+   if (!creatorId) {
+      throw new KeyNotFoundError(input.keyId);
+   }
+
+   const balance = await getHolderKeyBalance(creatorId, input.wallet);
    if (balance <= 0n) {
       throw new InsufficientKeyBalanceError(input.keyId, input.wallet);
+   }
+
+   const post = await prisma.creatorPost.findFirst({
+      where: { id: input.postId, creatorId },
+      select: { id: true },
+   });
+   if (!post) {
+      throw new KeyPostNotFoundError(input.postId);
    }
 
    return prisma.keyPostReaction.upsert({
@@ -58,10 +90,10 @@ export async function reactToKeyPost(input: ReactToPostInput) {
       },
       update: {
          emoji: input.emoji,
-         keyId: input.keyId,
+         keyId: creatorId,
       },
       create: {
-         keyId: input.keyId,
+         keyId: creatorId,
          postId: input.postId,
          wallet: input.wallet,
          emoji: input.emoji,
@@ -74,9 +106,14 @@ export async function removeKeyPostReaction(input: {
    postId: string;
    wallet: string;
 }): Promise<boolean> {
+   const creatorId = await resolveCreatorId(input.keyId);
+   if (!creatorId) {
+      return false;
+   }
+
    const result = await prisma.keyPostReaction.deleteMany({
       where: {
-         keyId: input.keyId,
+         keyId: creatorId,
          postId: input.postId,
          wallet: input.wallet,
       },
@@ -114,33 +151,18 @@ export async function getReactionCountsByPost(
 }
 
 export async function listKeyPostsWithReactions(keyId: string) {
-   const prismaAny = prisma as unknown as {
-      creatorKey?: {
-         findUnique: (args: {
-            where: { id: string };
-            select: { creatorId: boolean };
-         }) => Promise<{ creatorId: string } | null>;
-      };
-   };
-
-   const key = prismaAny.creatorKey
-      ? await prismaAny.creatorKey.findUnique({
-           where: { id: keyId },
-           select: { creatorId: true },
-        })
-      : null;
-
-   if (!key) {
+   const creatorId = await resolveCreatorId(keyId);
+   if (!creatorId) {
       return [];
    }
 
    const posts = await prisma.creatorPost.findMany({
-      where: { creatorId: key.creatorId },
+      where: { creatorId },
       orderBy: { createdAt: 'desc' },
    });
 
    const postIds = posts.map(p => p.id);
-   const reactionCounts = await getReactionCountsByPost(keyId, postIds);
+   const reactionCounts = await getReactionCountsByPost(creatorId, postIds);
 
    return posts.map(post => ({
       ...post,

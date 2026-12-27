@@ -30,13 +30,8 @@ type CollateralPriceLoader = (
 ) => Promise<number | null>;
 
 type OpenPositionRow = Awaited<
-   ReturnType<
-      typeof prisma.lendingPosition.findMany<{
-         where: { liquidatedAt: null };
-         include: { health: { select: { warningAt: true } } };
-      }>
-   >
->[number];
+   ReturnType<typeof prisma.lendingPosition.findMany>
+>[number] & { health: { warningAt: Date | null } | null };
 
 let monitorTimer: ReturnType<typeof setInterval> | null = null;
 let monitorInFlight: Promise<HealthMonitorResult> | null = null;
@@ -118,7 +113,7 @@ async function executeHealthMonitorPass(
 ): Promise<HealthMonitorResult> {
    const startedAt = Date.now();
    const batchSize = 200;
-   const positions: Awaited<ReturnType<typeof prisma.lendingPosition.findMany>> = [];
+   const positions: OpenPositionRow[] = [];
    let cursor: string | undefined;
 
    for (;;) {

@@ -2,8 +2,7 @@
 
 Generated from [prisma/schema](../../prisma/schema). Run `pnpm docs:data-model` to regenerate.
 
-<!-- Schema SHA-256: ff612eb727c6e44889a8297de195a7948e004f3a89fdc008c5d46658182bd63b -->
-<!-- Schema SHA-256: afda425f66d17d39a2909e24b090ed832582bb81785e37124d32626d14b254f8 -->
+<!-- Schema SHA-256: 6df5206f19bc725ccfc8e5046fb69243c6a32cc28e20a91e420c83aedad4182a -->
 
 ## Domains
 
@@ -69,6 +68,7 @@ Generated from [prisma/schema](../../prisma/schema). Run `pnpm docs:data-model` 
 - [key-leaderboard.prisma](#key-leaderboardprisma)
 - [key-lp-rewards.prisma](#key-lp-rewardsprisma)
 - [key-metadata.prisma](#key-metadataprisma)
+- [key-post-reaction.prisma](#key-post-reactionprisma)
 - [key-price-snapshot.prisma](#key-price-snapshotprisma)
 - [key-registration.prisma](#key-registrationprisma)
 - [key-report.prisma](#key-reportprisma)
@@ -3216,6 +3216,30 @@ A claim of accrued rewards. Created atomically with the position's claimedReward
 - `@@index([keyId, supplyAtCrossing])`
 - `@@map("key_milestones")`
 
+## key-post-reaction.prisma
+
+[Schema source](../../prisma/schema/key-post-reaction.prisma)
+
+### KeyPostReaction
+
+One emoji reaction from a key holder to a creator post (#1533). Unique per wallet and post; a new reaction replaces the previous emoji.
+
+| Field | Type | Attributes | Description |
+| --- | --- | --- | --- |
+| `id` | `String` | `@id @default(cuid())` |  |
+| `keyId` | `String` | `@map("key_id")` |  |
+| `postId` | `String` | `@map("post_id")` |  |
+| `wallet` | `String` |  |  |
+| `emoji` | `String` |  |  |
+| `createdAt` | `DateTime` | `@default(now()) @map("created_at")` |  |
+| `updatedAt` | `DateTime` | `@updatedAt @map("updated_at")` |  |
+
+**Model attributes**
+
+- `@@unique([wallet, postId])`
+- `@@index([keyId, postId])`
+- `@@map("key_post_reactions")`
+
 ## key-price-snapshot.prisma
 
 [Schema source](../../prisma/schema/key-price-snapshot.prisma)
@@ -5049,24 +5073,6 @@ No FK to the read model: terminal events can arrive ahead of their schedule.
 
 - `@@index([recipient, seenAt])`
 - `@@index([sender])`
-
-### KeyPostReaction
-
-| Field | Type | Attributes | Description |
-| --- | --- | --- | --- |
-| `id` | `String` | `@id @default(cuid())` |  |
-| `keyId` | `String` | `@map("key_id")` |  |
-| `postId` | `String` | `@map("post_id")` |  |
-| `wallet` | `String` |  |  |
-| `emoji` | `String` |  |  |
-| `createdAt` | `DateTime` | `@default(now()) @map("created_at")` |  |
-| `updatedAt` | `DateTime` | `@updatedAt @map("updated_at")` |  |
-
-**Model attributes**
-
-- `@@unique([wallet, postId])`
-- `@@index([keyId, postId])`
-- `@@map("key_post_reactions")`
 
 ## screener.prisma
 

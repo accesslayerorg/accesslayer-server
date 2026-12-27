@@ -6,12 +6,15 @@ import {
 } from '../../middlewares/jwt-auth.middleware';
 import {
    sendForbidden,
+   sendNotFound,
    sendSuccess,
    sendValidationError,
    zodIssuesToDetails,
 } from '../../utils/api-response.utils';
 import {
    InsufficientKeyBalanceError,
+   KeyNotFoundError,
+   KeyPostNotFoundError,
    listKeyPostsWithReactions,
    reactToKeyPost,
    removeKeyPostReaction,
@@ -54,10 +57,7 @@ router.post(
          return;
       }
 
-      const wallet =
-         (req.user as { walletAddress?: string; wallet?: string } | undefined)
-            ?.walletAddress ??
-         (req.user as { wallet?: string } | undefined)?.wallet;
+      const wallet = req.user?.wallet;
       if (!wallet) {
          sendForbidden(res, 'Wallet authentication required');
          return;
@@ -76,6 +76,14 @@ router.post(
             sendForbidden(res, err.message);
             return;
          }
+         if (err instanceof KeyNotFoundError) {
+            sendNotFound(res, 'Key');
+            return;
+         }
+         if (err instanceof KeyPostNotFoundError) {
+            sendNotFound(res, 'Post');
+            return;
+         }
          next(err);
       }
    }
@@ -89,10 +97,7 @@ router.delete(
    '/:id/posts/:post_id/react',
    requireJwtAuth,
    async (req: AuthenticatedRequest, res, next) => {
-      const wallet =
-         (req.user as { walletAddress?: string; wallet?: string } | undefined)
-            ?.walletAddress ??
-         (req.user as { wallet?: string } | undefined)?.wallet;
+      const wallet = req.user?.wallet;
       if (!wallet) {
          sendForbidden(res, 'Wallet authentication required');
          return;

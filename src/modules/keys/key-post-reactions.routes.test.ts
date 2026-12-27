@@ -1,51 +1,53 @@
 import express from 'express';
 import request from 'supertest';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const {
-   mockFindHolding,
+   mockFindOwnership,
    mockUpsertReaction,
    mockDeleteManyReaction,
    mockFindManyReaction,
-   mockFindUniqueKey,
+   mockFindFirstKey,
+   mockFindFirstPost,
    mockFindManyPosts,
-} = vi.hoisted(() => ({
-   mockFindHolding: vi.fn(),
-   mockUpsertReaction: vi.fn(),
-   mockDeleteManyReaction: vi.fn(),
-   mockFindManyReaction: vi.fn(),
-   mockFindUniqueKey: vi.fn(),
-   mockFindManyPosts: vi.fn(),
-}));
+} = {
+   mockFindOwnership: jest.fn(),
+   mockUpsertReaction: jest.fn(),
+   mockDeleteManyReaction: jest.fn(),
+   mockFindManyReaction: jest.fn(),
+   mockFindFirstKey: jest.fn(),
+   mockFindFirstPost: jest.fn(),
+   mockFindManyPosts: jest.fn(),
+};
 
-vi.mock('../../middlewares/jwt-auth.middleware', () => ({
+jest.mock('../../middlewares/jwt-auth.middleware', () => ({
    requireJwtAuth: (
-      req: express.Request & { user?: { walletAddress: string } },
+      req: express.Request & { user?: { wallet: string } },
       _res: express.Response,
       next: express.NextFunction
    ) => {
       req.user = {
-         walletAddress:
+         wallet:
             (req.headers['x-test-wallet'] as string) || 'GWALLET_HOLDER',
       };
       next();
    },
 }));
 
-vi.mock('../../utils/prisma.utils', () => ({
+jest.mock('../../utils/prisma.utils', () => ({
    prisma: {
-      keyHolding: {
-         findFirst: mockFindHolding,
+      keyOwnership: {
+         findUnique: mockFindOwnership,
       },
       keyPostReaction: {
          upsert: mockUpsertReaction,
          deleteMany: mockDeleteManyReaction,
          findMany: mockFindManyReaction,
       },
-      creatorKey: {
-         findUnique: mockFindUniqueKey,
+      creatorProfile: {
+         findFirst: mockFindFirstKey,
       },
       creatorPost: {
+         findFirst: mockFindFirstPost,
          findMany: mockFindManyPosts,
       },
    },
@@ -62,11 +64,12 @@ function buildApp() {
 
 describe('Key post reactions routes', () => {
    beforeEach(() => {
-      vi.clearAllMocks();
+      jest.clearAllMocks();
+      mockFindFirstKey.mockResolvedValue({ id: 'key-1' });
    });
 
    it('returns 403 when caller has zero key balance', async () => {
-      mockFindHolding.mockResolvedValue({ balance: 0n });
+      mockFindOwnership.mockResolvedValue({ balance: 0 });
       const app = buildApp();
 
       const res = await request(app)
@@ -79,7 +82,8 @@ describe('Key post reactions routes', () => {
    });
 
    it('stores a reaction and replaces previous emoji for the same wallet and post', async () => {
-      mockFindHolding.mockResolvedValue({ balance: 5n });
+      mockFindOwnership.mockResolvedValue({ balance: 5 });
+      mockFindFirstPost.mockResolvedValue({ id: 'post-1' });
       mockUpsertReaction.mockResolvedValue({
          id: 'rxn-1',
          keyId: 'key-1',
@@ -95,6 +99,15 @@ describe('Key post reactions routes', () => {
          .send({ emoji: '🚀' });
 
       expect(res.status).toBe(200);
+      expect(mockFindOwnership).toHaveBeenCalledWith({
+         where: {
+            ownerAddress_creatorId: {
+               ownerAddress: 'GWALLET_HOLDER',
+               creatorId: 'key-1',
+            },
+         },
+         select: { balance: true },
+      });
       expect(mockUpsertReaction).toHaveBeenCalledWith({
          where: {
             wallet_postId: {
@@ -116,7 +129,6 @@ describe('Key post reactions routes', () => {
    });
 
    it('aggregates reaction counts per emoji in GET /keys/:id/posts', async () => {
-      mockFindUniqueKey.mockResolvedValue({ creatorId: 'creator-1' });
       mockFindManyPosts.mockResolvedValue([
          { id: 'post-1', title: 'Hello' },
          { id: 'post-2', title: 'World' },

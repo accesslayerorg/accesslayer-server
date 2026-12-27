@@ -1,0 +1,17 @@
+// prisma/schema/key-post-reaction.prisma
+
+/// One emoji reaction from a key holder to a creator post (#1533).
+/// Unique per wallet and post; a new reaction replaces the previous emoji.
+model KeyPostReaction {
+  id        String   @id @default(cuid())
+  keyId     String   @map("key_id")
+  postId    String   @map("post_id")
+  wallet    String
+  emoji     String
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@unique([wallet, postId])
+  @@index([keyId, postId])
+  @@map("key_post_reactions")
+}
