@@ -5,7 +5,7 @@ const {
    mockFindOwnership,
    mockUpsertReaction,
    mockDeleteManyReaction,
-   mockFindManyReaction,
+   mockGroupByReaction,
    mockFindFirstKey,
    mockFindFirstPost,
    mockFindManyPosts,
@@ -13,7 +13,7 @@ const {
    mockFindOwnership: jest.fn(),
    mockUpsertReaction: jest.fn(),
    mockDeleteManyReaction: jest.fn(),
-   mockFindManyReaction: jest.fn(),
+   mockGroupByReaction: jest.fn(),
    mockFindFirstKey: jest.fn(),
    mockFindFirstPost: jest.fn(),
    mockFindManyPosts: jest.fn(),
@@ -41,7 +41,7 @@ jest.mock('../../utils/prisma.utils', () => ({
       keyPostReaction: {
          upsert: mockUpsertReaction,
          deleteMany: mockDeleteManyReaction,
-         findMany: mockFindManyReaction,
+         groupBy: mockGroupByReaction,
       },
       creatorProfile: {
          findFirst: mockFindFirstKey,
@@ -133,10 +133,9 @@ describe('Key post reactions routes', () => {
          { id: 'post-1', title: 'Hello' },
          { id: 'post-2', title: 'World' },
       ]);
-      mockFindManyReaction.mockResolvedValue([
-         { postId: 'post-1', emoji: '🔥' },
-         { postId: 'post-1', emoji: '🔥' },
-         { postId: 'post-1', emoji: '🚀' },
+      mockGroupByReaction.mockResolvedValue([
+         { postId: 'post-1', emoji: '🔥', _count: { _all: 2 } },
+         { postId: 'post-1', emoji: '🚀', _count: { _all: 1 } },
       ]);
       const app = buildApp();
 

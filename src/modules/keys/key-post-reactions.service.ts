@@ -1,3 +1,4 @@
+import { MAX_PAGE_SIZE } from '../../constants/pagination.constants';
 import { prisma } from '../../utils/prisma.utils';
 
 export class InsufficientKeyBalanceError extends Error {
@@ -130,20 +131,18 @@ export async function getReactionCountsByPost(
       return counts;
    }
 
-   const rows = await prisma.keyPostReaction.findMany({
+   const rows = await prisma.keyPostReaction.groupBy({
+      by: ['postId', 'emoji'],
       where: {
          keyId,
          postId: { in: postIds },
       },
-      select: {
-         postId: true,
-         emoji: true,
-      },
+      _count: { _all: true },
    });
 
    for (const row of rows) {
       const existing = counts.get(row.postId) ?? {};
-      existing[row.emoji] = (existing[row.emoji] ?? 0) + 1;
+      existing[row.emoji] = row._count._all;
       counts.set(row.postId, existing);
    }
 
@@ -159,6 +158,7 @@ export async function listKeyPostsWithReactions(keyId: string) {
    const posts = await prisma.creatorPost.findMany({
       where: { creatorId },
       orderBy: { createdAt: 'desc' },
+      take: MAX_PAGE_SIZE,
    });
 
    const postIds = posts.map(p => p.id);
