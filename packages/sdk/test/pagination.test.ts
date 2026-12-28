@@ -1,9 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createAccessLayerClient, paginateCursor } from '../src/index.js';
 
-type FetchInput = Parameters<typeof fetch>[0];
-type FetchInit = Parameters<typeof fetch>[1];
-
 afterEach(() => {
    vi.unstubAllGlobals();
 });

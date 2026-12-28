@@ -54,7 +54,7 @@ CI packs the built package and installs the tarball in a clean temporary project
 pnpm --filter @accesslayer/sdk run build
 PACK_DIR="$(mktemp -d)"
 CONSUMER_DIR="$(mktemp -d)"
-pnpm --filter @accesslayer/sdk pack --pack-destination "$PACK_DIR"
+pnpm --dir packages/sdk pack --pack-destination "$PACK_DIR"
 TARBALL="$(find "$PACK_DIR" -maxdepth 1 -name '*.tgz' -print -quit)"
 cd "$CONSUMER_DIR"
 pnpm init

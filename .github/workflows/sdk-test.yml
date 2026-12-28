@@ -39,7 +39,7 @@ jobs:
            run: |
               set -euo pipefail
               mkdir -p "$PACK_DIR" "$CONSUMER_DIR"
-              pnpm --filter @accesslayer/sdk pack --pack-destination "$PACK_DIR"
+              pnpm --dir packages/sdk pack --pack-destination "$PACK_DIR"
               TARBALL="$(find "$PACK_DIR" -maxdepth 1 -name '*.tgz' -print -quit)"
               if [ -z "$TARBALL" ]; then
                  echo "::error::No SDK tarball produced by pnpm pack"
