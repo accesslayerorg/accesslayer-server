@@ -2,6 +2,7 @@ import express from 'express';
 import request from 'supertest';
 import { prisma } from '../../utils/prisma.utils';
 import { cacheGetJson, cacheSetJson } from '../../utils/redis.utils';
+import { DEFAULT_JOB_BATCH_SIZE } from '../../constants/pagination.constants';
 import { keyFeeTierRouter } from './key-fee-tier.routes';
 import {
    calculateWallet24hVolume,
@@ -183,6 +184,38 @@ describe('Key fee discount tier endpoint (#1534)', () => {
          await expect(
             calculateWallet24hVolume(KEY_ID, WALLET)
          ).resolves.toBe(0n);
+      });
+
+      it('pages through every trade in the window instead of stopping at one batch', async () => {
+         const findMany = prisma.trade.findMany as jest.Mock;
+         const firstPage = Array.from(
+            { length: DEFAULT_JOB_BATCH_SIZE },
+            (_, i) => ({
+               id: `trade_${String(i).padStart(5, '0')}`,
+               price: '10',
+            })
+         );
+         findMany.mockResolvedValueOnce(firstPage).mockResolvedValueOnce([
+            { id: 'trade_last_a', price: '5' },
+            { id: 'trade_last_b', price: '7' },
+         ]);
+
+         const volume = await calculateWallet24hVolume(
+            KEY_ID,
+            WALLET,
+            new Date()
+         );
+
+         expect(volume).toBe(10n * BigInt(DEFAULT_JOB_BATCH_SIZE) + 12n);
+         expect(findMany).toHaveBeenCalledTimes(2);
+         // The second read resumes right after the last id of the first page.
+         expect(findMany.mock.calls[1][0]).toEqual(
+            expect.objectContaining({
+               cursor: { id: firstPage[firstPage.length - 1].id },
+               skip: 1,
+               take: DEFAULT_JOB_BATCH_SIZE,
+            })
+         );
       });
    });
 

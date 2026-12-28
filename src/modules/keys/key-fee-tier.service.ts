@@ -12,9 +12,17 @@ import {
    cacheSetJson,
 } from '../../utils/redis.utils';
 import { logger } from '../../utils/logger.utils';
+import { DEFAULT_JOB_BATCH_SIZE } from '../../constants/pagination.constants';
 
 /** Cached per wallet+key for 60s (acceptance criteria for #1534). */
 export const KEY_FEE_TIER_CACHE_TTL_SECONDS = 60;
+
+/**
+ * Upper bound on the tier rows read for a key (#1423). The ladder is seeded
+ * with DEFAULT_KEY_FEE_TIERS (3 rows) and is unique on (keyId, tierIndex), so
+ * this cap sits far above any real ladder while keeping the read bounded.
+ */
+const MAX_KEY_FEE_TIERS = 100;
 
 /** Rolling volume window. */
 export const ROLLING_VOLUME_WINDOW_MS = 24 * 60 * 60 * 1000;
@@ -158,6 +166,7 @@ export async function loadKeyFeeTiers(
    const rows = (await prisma.keyFeeTier.findMany({
       where: { keyId },
       orderBy: { tierIndex: 'asc' },
+      take: MAX_KEY_FEE_TIERS,
    })) as StoredKeyFeeTier[] | null;
 
    if (rows && rows.length > 0) {
@@ -176,6 +185,10 @@ export async function loadKeyFeeTiers(
  * Sums the wallet's traded volume on a key inside the rolling 24h window.
  * Uses an explicit upper and lower bound so trades older than 24h (or dated in
  * the future by clock skew) are excluded.
+ *
+ * Trades are read in cursor-paginated batches and every row in the window is
+ * summed, so the total matches a single unbounded read (#1423). A `take` cap
+ * without pagination would silently drop volume.
  */
 export async function calculateWallet24hVolume(
    keyId: string,
@@ -184,31 +197,48 @@ export async function calculateWallet24hVolume(
 ): Promise<bigint> {
    const windowStart = new Date(now.getTime() - ROLLING_VOLUME_WINDOW_MS);
 
-   const trades = await prisma.trade.findMany({
-      where: {
-         creatorId: keyId,
-         buyer: wallet,
-         timestamp: {
-            gte: windowStart,
-            lte: now,
-         },
-      },
-      select: { price: true },
-   });
-
    let total = 0n;
-   for (const trade of trades ?? []) {
-      try {
-         const price = BigInt(String(trade.price ?? '0'));
-         if (price > 0n) {
-            total += price;
-         }
-      } catch {
-         logger.warn(
-            { keyId, wallet, price: trade.price },
-            'Skipping trade with non-integer price while summing 24h fee tier volume'
-         );
+   let cursor: string | undefined;
+
+   for (;;) {
+      const trades = await prisma.trade.findMany({
+         where: {
+            creatorId: keyId,
+            buyer: wallet,
+            timestamp: {
+               gte: windowStart,
+               lte: now,
+            },
+         },
+         orderBy: { id: 'asc' },
+         take: DEFAULT_JOB_BATCH_SIZE,
+         ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),
+         select: { id: true, price: true },
+      });
+
+      if (!trades || trades.length === 0) {
+         break;
       }
+
+      for (const trade of trades) {
+         try {
+            const price = BigInt(String(trade.price ?? '0'));
+            if (price > 0n) {
+               total += price;
+            }
+         } catch {
+            logger.warn(
+               { keyId, wallet, price: trade.price },
+               'Skipping trade with non-integer price while summing 24h fee tier volume'
+            );
+         }
+      }
+
+      if (trades.length < DEFAULT_JOB_BATCH_SIZE) {
+         break;
+      }
+
+      cursor = trades[trades.length - 1].id;
    }
 
    return total;
