@@ -281,6 +281,7 @@ export async function getKeyVestingScheduleForWallet(
       throw new KeyVestingScheduleNotFoundError(keyId, wallet);
    }
 
+   // pagination-exempt: every claim row for the schedule must be summed to compute the exact claimed total
    const claims = await prisma.keyVestingClaim.findMany({
       where: { scheduleId: schedule.id },
       select: { amount: true },
@@ -318,6 +319,7 @@ export async function claimKeyVesting(
          throw new KeyVestingScheduleNotFoundError(keyId, wallet);
       }
 
+      // pagination-exempt: every claim row for the schedule must be summed to prevent over-claims
       const claims = await tx.keyVestingClaim.findMany({
          where: { scheduleId: schedule.id },
          select: { amount: true },
