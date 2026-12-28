@@ -7,15 +7,15 @@ Policy, defaults, batching conventions, and intentional exceptions for bounding 
 All list endpoints and background scans use the central definitions in:
 
 - [src/constants/pagination.constants.ts](../src/constants/pagination.constants.ts)
-  - `DEFAULT_PAGE_SIZE = 20`
-  - `MIN_PAGE_SIZE = 1`
-  - `MAX_PAGE_SIZE = 100`
-  - `DEFAULT_JOB_BATCH_SIZE = 200`
-  - `MAX_JOB_BATCH_SIZE = 1000`
+   - `DEFAULT_PAGE_SIZE = 20`
+   - `MIN_PAGE_SIZE = 1`
+   - `MAX_PAGE_SIZE = 100`
+   - `DEFAULT_JOB_BATCH_SIZE = 200`
+   - `MAX_JOB_BATCH_SIZE = 1000`
 - [src/utils/pagination.utils.ts](../src/utils/pagination.utils.ts)
-  - `clampPageSize(rawLimit, defaultSize, maxSize)` — clamps oversized or invalid `limit` values into `[MIN_PAGE_SIZE, maxSize]` in `O(1)` time and space.
-  - `paginateQuery(query, { cursor, limit }, getCursor)` — cursor pagination fetching `limit + 1` rows to detect `hasMore` without a `COUNT(*)`.
-  - `buildPaginatedResponse(items, limit, cursorFn)` — consistent `{ items, has_more, next_cursor }` envelope.
+   - `clampPageSize(rawLimit, defaultSize, maxSize)` — clamps oversized or invalid `limit` values into `[MIN_PAGE_SIZE, maxSize]` in `O(1)` time and space.
+   - `paginateQuery(query, { cursor, limit }, getCursor)` — cursor pagination fetching `limit + 1` rows to detect `hasMore` without a `COUNT(*)`.
+   - `buildPaginatedResponse(items, limit, cursorFn)` — consistent `{ items, has_more, next_cursor }` envelope.
 
 ## Rules
 
@@ -42,9 +42,9 @@ All list endpoints and background scans use the central definitions in:
 - It scans all production TypeScript files under `src/` for Prisma `.findMany(...)` calls lacking `take` (or `paginateQuery`).
 - Historical legacy calls are ratcheted in `scripts/unbounded-queries-baseline.json` so **no new unbounded read** can merge.
 - As existing endpoints are converted to bounded queries, rerun:
-  ```bash
-  node scripts/check-unbounded-queries.mjs --update-baseline
-  ```
+   ```bash
+   node scripts/check-unbounded-queries.mjs --update-baseline
+   ```
 
 ## Documented Intentional Exceptions
 
@@ -56,6 +56,7 @@ const rows = await prisma.model.findMany({ where: { id: { in: ids } } });
 ```
 
 Valid exception categories:
+
 - **Static/small lookup tables** with a strict domain cardinality bound (e.g., protocol payment assets, feature flags).
 - **Pre-bounded `IN (...)` lookups** where the input array is already capped by a paginated parent query or schema `.max(...)` constraint (still prefer adding explicit `take` where straightforward).
 - **Explicit export/streaming endpoints** guarded by admin auth, rate limits, and size caps.
