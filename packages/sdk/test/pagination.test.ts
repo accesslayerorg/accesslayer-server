@@ -106,7 +106,9 @@ describe('paginateCursor', () => {
       const items = await paginateCursor(async cursor => {
          seenCursors.push(cursor);
          const result = await client.GET('/search/keys', {
-            query: { q: 'stellar', ...(cursor ? { cursor } : {}) },
+            params: {
+               query: { q: 'stellar', ...(cursor ? { cursor } : {}) },
+            },
          });
          if (!result.data) {
             throw new Error('Expected search results');
