@@ -105,3 +105,19 @@ model InvoiceLimitOrder {
   @@index([invoiceId, status, createdAt])
   @@map("invoice_limit_orders")
 }
+
+model SecondaryTradePrice {
+  id               String   @id
+  invoiceId        String
+  price            String
+  amount           String
+  timestamp        DateTime
+  ledger           Int
+  transactionIndex Int
+  txHash           String
+  eventIndex       Int
+
+  @@unique([txHash, eventIndex])
+  @@index([invoiceId, timestamp, ledger, transactionIndex, eventIndex, id])
+  @@map("secondary_trade_prices")
+}
