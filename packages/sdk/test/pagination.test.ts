@@ -75,48 +75,36 @@ describe('paginateCursor', () => {
    });
 
    it('paginates a cursor-paginated API response using the generated client', async () => {
-      const pages: Record<
-         string,
+      const pages = [
          {
-            items: string[];
-            nextCursor: string | null;
-            hasMore: boolean;
-            limit: number;
-         }
-      > = {
-         first: {
             items: ['key-1', 'key-2'],
             nextCursor: 'cursor-2',
             hasMore: true,
             limit: 2,
          },
-         'cursor-2': {
+         {
             items: ['key-3'],
             nextCursor: null,
             hasMore: false,
             limit: 2,
          },
-      };
-      const fetchMock = vi.fn(
-         async (input: FetchInput, init?: FetchInit) => {
-            const request =
-               input instanceof Request ? input : new Request(input, init);
-            const cursor =
-               new URL(request.url).searchParams.get('cursor') || 'first';
-            const page = pages[cursor];
-            if (!page) throw new Error(`Unexpected cursor: ${cursor}`);
-            return new Response(JSON.stringify({ success: true, data: page }), {
-               status: 200,
-               headers: { 'content-type': 'application/json' },
-            });
-         }
-      );
+      ];
+      const fetchMock = vi.fn(async () => {
+         const page = pages[fetchMock.mock.calls.length - 1];
+         if (!page) throw new Error('Unexpected extra page request');
+         return new Response(JSON.stringify({ success: true, data: page }), {
+            status: 200,
+            headers: { 'content-type': 'application/json' },
+         });
+      });
       vi.stubGlobal('fetch', fetchMock);
 
       const client = createAccessLayerClient({
          baseUrl: 'http://localhost:3000',
       });
+      const seenCursors: Array<string | undefined> = [];
       const items = await paginateCursor(async cursor => {
+         seenCursors.push(cursor);
          const result = await client.GET('/search/keys', {
             query: { q: 'stellar', ...(cursor ? { cursor } : {}) },
          });
@@ -127,12 +115,17 @@ describe('paginateCursor', () => {
       });
 
       expect(items).toEqual(['key-1', 'key-2', 'key-3']);
+      expect(seenCursors).toEqual([undefined, 'cursor-2']);
       expect(fetchMock).toHaveBeenCalledTimes(2);
+
       const secondInput = fetchMock.mock.calls[1][0];
-      const secondUrl =
+      const secondInit = fetchMock.mock.calls[1][1] as RequestInit | undefined;
+      const secondRequest =
          secondInput instanceof Request
-            ? secondInput.url
-            : String(secondInput);
-      expect(new URL(secondUrl).searchParams.get('cursor')).toBe('cursor-2');
+            ? secondInput
+            : new Request(secondInput as RequestInfo | URL, secondInit);
+      expect(new URL(secondRequest.url).searchParams.get('cursor')).toBe(
+         'cursor-2'
+      );
    });
 });
