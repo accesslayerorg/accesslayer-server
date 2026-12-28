@@ -6,7 +6,13 @@ on:
          - 'sdk-v*'
 
 jobs:
+   sdk-test:
+      uses: ./.github/workflows/sdk-test.yml
+      permissions:
+         contents: read
+
    publish:
+      needs: sdk-test
       runs-on: ubuntu-latest
       permissions:
          contents: read
