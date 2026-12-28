@@ -34,7 +34,7 @@ sequenceDiagram
     end
 
     Worker->>DB: 6. updateIndexedLedger(ledger, cursor) — advance cursor
-    Worker->>Server: 7. POST /api/v1/health/indexer/heartbeat
+    Worker->>Server: 7. POST /api/v1/health/indexer/heartbeat (x-internal-service-key)
     Worker-->>Server: 8. dispatchWebhookEvent (async, with retry)
 ```
 

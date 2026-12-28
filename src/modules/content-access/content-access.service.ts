@@ -28,6 +28,7 @@ import {
    Address,
    Contract,
    Networks,
+   StrKey,
    TransactionBuilder,
    xdr,
 } from '@stellar/stellar-base';
@@ -162,10 +163,14 @@ export function buildCheckAccessViewXdr(
    const dummySource = wallet.startsWith('G')
       ? wallet
       : 'GBTEST0000000000000000000000000000000000000000000000000000';
+   const keyVal =
+      StrKey.isValidEd25519PublicKey(keyId) || StrKey.isValidContract(keyId)
+         ? new Address(keyId).toScVal()
+         : xdr.ScVal.scvString(keyId);
    const operation = new Contract(contractId).call(
       'check_access',
       new Address(wallet).toScVal(),
-      new Address(keyId).toScVal()
+      keyVal
    );
    return new TransactionBuilder(new Account(dummySource, sequence), {
       fee: '100',

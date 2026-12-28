@@ -7,6 +7,7 @@
 
 import { prisma } from '../../utils/prisma.utils';
 import {
+   InvalidLpAmountError,
    formatScaled,
    minBigInt,
    parseScaled,
@@ -30,6 +31,15 @@ export class KeyLpPositionNotFoundError extends Error {
    constructor(keyId: string, wallet: string) {
       super(`No LP position for wallet ${wallet} on key ${keyId}`);
       this.name = 'KeyLpPositionNotFoundError';
+   }
+}
+
+export class KeyLpPositionAlreadyRegisteredError extends Error {
+   constructor(keyId: string, wallet: string) {
+      super(
+         `An LP position is already registered for wallet ${wallet} on key ${keyId}`
+      );
+      this.name = 'KeyLpPositionAlreadyRegisteredError';
    }
 }
 
@@ -74,7 +84,7 @@ export interface KeyLpClaimResult {
    claimId: string;
    keyId: string;
    wallet: string;
-   /** Amount transferred by this claim, in base units. */
+   /** Amount reserved for payout by this claim, in base units. */
    amount: string;
    status: string;
    accruedRewards: string;
@@ -91,6 +101,44 @@ async function requireKey(keyId: string): Promise<void> {
    if (!key) throw new LpRewardsKeyNotFoundError(keyId);
 }
 
+/** Creates a new position without altering an existing position's balance. */
+export async function registerKeyLpPosition(input: {
+   keyId: string;
+   wallet: string;
+   lpTokens: string;
+   at?: Date;
+}) {
+   await requireKey(input.keyId);
+
+   const lpTokens = parseScaled(input.lpTokens);
+   if (lpTokens <= 0n) throw new InvalidLpAmountError(input.lpTokens);
+
+   try {
+      return await prisma.keyLpPosition.create({
+         data: {
+            keyId: input.keyId,
+            wallet: input.wallet,
+            lpTokens: formatScaled(lpTokens),
+            eligibleLpTokens: formatScaled(0n),
+            lastDepositAt: input.at ?? new Date(),
+         },
+      });
+   } catch (error) {
+      if (
+         typeof error === 'object' &&
+         error !== null &&
+         'code' in error &&
+         error.code === 'P2002'
+      ) {
+         throw new KeyLpPositionAlreadyRegisteredError(
+            input.keyId,
+            input.wallet
+         );
+      }
+      throw error;
+   }
+}
+
 /**
  * Adds `lpTokens` to the (key, wallet) position, creating it if needed.
  * New tokens only become eligible at the next epoch boundary
@@ -99,10 +147,17 @@ async function requireKey(keyId: string): Promise<void> {
  */
 export async function recordKeyLpDeposit(
    db: Db,
-   input: { keyId: string; wallet: string; lpTokens: string; price?: string; at?: Date }
+   input: {
+      keyId: string;
+      wallet: string;
+      lpTokens: string;
+      price?: string;
+      at?: Date;
+   }
 ) {
    const added = parseScaled(input.lpTokens);
-   const price = input.price !== undefined ? parseScaled(input.price) : undefined;
+   const price =
+      input.price !== undefined ? parseScaled(input.price) : undefined;
    const at = input.at ?? new Date();
 
    const existing = await db.keyLpPosition.findUnique({
@@ -157,7 +212,8 @@ export async function recordKeyLpWithdrawal(
    if (!existing) return null;
 
    const current = parseScaled(existing.lpTokens);
-   const removed = input.lpTokens === undefined ? current : parseScaled(input.lpTokens);
+   const removed =
+      input.lpTokens === undefined ? current : parseScaled(input.lpTokens);
    const next = removed >= current ? 0n : current - removed;
    const eligible = minBigInt(parseScaled(existing.eligibleLpTokens), next);
 
@@ -171,7 +227,10 @@ export async function recordKeyLpWithdrawal(
 }
 
 /** GET /keys/:keyId/lp/:wallet — position, pool share and claimable rewards. */
-export async function getKeyLpPosition(keyId: string, wallet: string): Promise<KeyLpPositionView> {
+export async function getKeyLpPosition(
+   keyId: string,
+   wallet: string
+): Promise<KeyLpPositionView> {
    await requireKey(keyId);
 
    const position = await prisma.keyLpPosition.findUnique({
@@ -185,7 +244,9 @@ export async function getKeyLpPosition(keyId: string, wallet: string): Promise<K
    });
 
    const lpTokens = parseScaled(position.lpTokens);
-   const totalLpTokens = totals._sum.lpTokens ? parseScaled(totals._sum.lpTokens) : 0n;
+   const totalLpTokens = totals._sum.lpTokens
+      ? parseScaled(totals._sum.lpTokens)
+      : 0n;
    const accrued = parseUnits(position.accruedRewards);
    const claimed = parseUnits(position.claimedRewards);
    const claimable = accrued > claimed ? accrued - claimed : 0n;
@@ -207,13 +268,16 @@ export async function getKeyLpPosition(keyId: string, wallet: string): Promise<K
 }
 
 /**
- * POST /keys/:keyId/lp/:wallet/claim — transfers the full claimable balance
- * to the wallet. In one transaction: moves claimable into claimedRewards
+ * POST /keys/:keyId/lp/:wallet/claim — reserves the full claimable balance
+ * for payout. In one transaction: moves claimable into claimedRewards
  * (guarded by compare-and-set on the claimed balance so two concurrent
  * claims can never pay twice) and records a pending payout in
  * key_lp_reward_claims for settlement. Claimable is zero afterwards.
  */
-export async function claimKeyLpRewards(keyId: string, wallet: string): Promise<KeyLpClaimResult> {
+export async function claimKeyLpRewards(
+   keyId: string,
+   wallet: string
+): Promise<KeyLpClaimResult> {
    await requireKey(keyId);
 
    return prisma.$transaction(async tx => {

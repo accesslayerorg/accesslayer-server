@@ -131,8 +131,8 @@ is escalated to `auth_rate_limit_repeated_violation` for security monitoring.
 
 Most endpoints only use the global limit described above. The endpoints below add a stricter per-endpoint limiter that is evaluated **in addition to** the global limit — a request must satisfy both to succeed.
 
-| Endpoint                                       | Limit | Window       | Key       | Source                                                                                       |
-| :--------------------------------------------- | :---- | :----------- | :-------- | :------------------------------------------------------------------------------------------- |
+| Endpoint                                       | Limit | Window       | Key       | Source                                                  |
+| :--------------------------------------------- | :---- | :----------- | :-------- | :------------------------------------------------------ |
 | `GET /v1/rates/xlm`<br>`GET /api/v1/rates/xlm` | `60`  | `60` seconds | Client IP | [rates.routes.ts](../src/modules/rates/rates.routes.ts) |
 
 The authentication routes above also use their own dedicated limiter, in addition to the global limit.

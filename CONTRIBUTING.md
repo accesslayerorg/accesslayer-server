@@ -51,6 +51,14 @@ fixture catalogue, reset workflow, and example requests.
 ```bash
 pnpm lint
 pnpm build
+pnpm test
+```
+
+To reproduce the CI full Jest suite locally with PostgreSQL and Redis:
+
+```bash
+pnpm db:test:up
+DATABASE_URL=postgresql://postgres:password@localhost:5432/accesslayer_test REDIS_URL=redis://localhost:6379 pnpm test
 ```
 
 Run `pnpm exec prisma generate` again whenever Prisma schema changes.
