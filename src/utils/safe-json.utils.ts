@@ -103,6 +103,7 @@ export function createVersionedSchema<T>(
    version: number,
    dataSchema: z.ZodType<T>
 ): z.ZodType<VersionedPayload<T>> {
+   // Zod infers `data` as optional because a generic T may include undefined.
    return z.object({
       v: z.literal(version),
       data: dataSchema,

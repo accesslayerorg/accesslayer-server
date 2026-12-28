@@ -10,6 +10,7 @@ import {
    issuerCacheKey,
    invalidateTransferCheck,
 } from '../invoice/invoice-protocol.contract';
+import { secondaryPricesCachePattern } from '../invoice/invoice-secondary-prices.service';
 import { parseInvoiceProtocolEvent } from './invoice-protocol.events';
 
 const chainOrder = [
@@ -31,7 +32,9 @@ export async function processInvoiceProtocolEvents(
               ? envConfig.INVOICE_FRAUD_CONTRACT_ID
               : event.eventType.startsWith('Change')
                 ? envConfig.INVOICE_TIMELOCK_CONTRACT_ID
-                : envConfig.INVOICE_TRANSFER_CONTRACT_ID;
+                : event.eventType === 'TradeRecorded'
+                  ? envConfig.INVOICE_MARKET_CONTRACT_ID
+                  : envConfig.INVOICE_TRANSFER_CONTRACT_ID;
       if (!expectedContract || event.contractId !== expectedContract) {
          throw new Error(`Unexpected contract for ${event.eventType}`);
       }
@@ -167,6 +170,24 @@ export async function processInvoiceProtocolEvents(
                ],
                skipDuplicates: true,
             });
+         } else if (event.eventType === 'TradeRecorded') {
+            const payload = event.payload;
+            await tx.secondaryTradePrice.createMany({
+               data: [
+                  {
+                     id: event.id,
+                     invoiceId: payload.invoice_id,
+                     price: payload.price,
+                     amount: payload.amount,
+                     timestamp: event.timestamp,
+                     ledger: event.ledger,
+                     transactionIndex: event.transactionIndex,
+                     txHash: event.txHash,
+                     eventIndex: event.eventIndex,
+                  },
+               ],
+               skipDuplicates: true,
+            });
          }
          return null;
       });
@@ -177,6 +198,11 @@ export async function processInvoiceProtocolEvents(
             event.payload.from,
             event.payload.to,
             event.payload.invoice_id
+         );
+      }
+      if (event.eventType === 'TradeRecorded') {
+         await cacheInvalidate(
+            secondaryPricesCachePattern(event.payload.invoice_id)
          );
       }
    });

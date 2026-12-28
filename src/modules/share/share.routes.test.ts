@@ -113,6 +113,9 @@ describe('share HTTP routes and data loader', () => {
 
       expect(res.status).toBe(200);
       expect(res.headers['content-type']).toContain('svg+xml');
+      expect(res.body.toString('utf8')).toContain('Alice &lt;Dev&gt;');
+      expect(res.body.toString('utf8')).toContain('14 holders');
+      expect(res.body.toString('utf8')).toContain('27.5');
       const svg = res.text ?? res.body.toString('utf8');
       expect(svg).toContain('Alice &lt;Dev&gt;');
       expect(svg).toContain('14 holders');
@@ -125,6 +128,7 @@ describe('share HTTP routes and data loader', () => {
       const res = await request(app).get('/share/creators/unknown/image.png');
 
       expect(res.status).toBe(404);
+      expect(res.body.toString('utf8')).toContain('Creator not found');
       expect(res.text ?? res.body.toString('utf8')).toContain(
          'Creator not found'
       );
@@ -136,6 +140,7 @@ describe('share HTTP routes and data loader', () => {
       expect(res.status).toBe(200);
       expect(res.headers['content-type']).toContain('svg+xml');
       expect(res.headers['cache-control']).toBe('public, max-age=86400');
+      expect(res.body.toString('utf8')).toContain('Access Layer');
       expect(res.text ?? res.body.toString('utf8')).toContain('Access Layer');
    });
 

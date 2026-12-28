@@ -6,6 +6,8 @@ Before changing this pipeline, review [Indexer Contributor Expectations](./CONTR
 
 For the end-to-end architecture including the polling actor and write path, see [Indexer Architecture](./ARCHITECTURE.md).
 
+To register a new event type in the staged pipeline, see [Adding an Indexer Event Handler](./ADDING_A_HANDLER.md).
+
 ## 1. Deduplication
 
 Before processing a batch of events, they should be deduped based on their unique identifier on the chain: `transactionHash` and `eventIndex`.
