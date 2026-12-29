@@ -30,6 +30,8 @@ export const ErrorCode = {
    MISSING_IDEMPOTENCY_KEY: 'missing_idempotency_key',
    REQUEST_IN_PROGRESS: 'request_in_progress',
    NOT_IMPLEMENTED: 'NOT_IMPLEMENTED',
+   BID_TOO_LOW: 'BID_TOO_LOW',
+   SPOTLIGHT_EPOCH_NOT_ACTIVE: 'SPOTLIGHT_EPOCH_NOT_ACTIVE',
    ALREADY_VOTED: 'AlreadyVoted',
    VOTING_CLOSED: 'VotingClosed',
    LEGS_EMPTY: 'legs_empty',

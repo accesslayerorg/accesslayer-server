@@ -215,6 +215,14 @@ import {
    KeyNotFoundError as GateKeyNotFoundError,
 } from './key-gate-config.service';
 
+import {
+   placeSpotlightBid,
+   getSpotlightBidsForCurrentEpoch,
+   getMySpotlightBidForCurrentEpoch,
+   BidTooLowError,
+   SpotlightEpochNotActiveError,
+} from './spotlight-bids.service';
+
 const priceHistoryQuerySchema = z.object({
    from: z.string().datetime(),
    to: z.string().datetime(),
@@ -1211,6 +1219,74 @@ router.get('/:keyId/auction/bids', async (req, res, next) => {
       if (!result) return sendNotFound(res, 'Auction');
       sendSuccess(res, result);
    } catch (error) {
+      next(error);
+   }
+});
+
+const spotlightBidBodySchema = z.object({
+   amount: z
+      .string()
+      .trim()
+      .min(1, 'amount is required')
+      .max(32, 'amount is too large'),
+});
+
+router.post('/:keyId/spotlight/bids', requireJwtAuth, async (req: AuthenticatedRequest, res, next) => {
+   const parsed = spotlightBidBodySchema.safeParse(req.body);
+   if (!parsed.success) {
+      sendValidationError(res, 'Invalid bid payload', zodIssuesToDetails(parsed.error.issues));
+      return;
+   }
+   try {
+      const result = await placeSpotlightBid({
+         keyId: String(req.params.keyId),
+         wallet: req.user!.wallet,
+         amount: parsed.data.amount,
+      });
+      sendSuccess(res, result.bid, 201, 'Bid placed');
+   } catch (error) {
+      if (error instanceof KeyNotFoundError) {
+         sendNotFound(res, 'Key');
+         return;
+      }
+      if (error instanceof SpotlightEpochNotActiveError) {
+         sendError(res, 409, ErrorCode.SPOTLIGHT_EPOCH_NOT_ACTIVE, error.message);
+         return;
+      }
+      if (error instanceof BidTooLowError) {
+         sendError(res, 400, ErrorCode.BID_TOO_LOW, error.message);
+         return;
+      }
+      if (error instanceof Error && /amount/i.test(error.message)) {
+         sendValidationError(res, error.message);
+         return;
+      }
+      next(error);
+   }
+});
+
+router.get('/:keyId/spotlight/bids', async (req, res, next) => {
+   try {
+      const data = await getSpotlightBidsForCurrentEpoch(String(req.params.keyId));
+      sendSuccess(res, data);
+   } catch (error) {
+      if (error instanceof KeyNotFoundError) {
+         sendNotFound(res, 'Key');
+         return;
+      }
+      next(error);
+   }
+});
+
+router.get('/:keyId/spotlight/bids/me', requireJwtAuth, async (req: AuthenticatedRequest, res, next) => {
+   try {
+      const data = await getMySpotlightBidForCurrentEpoch(String(req.params.keyId), req.user!.wallet);
+      sendSuccess(res, data);
+   } catch (error) {
+      if (error instanceof KeyNotFoundError) {
+         sendNotFound(res, 'Key');
+         return;
+      }
       next(error);
    }
 });
