@@ -36,9 +36,22 @@ capture_artifacts() {
 
 trap capture_artifacts EXIT
 
-$COMPOSE up -d --build
-wait_toxi
-create_proxies
+start_stack() {
+  $COMPOSE up -d --build
+  wait_toxi
+  create_proxies
+}
+
+# `run-chaos.sh up` only starts the services and proxies, so the app can be
+# started against the proxied ports before the scenarios run.
+if [ "${1:-}" = "up" ]; then
+  start_stack
+  exit 0
+fi
+
+if [ "${CHAOS_STACK_READY:-}" != "1" ]; then
+  start_stack
+fi
 
 echo "== RPC outage 60s =="
 add_toxic soroban-rpc rpc-timeout timeout '{"timeout":60000}'
