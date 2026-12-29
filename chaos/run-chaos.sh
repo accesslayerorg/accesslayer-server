@@ -59,9 +59,14 @@ node "$ROOT/chaos/scenarios/rpc-outage.mjs" || { echo "rpc outage scenario faile
 rm_toxic soroban-rpc rpc-timeout
 
 echo "== DB disconnect =="
+# The disconnect lasts 5s (chaos/specs/db-disconnect.json); the scenario then
+# expects readiness to recover, so lift the toxic while it waits.
 add_toxic postgres db-reset reset_peer '{"timeout":1000}'
-node "$ROOT/chaos/scenarios/db-disconnect.mjs" || { echo "db disconnect scenario failed"; exit 1; }
+node "$ROOT/chaos/scenarios/db-disconnect.mjs" &
+DB_SCENARIO=$!
+sleep 5
 rm_toxic postgres db-reset
+wait "$DB_SCENARIO" || { echo "db disconnect scenario failed"; exit 1; }
 
 echo "== Redis outage =="
 add_toxic redis redis-timeout timeout '{"timeout":15000}'
