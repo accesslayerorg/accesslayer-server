@@ -37,7 +37,9 @@ capture_artifacts() {
 trap capture_artifacts EXIT
 
 start_stack() {
-  $COMPOSE up -d --build
+  # --wait blocks until Postgres passes its healthcheck, so the schema push
+  # and the app do not race the database start-up.
+  $COMPOSE up -d --build --wait
   wait_toxi
   create_proxies
 }
