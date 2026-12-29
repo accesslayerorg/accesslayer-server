@@ -18,7 +18,9 @@ services:
 
    mock-soroban-rpc:
       build:
-         context: .
+         # The Dockerfile copies chaos/mock-soroban-rpc/server.mjs, so the
+         # build context is the repository root (one level up from here).
+         context: ..
          dockerfile: chaos/mock-soroban-rpc/Dockerfile
       ports: ['18080:8080']
 
