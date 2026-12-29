@@ -40,3 +40,43 @@ model VestingClaimHistory {
   @@index([claimedAt(sort: Desc)])
   @@map("vesting_claim_history")
 }
+
+/// Timestamp-based key vesting allocation (#1535). One schedule per
+/// (key, wallet) pair. Amounts are stored as exact integer token units.
+model KeyVestingSchedule {
+  id              String   @id @default(cuid())
+  keyId           String
+  wallet          String
+  totalAmount     Decimal  @db.Decimal(38, 0)
+  cliffAt         DateTime
+  durationSeconds Int
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  claims          KeyVestingClaim[]
+
+  @@unique([keyId, wallet])
+  @@index([keyId])
+  @@index([wallet])
+  @@map("key_vesting_schedules")
+}
+
+/// One row per successful on-chain vesting release (#1535). The claimed
+/// amount for a schedule is the sum of its claim rows.
+model KeyVestingClaim {
+  id         String   @id @default(cuid())
+  scheduleId String
+  keyId      String
+  wallet     String
+  amount     Decimal  @db.Decimal(38, 0)
+  txHash     String
+  ledger     Int?
+  claimedAt  DateTime @default(now())
+
+  schedule   KeyVestingSchedule @relation(fields: [scheduleId], references: [id], onDelete: Cascade)
+
+  @@index([scheduleId])
+  @@index([keyId, wallet])
+  @@index([txHash])
+  @@map("key_vesting_claims")
+}

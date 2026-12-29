@@ -2,7 +2,7 @@
 
 Generated from [prisma/schema](../../prisma/schema). Run `pnpm docs:data-model` to regenerate.
 
-<!-- Schema SHA-256: f97b0f0195bffa622e07e49f78a3b574042e35f19a4141f963f724150e9d9ba9 -->
+<!-- Schema SHA-256: afe32215213e0b9fdd87d28a4beb136809c9c001fcae002fc0df48aa151f4376 -->
 
 ## Domains
 
@@ -5965,6 +5965,52 @@ One row per successful on-chain VestingClaimed event (or optimistic claim). Lets
 - `@@index([keyId, wallet])`
 - `@@index([claimedAt(sort: Desc)])`
 - `@@map("vesting_claim_history")`
+
+### KeyVestingSchedule
+
+Timestamp-based key vesting allocation (#1535). One schedule per (key, wallet) pair. Amounts are stored as exact integer token units.
+
+| Field | Type | Attributes | Description |
+| --- | --- | --- | --- |
+| `id` | `String` | `@id @default(cuid())` |  |
+| `keyId` | `String` |  |  |
+| `wallet` | `String` |  |  |
+| `totalAmount` | `Decimal` | `@db.Decimal(38, 0)` |  |
+| `cliffAt` | `DateTime` |  |  |
+| `durationSeconds` | `Int` |  |  |
+| `createdAt` | `DateTime` | `@default(now())` |  |
+| `updatedAt` | `DateTime` | `@updatedAt` |  |
+| `claims` | [`KeyVestingClaim[]`](#keyvestingclaim) |  |  |
+
+**Model attributes**
+
+- `@@unique([keyId, wallet])`
+- `@@index([keyId])`
+- `@@index([wallet])`
+- `@@map("key_vesting_schedules")`
+
+### KeyVestingClaim
+
+One row per successful on-chain vesting release (#1535). The claimed amount for a schedule is the sum of its claim rows.
+
+| Field | Type | Attributes | Description |
+| --- | --- | --- | --- |
+| `id` | `String` | `@id @default(cuid())` |  |
+| `scheduleId` | `String` |  |  |
+| `keyId` | `String` |  |  |
+| `wallet` | `String` |  |  |
+| `amount` | `Decimal` | `@db.Decimal(38, 0)` |  |
+| `txHash` | `String` |  |  |
+| `ledger` | `Int?` |  |  |
+| `claimedAt` | `DateTime` | `@default(now())` |  |
+| `schedule` | [`KeyVestingSchedule`](#keyvestingschedule) | `@relation(fields: [scheduleId], references: [id], onDelete: Cascade)` |  |
+
+**Model attributes**
+
+- `@@index([scheduleId])`
+- `@@index([keyId, wallet])`
+- `@@index([txHash])`
+- `@@map("key_vesting_claims")`
 
 ## volume-discount.prisma
 
