@@ -14,7 +14,7 @@ Install these before cloning:
 | :------------- | :--------------------------------- | :-------------------------------------------------------------------------------------------------------------------------------------- |
 | **Node.js**    | 20.x (see `.nvmrc`)                | CI reads `.nvmrc`; other versions fail at install. Run `nvm use`.                                                                       |
 | **pnpm**       | 10.x (repo pins `10.6.5`)          | The repo enforces pnpm — `npm install` and `yarn` are rejected by a preinstall guard. Install via `corepack enable` or `npm i -g pnpm`. |
-| **Docker**     | Any recent version with Compose v2 | Used to run the local PostgreSQL container. Not needed if you point `DATABASE_URL` at your own PostgreSQL 16 instance.                  |
+| **Docker**     | Any recent version with Compose v2 | Used to run the local PostgreSQL and Redis containers. Not needed if you point the URLs at your own instances.                          |
 | **PostgreSQL** | 16 (via Docker)                    | `docker-compose.yml` ships `postgres:16-alpine` preconfigured to match `.env.example`. No manual install needed when using Docker.      |
 | **Git**        | Any recent version                 | —                                                                                                                                       |
 
@@ -25,7 +25,7 @@ No account, API key, or funded wallet is required. The public testnet endpoints 
 - Horizon: `https://horizon-testnet.stellar.org`
 - Soroban RPC: `https://soroban-testnet.stellar.org`
 
-These two URLs (`STELLAR_HORIZON_URL`, `STELLAR_SOROBAN_RPC_URL`) are consumed by the **external indexer worker**, not by this server's request path — see [Starting the indexer](#4-starting-the-indexer) below. You can develop and test the API server without ever contacting the Stellar network.
+These two URLs (`STELLAR_HORIZON_URL`, `STELLAR_SOROBAN_RPC_URL`) are read by this server's Horizon probe and health checks, and by the **external indexer worker** — see [Starting the indexer](#4-starting-the-indexer) below. You can develop and test the API server without ever contacting the Stellar network, though `GET /api/v1/health` reports `horizon` as `degraded` if it cannot reach the testnet endpoint.
 
 ---
 
@@ -55,7 +55,9 @@ cp .env.example .env
 ```
 
 > [!IMPORTANT]
-> The server **refuses to start** while any of the required variables below is empty — startup fails with `MissingRequiredEnvError` naming the missing keys. `.env.example` intentionally ships them blank, so you must fill them in once after copying.
+> The server **refuses to start** while any of the required variables below is empty — startup fails with `MissingRequiredEnvError` naming the missing keys. `.env.example` ships the third-party credential variables blank, so you must fill them in once after copying.
+
+The required variables are `DATABASE_URL`, `GMAIL_USER`, `GMAIL_APP_PASSWORD`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `BACKEND_URL`, `FRONTEND_URL`, `PUBLIC_SITE_URL`, `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET`, and `PAYSTACK_SECRET_KEY`. The URLs and `DATABASE_URL` already have working local defaults in `.env.example`.
 
 For local development you do **not** need real third-party accounts. Any non-empty placeholder value satisfies startup validation:
 
@@ -72,7 +74,7 @@ PAYSTACK_SECRET_KEY=sk_test_localdev_placeholder
 
 With placeholders, the server boots and all core flows work (creator list, profiles, health, ownership checks). Only the features that call the corresponding provider need real credentials: email sending (Gmail), Google OAuth sign-in, image uploads (Cloudinary), and payments (Paystack).
 
-Everything else in `.env.example` — `DATABASE_URL`, `PORT`, the Stellar URLs, feature flags — already has a working local default. See the [Configuration Guide](./configuration.md) for the full variable reference and validation rules.
+Everything else in `.env.example` — `DATABASE_URL`, `PORT`, the Stellar URLs, feature flags — already has a working local default. See the [Configuration Guide](./configuration.md) for the full variable reference and validation rules, and [docs/ENVIRONMENT_VARIABLES.md](./ENVIRONMENT_VARIABLES.md) for the complete variable list.
 
 ### Step 4 — Start the database
 
@@ -82,13 +84,21 @@ pnpm db:up
 
 This starts the `accesslayer-postgres` container (PostgreSQL 16) on port `5432`. The default `DATABASE_URL` in `.env.example` matches it exactly, so no edits are needed.
 
-The container creates the `accesslayer` database for the `postgres` user (password `postgres`) and its healthcheck uses those same configured values. Tests use a separate database:
+The container creates the `accesslayer` database for the `postgres` user (password `postgres`) and its healthcheck uses those same configured values.
+
+Redis is optional for basic API work: the server degrades to cache misses when Redis is down. To run Redis locally and get a healthy `GET /api/v1/health` response, start the Redis service too:
+
+```bash
+docker compose up -d redis   # accesslayer-redis on port 6379
+```
+
+Tests use a separate database:
 
 ```bash
 pnpm db:test:up   # accesslayer-postgres-test on port 5433, database accesslayer_test
 ```
 
-Set `TEST_DATABASE_URL=postgresql://postgres:postgres@localhost:5433/accesslayer_test` to point tests at it. To wipe the development database volume and start clean, run `pnpm db:reset` (this deletes all local data).
+Set `DATABASE_URL=postgresql://postgres:postgres@localhost:5433/accesslayer_test` to point tests at it (or set `TEST_DATABASE_URL` to the same value if your test runner reads that). To wipe the development database volume and start clean, run `pnpm db:reset` (this deletes all local data).
 
 Useful companions: `pnpm db:logs` (follow logs), `pnpm db:down` (stop).
 
@@ -108,7 +118,7 @@ Re-run this whenever any file under `prisma/schema/` changes.
 pnpm migrate
 ```
 
-This applies every migration under `prisma/schema/migrations/` to your local database. See [Database Migrations](./database-migrations.md) for naming conventions and rollback workflows.
+This applies every migration under `prisma/schema/migrations/` to your local database. See [Database Migrations](./migrations.md) for naming conventions, zero-downtime rules, and rollback workflows.
 
 ### Step 7 — Seed the database
 
@@ -135,7 +145,7 @@ pnpm build
 pnpm start
 ```
 
-A healthy boot logs, in order: the indexer feature-flag check passing, `Connected to database`, the connection-pool and config summaries, and finally:
+A healthy boot logs the indexer feature-flag check, `Connected to database`, `Connected to Redis`, the connection-pool and config summaries, and finally:
 
 ```
 Server running on port 3000
@@ -143,18 +153,24 @@ Server running on port 3000
 
 The API is now available at `http://localhost:3000` under the `/api/v1` prefix.
 
+Interactive docs:
+
+- `http://localhost:3000/api-docs` — tspec-generated API reference.
+- `http://localhost:3000/api/v1/docs` — Swagger UI for the OpenAPI spec (available outside production; set `DOCS_ENABLED=true` to force it on in production).
+- `http://localhost:3000/api/v1/openapi.json` — the OpenAPI JSON document (always served).
+
 ---
 
 ## 4. Starting the indexer
 
-The Stellar polling loop is **not part of this server process** — it runs as a separate external worker that polls Soroban/Horizon RPC, delivers `ChainEvent` batches to the ingestion services in this repo, advances the ledger cursor, and reports liveness to this server. There is no `pnpm indexer` script in this repository; the worker starts from its own repository/deployment. See [Indexer Architecture](./indexer/ARCHITECTURE.md) for the full pipeline.
+The Stellar polling loop is **not part of this server process** — it runs as a separate external worker that polls Soroban/Horizon RPC, delivers `ChainEvent` batches to the ingestion services in this repo, advances the ledger cursor, and reports liveness to this server. There is no `pnpm indexer` or `pnpm start:indexer` script in this repository; the worker starts from its own repository/deployment. See [Indexer Architecture](./indexer/ARCHITECTURE.md) for the full pipeline.
 
 What this means locally:
 
 - The API server runs fine **without** the indexer. Every flow covered by the seed data works with no worker running.
 - `GET /api/v1/health/indexer` reports `"status": "unknown"` until a heartbeat is recorded — that is the expected state on a fresh local environment, and it returns `200`.
 
-To exercise the indexer health path without the external worker, simulate a heartbeat against the running API server:
+To exercise the indexer health path without the external worker, set `INTERNAL_SERVICE_KEY` in `.env` and simulate a heartbeat against the running API server:
 
 ```bash
 curl -X POST http://localhost:3000/api/v1/health/indexer/heartbeat \
@@ -177,23 +193,30 @@ Run these checks with the dev server running. All commands assume the default po
 curl http://localhost:3000/api/v1/health
 ```
 
-Expected response (`200`):
+The endpoint probes PostgreSQL, Redis, and Stellar Horizon. Expected response (`200`) when all three are reachable:
 
 ```json
 {
    "success": true,
-   "message": "OK",
-   "timestamp": "2026-07-20T10:30:00.000Z"
+   "status": "ok",
+   "timestamp": "2026-07-20T10:30:00.000Z",
+   "checks": [
+      { "name": "database", "status": "ok", "latencyMs": 3 },
+      { "name": "redis", "status": "ok", "latencyMs": 1 },
+      { "name": "horizon", "status": "ok", "latencyMs": 40 }
+   ]
 }
 ```
 
-To confirm the database connection specifically, use the readiness probe — `200` with every check `"ok"` means the server can reach Postgres:
+If Redis is not running or Horizon is unreachable, the response is `503` with `"status": "degraded"` and a `degraded` list naming the failed dependencies. Start Redis with `docker compose up -d redis` and check your network connection to resolve it.
+
+To confirm the database connection specifically, use the readiness probe — `200` with every check `"ok"` means the server can reach Postgres and cache config is valid:
 
 ```bash
 curl http://localhost:3000/api/v1/health/ready
 ```
 
-See [Health and Readiness Endpoints](./health-endpoints.md) for all four health contracts.
+See [Health and Readiness Endpoints](./health-endpoints.md) for all health contracts.
 
 ### 5.2 First creator list response
 
@@ -229,10 +252,26 @@ An empty `items` array with `"total": 0` still confirms the server and database 
 ```bash
 pnpm lint
 pnpm build
+pnpm check:docs
 pnpm test
 ```
 
-All three passing on a clean clone confirms your toolchain matches CI.
+All passing on a clean clone confirms your toolchain matches CI. See [CONTRIBUTING.md](../CONTRIBUTING.md) for the full list of CI checks and test commands.
+
+---
+
+## 6. Database commands
+
+| Command           | Description                                        |
+| :---------------- | :------------------------------------------------- |
+| `pnpm db:up`      | Start the PostgreSQL container                     |
+| `pnpm db:test:up` | Start the test PostgreSQL container on port 5433   |
+| `pnpm db:down`    | Stop the Compose services                          |
+| `pnpm db:reset`   | Delete the local volume and start PostgreSQL again |
+| `pnpm db:logs`    | Follow PostgreSQL logs                             |
+| `pnpm migrate`    | Apply migrations (`prisma migrate dev`)            |
+| `pnpm studio`     | Open Prisma Studio                                 |
+| `pnpm generate`   | Regenerate the Prisma client                       |
 
 ---
 
@@ -244,17 +283,20 @@ All three passing on a clean clone confirms your toolchain matches CI.
 | `Use pnpm for this repository. Run: pnpm install`                    | You ran npm or yarn. Use pnpm.                                                                                                                                                |
 | `P1001: Can't reach database server at localhost:5432`               | Postgres is not running. Run `pnpm db:up` and wait for the container health check, or verify your own instance and `DATABASE_URL`.                                            |
 | Port `5432` already in use when starting the container               | Another Postgres is bound to `5432`. Stop it, or change the port mapping in `docker-compose.yml` **and** the port in `DATABASE_URL`.                                          |
+| Port `3000` already in use                                           | Set `PORT=3001` in `.env` and restart the server.                                                                                                                             |
 | `@prisma/client did not initialize yet` or missing Prisma types      | The client was never generated or is stale. Run `pnpm generate` (again after every schema change).                                                                            |
 | Migration checksum/drift errors on startup                           | Local schema has drifted. Run `pnpm exec prisma migrate status` to inspect; a destructive local reset is `pnpm exec prisma migrate reset --force` (drops data), then re-seed. |
 | `GET /api/v1/health/indexer` returns `"unknown"`                     | Expected locally — no indexer worker has recorded a heartbeat. See [Starting the indexer](#4-starting-the-indexer).                                                           |
+| `GET /api/v1/health` returns `503` with `redis` degraded             | Redis is not running. Start it with `docker compose up -d redis`.                                                                                                             |
 
 ---
 
 ## Related documentation
 
+- [Documentation index](./README.md) — all guides in this repository
 - [Configuration Guide](./configuration.md) — full environment variable reference
 - [Local seed and fixture guide](./contributor-seed.md) — seeded accounts and example requests
-- [Database Migrations](./database-migrations.md) — migration naming, status, rollback
+- [Database Migrations](./migrations.md) — migration naming, zero-downtime rules, status, rollback
 - [Health and Readiness Endpoints](./health-endpoints.md) — endpoint contracts used in verification
 - [Indexer Architecture](./indexer/ARCHITECTURE.md) — how the external worker feeds this server
 - [CONTRIBUTING.md](../CONTRIBUTING.md) — contribution workflow and test expectations

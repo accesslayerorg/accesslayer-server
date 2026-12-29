@@ -9,7 +9,7 @@ The Access Layer server uses a layered configuration system with clear source pr
 Configuration values are resolved in the following order (highest to lowest priority):
 
 1. **Environment Variables** (`.env` file or system environment)
-2. **Schema Defaults** (defined in `src/config.ts`)
+2. **Schema Defaults** (defined in `src/config.schema.ts` and `src/config/*.schema.ts`)
 3. **Validation Failure** (startup fails if required values are missing)
 
 ### Precedence Rules
@@ -103,6 +103,7 @@ These values **must** be provided via environment variables:
 | `GOOGLE_CLIENT_SECRET`  | string | Google OAuth client secret      |
 | `BACKEND_URL`           | URL    | Backend server URL              |
 | `FRONTEND_URL`          | URL    | Frontend application URL        |
+| `PUBLIC_SITE_URL`       | URL    | Public website origin           |
 | `CLOUDINARY_CLOUD_NAME` | string | Cloudinary cloud name           |
 | `CLOUDINARY_API_KEY`    | string | Cloudinary API key              |
 | `CLOUDINARY_API_SECRET` | string | Cloudinary API secret           |
@@ -114,70 +115,41 @@ These values **must** be provided via environment variables:
 
 These values have defaults and can be overridden:
 
-| Variable                                      | Type    | Default                             | Description                           |
-| --------------------------------------------- | ------- | ----------------------------------- | ------------------------------------- |
-| `PORT`                                        | number  | `3000`                              | Server port                           |
-| `MODE`                                        | enum    | `development`                       | Environment mode                      |
-| `DB_QUERY_TIMEOUT_MS`                         | number  | `5000`                              | Prisma query timeout in ms            |
-| `APP_SECRET`                                  | string  | (dev key)                           | Secret for signing/encryption         |
-| `API_VERSION`                                 | string  | `1.0.0`                             | API version string                    |
-| `ENABLE_RESPONSE_TIMING`                      | boolean | `true`                              | Enable timing headers                 |
-| `ENABLE_API_VERSION_HEADER`                   | boolean | `true`                              | Enable version header                 |
-| `ENABLE_SCHEMA_VERSION_HEADER`                | boolean | `true`                              | Enable schema header                  |
-| `ENABLE_REQUEST_LOGGING`                      | boolean | `true`                              | Enable request logging                |
-| `INDEXER_JITTER_FACTOR`                       | number  | `0.1`                               | Jitter factor (0-1)                   |
-| `BACKGROUND_JOB_LOCK_TTL_MS`                  | number  | `300000`                            | Job lock TTL (5 min)                  |
-| `CREATOR_LIST_SLOW_QUERY_THRESHOLD_MS`        | number  | `500`                               | Slow query threshold                  |
-| `INDEXER_CURSOR_STALE_AGE_WARNING_MS`         | number  | `300000`                            | Stale cursor warning (5 min)          |
-| `INDEXER_HEARTBEAT_STALE_THRESHOLD_MS`        | number  | `300000`                            | Heartbeat stale threshold             |
-| `ENABLE_INDEXER_DEDUPE`                       | boolean | `true`                              | Enable dedupe guard                   |
-| `ENABLE_INDEXER_DLQ`                          | boolean | `true`                              | Enable indexer dead-lettering         |
-| `ENABLE_INDEXER_CURSOR_STALENESS_WARNING`     | boolean | `true`                              | Warn on stale cursors                 |
-| `STELLAR_NETWORK`                             | enum    | `testnet`                           | Stellar network selection             |
-| `STELLAR_HORIZON_URL`                         | URL     | testnet URL                         | Horizon endpoint                      |
-| `STELLAR_SOROBAN_RPC_URL`                     | URL     | testnet URL                         | Soroban RPC endpoint                  |
+| Variable                                      | Type    | Default                             | Description                                                               |
+| --------------------------------------------- | ------- | ----------------------------------- | ------------------------------------------------------------------------- |
+| `PORT`                                        | number  | `3000`                              | Server port                                                               |
+| `MODE`                                        | enum    | `development`                       | Environment mode                                                          |
+| `DB_QUERY_TIMEOUT_MS`                         | number  | `5000`                              | Prisma query timeout in ms                                                |
+| `APP_SECRET`                                  | string  | (dev key)                           | Secret for signing/encryption                                             |
+| `API_VERSION`                                 | string  | `1.0.0`                             | API version string                                                        |
+| `ENABLE_RESPONSE_TIMING`                      | boolean | `true`                              | Enable timing headers                                                     |
+| `ENABLE_API_VERSION_HEADER`                   | boolean | `true`                              | Enable version header                                                     |
+| `ENABLE_SCHEMA_VERSION_HEADER`                | boolean | `true`                              | Enable schema header                                                      |
+| `ENABLE_REQUEST_LOGGING`                      | boolean | `true`                              | Enable request logging                                                    |
+| `INDEXER_JITTER_FACTOR`                       | number  | `0.1`                               | Jitter factor (0-1)                                                       |
+| `BACKGROUND_JOB_LOCK_TTL_MS`                  | number  | `300000`                            | Job lock TTL (5 min)                                                      |
+| `CREATOR_LIST_SLOW_QUERY_THRESHOLD_MS`        | number  | `500`                               | Slow query threshold                                                      |
+| `INDEXER_CURSOR_STALE_AGE_WARNING_MS`         | number  | `300000`                            | Stale cursor warning (5 min)                                              |
+| `INDEXER_HEARTBEAT_STALE_THRESHOLD_MS`        | number  | `300000`                            | Heartbeat stale threshold                                                 |
+| `ENABLE_INDEXER_DEDUPE`                       | boolean | `true`                              | Enable dedupe guard                                                       |
+| `ENABLE_INDEXER_DLQ`                          | boolean | `true`                              | Enable indexer dead-lettering                                             |
+| `ENABLE_INDEXER_CURSOR_STALENESS_WARNING`     | boolean | `true`                              | Warn on stale cursors                                                     |
+| `STELLAR_NETWORK`                             | enum    | `testnet`                           | Stellar network selection                                                 |
+| `STELLAR_HORIZON_URL`                         | URL     | testnet URL                         | Horizon endpoint                                                          |
+| `STELLAR_SOROBAN_RPC_URL`                     | URL     | testnet URL                         | Soroban RPC endpoint                                                      |
 | `ORDER_KEEPER_PROFIT_MARGIN_BPS`              | number  | `1000`                              | Minimum keeper reward premium over estimated fees in basis points (#1279) |
-| `OWNERSHIP_SNAPSHOT_TABLE_NAME`               | string  | `creator_ownership_snapshots`       | Snapshot table name                   |
-| `OWNERSHIP_SNAPSHOT_CLEANUP_DRY_RUN`          | boolean | `true`                              | Log deletes without executing         |
-| `OWNERSHIP_SNAPSHOT_RETENTION_DAYS`           | number  | `30`                                | Retention window in days              |
-| `OWNERSHIP_SNAPSHOT_CLEANUP_ENABLED`          | boolean | `false`                             | Enable cleanup scheduler              |
-| `OWNERSHIP_SNAPSHOT_CLEANUP_INTERVAL_MINUTES` | number  | `60`                                | Cleanup scheduler interval            |
-| `PAYSTACK_PUBLIC_KEY`                         | string  | (optional)                          | Paystack public key                   |
-| `PINATA_GATEWAY_URL`                          | URL     | `https://gateway.pinata.cloud/ipfs` | IPFS gateway base for creator avatars |
-| Variable                                      | Type    | Default                       | Description                   |
-| --------------------------------------------- | ------- | ----------------------------- | ----------------------------- |
-| `PORT`                                        | number  | `3000`                        | Server port                   |
-| `MODE`                                        | enum    | `development`                 | Environment mode              |
-| `DB_QUERY_TIMEOUT_MS`                         | number  | `5000`                        | Prisma query timeout in ms    |
-| `APP_SECRET`                                  | string  | (dev key)                     | Secret for signing/encryption |
-| `API_VERSION`                                 | string  | `1.0.0`                       | API version string            |
-| `ENABLE_RESPONSE_TIMING`                      | boolean | `true`                        | Enable timing headers         |
-| `ENABLE_API_VERSION_HEADER`                   | boolean | `true`                        | Enable version header         |
-| `ENABLE_SCHEMA_VERSION_HEADER`                | boolean | `true`                        | Enable schema header          |
-| `ENABLE_REQUEST_LOGGING`                      | boolean | `true`                        | Enable request logging        |
-| `INDEXER_JITTER_FACTOR`                       | number  | `0.1`                         | Jitter factor (0-1)           |
-| `BACKGROUND_JOB_LOCK_TTL_MS`                  | number  | `300000`                      | Job lock TTL (5 min)          |
-| `CREATOR_LIST_SLOW_QUERY_THRESHOLD_MS`        | number  | `500`                         | Slow query threshold          |
-| `INDEXER_CURSOR_STALE_AGE_WARNING_MS`         | number  | `300000`                      | Stale cursor warning (5 min)  |
-| `INDEXER_HEARTBEAT_STALE_THRESHOLD_MS`        | number  | `300000`                      | Heartbeat stale threshold     |
-| `ENABLE_INDEXER_DEDUPE`                       | boolean | `true`                        | Enable dedupe guard           |
-| `ENABLE_INDEXER_DLQ`                          | boolean | `true`                        | Enable indexer dead-lettering |
-| `ENABLE_INDEXER_CURSOR_STALENESS_WARNING`     | boolean | `true`                        | Warn on stale cursors         |
-| `STELLAR_NETWORK`                             | enum    | `testnet`                     | Stellar network selection     |
-| `STELLAR_HORIZON_URL`                         | URL     | testnet URL                   | Horizon endpoint              |
-| `STELLAR_SOROBAN_RPC_URL`                     | URL     | testnet URL                   | Soroban RPC endpoint          |
-| `ORDER_KEEPER_PROFIT_MARGIN_BPS`              | number  | 1000                          | Minimum keeper reward premium over estimated fees in basis points (#1279) |
-| `SOROBAN_SUBMIT_MAX_ATTEMPTS`                 | number  | 3                             | Max submit attempts for transient failures (#899) |
-| `SOROBAN_SUBMIT_BASE_DELAY_MS`                | number  | 1000                          | Submit retry backoff base delay (#899)            |
-| `SOROBAN_SUBMIT_MAX_DELAY_MS`                 | number  | 15000                         | Submit retry backoff cap (#899)                   |
-| `SOROBAN_POLL_INTERVAL_MS`                    | number  | 5000                          | Confirmation polling interval (#899)              |
-| `SOROBAN_POLL_TIMEOUT_MS`                     | number  | 120000                        | Confirmation polling budget (#899)                |
-| `OWNERSHIP_SNAPSHOT_TABLE_NAME`               | string  | `creator_ownership_snapshots` | Snapshot table name           |
-| `OWNERSHIP_SNAPSHOT_CLEANUP_DRY_RUN`          | boolean | `true`                        | Log deletes without executing |
-| `OWNERSHIP_SNAPSHOT_RETENTION_DAYS`           | number  | `30`                          | Retention window in days      |
-| `OWNERSHIP_SNAPSHOT_CLEANUP_ENABLED`          | boolean | `false`                       | Enable cleanup scheduler      |
-| `OWNERSHIP_SNAPSHOT_CLEANUP_INTERVAL_MINUTES` | number  | `60`                          | Cleanup scheduler interval    |
-| `PAYSTACK_PUBLIC_KEY`                         | string  | (optional)                    | Paystack public key           |
+| `OWNERSHIP_SNAPSHOT_TABLE_NAME`               | string  | `creator_ownership_snapshots`       | Snapshot table name                                                       |
+| `OWNERSHIP_SNAPSHOT_CLEANUP_DRY_RUN`          | boolean | `true`                              | Log deletes without executing                                             |
+| `OWNERSHIP_SNAPSHOT_RETENTION_DAYS`           | number  | `30`                                | Retention window in days                                                  |
+| `OWNERSHIP_SNAPSHOT_CLEANUP_ENABLED`          | boolean | `false`                             | Enable cleanup scheduler                                                  |
+| `OWNERSHIP_SNAPSHOT_CLEANUP_INTERVAL_MINUTES` | number  | `60`                                | Cleanup scheduler interval                                                |
+| `PAYSTACK_PUBLIC_KEY`                         | string  | (optional)                          | Paystack public key                                                       |
+| `PINATA_GATEWAY_URL`                          | URL     | `https://gateway.pinata.cloud/ipfs` | IPFS gateway base for creator avatars                                     |
+| `SOROBAN_SUBMIT_MAX_ATTEMPTS`                 | number  | `3`                                 | Max submit attempts for transient failures (#899)                         |
+| `SOROBAN_SUBMIT_BASE_DELAY_MS`                | number  | `1000`                              | Submit retry backoff base delay (#899)                                    |
+| `SOROBAN_SUBMIT_MAX_DELAY_MS`                 | number  | `15000`                             | Submit retry backoff cap (#899)                                           |
+| `SOROBAN_POLL_INTERVAL_MS`                    | number  | `5000`                              | Confirmation polling interval (#899)                                      |
+| `SOROBAN_POLL_TIMEOUT_MS`                     | number  | `120000`                            | Confirmation polling budget (#899)                                        |
 
 **Startup Behavior:** Uses default if not provided in environment.
 
@@ -320,8 +292,10 @@ PORT: z.coerce.number().default(3000);
 
 ### Boolean Coercion
 
+Boolean variables use the `booleanCoerce` helper in `src/config.schema.ts`. It treats the string values `true` and `1` as `true`, and `false` and `0` as `false`, before falling back to `z.coerce.boolean()`.
+
 ```typescript
-ENABLE_RESPONSE_TIMING: z.coerce.boolean().default(true);
+ENABLE_RESPONSE_TIMING: booleanCoerce.default(true);
 ```
 
 **Examples:**
@@ -518,11 +492,13 @@ node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
 
 ### Primary Files
 
-| File            | Purpose                     | Version Control |
-| --------------- | --------------------------- | --------------- |
-| `.env`          | Local environment variables | ❌ Gitignored   |
-| `.env.example`  | Template with defaults      | ✅ Committed    |
-| `src/config.ts` | Schema and validation       | ✅ Committed    |
+| File                     | Purpose                                              | Version Control |
+| ------------------------ | ---------------------------------------------------- | --------------- |
+| `.env`                   | Local environment variables                          | ❌ Gitignored   |
+| `.env.example`           | Template with defaults                               | ✅ Committed    |
+| `src/config.schema.ts`   | Root Zod schema and validation                       | ✅ Committed    |
+| `src/config/*.schema.ts` | Domain sub-schemas (server, auth, database, …)       | ✅ Committed    |
+| `src/config.ts`          | Loads `.env`, validates required vars, parses schema | ✅ Committed    |
 
 ### Configuration Flow
 
@@ -544,7 +520,7 @@ Application code
 
 ### 1. Add to Schema
 
-Edit `src/config.ts`:
+Edit `src/config.schema.ts` (or the matching domain sub-schema under `src/config/`):
 
 ```typescript
 export const envSchema = z.object({

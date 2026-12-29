@@ -125,6 +125,8 @@ Every error response is a JSON object with the following fields:
 
 ### 429 Rate Limited
 
+Guards that return `ErrorCode.RATE_LIMIT` use the standard envelope:
+
 ```json
 {
    "success": false,
@@ -135,6 +137,8 @@ Every error response is a JSON object with the following fields:
    }
 }
 ```
+
+Requests rejected by the express-rate-limit middlewares (global, auth, embed, and fiat rates) use a different body with top-level `type: "RATE_LIMIT_EXCEEDED"`, `retryAfterSeconds`, and `timestamp` fields. See [Rate Limiting](./rate-limiting.md) for that shape.
 
 ### 500 Internal Server Error
 

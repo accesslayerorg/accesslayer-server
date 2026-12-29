@@ -25,7 +25,6 @@ import { z } from 'zod';
  * side-effect in `config.ts`.
  *
  * See docs/configuration.md for complete documentation.
- * See docs/CONFIG_SOURCE_PRECEDENCE.md for visual reference.
  * See docs/ENVIRONMENT_VARIABLES.md for the full variable reference.
  */
 /**

@@ -29,6 +29,7 @@
       "format": "prettier --write .",
       "format:check": "prettier --check .",
       "check:dependencies": "node scripts/check-dependencies.mjs",
+      "check:docs": "node scripts/check-docs.mjs",
       "check:unused-dependencies": "node scripts/check-unused-dependencies.mjs",
       "smoke:api": "node scripts/smoke-api.mjs",
       "lint": "eslint . --ext .js,.ts,.jsx,.tsx",

@@ -216,8 +216,8 @@ Error codes are defined in `src/constants/error.constants.ts` and should be trea
 
 **When to use:**
 
-- Client has made too many requests in a time window
-- Rate limiting middleware has rejected the request
+- A non-limiter guard rejects a request, e.g. the relay or buy-cooldown middleware
+- The express-rate-limit middlewares do **not** use this envelope: they return `{ "type": "RATE_LIMIT_EXCEEDED", "message", "retryAfterSeconds", "timestamp" }` (see [Rate Limiting](./rate-limiting.md))
 
 **Example:**
 
@@ -285,6 +285,7 @@ Error codes are defined in `src/constants/error.constants.ts` and should be trea
 ```
 
 ---
+
 ### TOKEN_EXPIRY_TAMPERED
 
 **HTTP Status:** 401 Unauthorized

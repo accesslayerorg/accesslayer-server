@@ -164,26 +164,34 @@ Tests invalid parameter handling:
 ### Run All Creator Tests
 
 ```bash
-npm test -- creators
+pnpm test -- creators
 ```
 
 ### Run This Specific Test File
 
 ```bash
-npm test -- creator-feed-empty-filters.integration.test.ts
+pnpm test -- creator-feed-empty-filters.integration.test.ts
 ```
 
 ### Run with Coverage
 
 ```bash
-npm test -- --coverage creator-feed-empty-filters.integration.test.ts
+pnpm test -- --coverage creator-feed-empty-filters.integration.test.ts
 ```
 
 ### Run in Watch Mode
 
 ```bash
-npm test -- --watch creator-feed-empty-filters.integration.test.ts
+pnpm test -- --watch creator-feed-empty-filters.integration.test.ts
 ```
+
+### Run a single test by name
+
+```bash
+pnpm test -- -t "returns stable response envelope with items array"
+```
+
+The suite uses no database, so it runs after `pnpm install` and `pnpm generate` without Docker or PostgreSQL. All tests in the file should pass.
 
 ## Test Coverage
 

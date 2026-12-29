@@ -37,6 +37,9 @@ jobs:
          - name: Check Prisma data model reference
            run: pnpm docs:data-model --check
 
+         - name: Check documentation links and index
+           run: pnpm check:docs
+
          - name: Vesting calculation unit tests
            run: pnpm test --runInBand --runTestsByPath src/modules/vesting/vesting.service.test.ts
 
