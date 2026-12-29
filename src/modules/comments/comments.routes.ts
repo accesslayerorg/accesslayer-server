@@ -16,6 +16,7 @@ import {
    sendError,
 } from '../../utils/api-response.utils';
 import { ErrorCode } from '../../constants/error.constants';
+import { MAX_MENTIONS_PER_POST } from '../../utils/mentions';
 import { requireStellarSignature } from '../../middlewares/stellar-signature.middleware';
 import type { StellarSignedRequest } from '../../middlewares/stellar-signature.middleware';
 import {
@@ -51,6 +52,13 @@ function errorForService(err: unknown): { status: number; code: string; message:
    const msg = err instanceof Error ? err.message : String(err);
    if (msg === 'INVALID_PARENT') {
       return { status: 400, code: ErrorCode.VALIDATION_ERROR, message: 'Invalid parent comment' };
+   }
+   if (msg === 'TOO_MANY_MENTIONS') {
+      return {
+         status: 400,
+         code: ErrorCode.VALIDATION_ERROR,
+         message: `A comment can mention at most ${MAX_MENTIONS_PER_POST} handles`,
+      };
    }
    if (msg === 'REPLY_TO_REPLY') {
       return { status: 400, code: ErrorCode.VALIDATION_ERROR, message: 'Replies to replies are not allowed' };

@@ -7,6 +7,7 @@ import concentrationRouter from './concentration/concentration.routes';
 import keyLpRewardsRouter from './lp-rewards/lp-rewards.routes';
 import errorCatalogRouter from './error-catalog/error-catalog.routes';
 import accountRouter from './account/account.routes';
+import mentionsMeRouter from './mentions/mentions.routes';
 import tradeNotesRouter from './trade-notes/trade-notes.routes';
 import {
    disclosuresAdminRouter,
@@ -289,6 +290,7 @@ router.use('/me', routeBodySizeLimit('default'), accountRouter);
 
 // Private trade journal notes (#1315).
 router.use('/me', routeBodySizeLimit('default'), tradeNotesRouter);
+router.use('/me', routeBodySizeLimit('default'), mentionsMeRouter);
 
 // Risk disclosure acknowledgements (#1318).
 router.use('/disclosures', routeBodySizeLimit('default'), disclosuresRouter);

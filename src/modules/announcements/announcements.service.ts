@@ -6,6 +6,8 @@ import { logger } from '../../utils/logger.utils';
 import { emitAuditEvent } from '../../utils/audit.utils';
 import { checkCreatorProfileOwnership } from '../../utils/wallet-ownership.utils';
 import { getCoCreatorDetail } from '../co-creators/co-creators.service';
+import { MAX_MENTIONS_PER_POST, parseMentions } from '../../utils/mentions';
+import { MentionService } from '../mentions/mention.service';
 import {
    AnnouncementStatus,
    CreateAnnouncementInput,
@@ -179,6 +181,11 @@ export async function createAnnouncement(
 
    const resolvedKeyId = await resolveCreatorKeyId(keyId);
    const trimmedContent = input.content.trim();
+   if (parseMentions(trimmedContent).length > MAX_MENTIONS_PER_POST) {
+      throw new AnnouncementValidationError(
+         `An announcement can mention at most ${MAX_MENTIONS_PER_POST} handles`
+      );
+   }
    const now = new Date();
 
    let scheduledDate: Date | null = null;
@@ -204,6 +211,10 @@ export async function createAnnouncement(
          publishedAt,
       },
    });
+
+   if (parseMentions(trimmedContent).length > 0) {
+      await MentionService.record('announcement', created.id, trimmedContent);
+   }
 
    if (status === AnnouncementStatus.published) {
       const eventPayload: AnnouncementPublishedEvent = {
@@ -281,7 +292,13 @@ export async function updateAnnouncement(
       if (typeof input.content !== 'string' || !input.content.trim()) {
          throw new AnnouncementValidationError('Announcement content cannot be empty');
       }
-      updateData.content = input.content.trim();
+      const editedContent = input.content.trim();
+      if (parseMentions(editedContent).length > MAX_MENTIONS_PER_POST) {
+         throw new AnnouncementValidationError(
+            `An announcement can mention at most ${MAX_MENTIONS_PER_POST} handles`
+         );
+      }
+      updateData.content = editedContent;
    }
 
    // Check scheduledAt edit
@@ -293,6 +310,15 @@ export async function updateAnnouncement(
       where: { id },
       data: updateData,
    });
+
+   // An edit replaces the post's mentions. Posts with no @handles before or after never touch them.
+   if (
+      updateData.content !== undefined &&
+      (parseMentions(existing.content).length > 0 ||
+         parseMentions(updateData.content).length > 0)
+   ) {
+      await MentionService.record('announcement', updated.id, updated.content);
+   }
 
    if (updateData.status === AnnouncementStatus.cancelled) {
       void emitAuditEvent({
