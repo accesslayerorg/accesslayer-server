@@ -27,9 +27,9 @@ import { parseCreatorId } from '../../utils/creator-id.utils';
 import {
    creatorProfileExists,
    getCreatorProfile,
-} from '../creator/creator-profile.service';
+} from './creator-profile.service';
 import { MAX_PAGE_SIZE } from '../../constants/pagination.constants';
-import { StellarAddressSchema } from '../wallet/wallet.schemas';
+import { StellarAddressSchema } from '../wallets/wallet.schemas';
 import {
    fetchCreatorPortfolioKeys,
    findCreatorPortfolio,

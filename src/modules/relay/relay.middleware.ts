@@ -6,7 +6,7 @@ import type { Request, Response, NextFunction } from 'express';
 import { checkRelayRateLimit } from './relay.service';
 import { sendError } from '../../utils/api-response.utils';
 import { ErrorCode } from '../../constants/error.constants';
-import { StellarAddressSchema } from '../wallet/wallet.schemas';
+import { StellarAddressSchema } from '../wallets/wallet.schemas';
 
 export interface RelayRateLimitedRequest extends Request {
    relayWallet?: string;

@@ -1,6 +1,6 @@
 
 import { z } from 'zod';
-import { isValidStellarAddress } from '../wallet/wallet.utils';
+import { isValidStellarAddress } from '../wallets/wallet.utils';
 
 export const CreateAlertSchema = z
    .object({

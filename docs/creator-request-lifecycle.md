@@ -7,7 +7,7 @@ under `/api/v1/creators`.
 
 - `src/modules/creators/creators.routes.ts` registers the public creator list
   and stats routes.
-- `src/modules/creator/creator.routes.ts` keeps the legacy scaffolded creator
+- `src/modules/creators/creator.routes.ts` keeps the legacy scaffolded creator
   routes aligned with the same handler conventions.
 
 ## Request order

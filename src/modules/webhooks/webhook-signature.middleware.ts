@@ -1,6 +1,6 @@
 import type { Request, Response, NextFunction } from 'express';
 import { Keypair } from '@stellar/stellar-base';
-import { StellarAddressSchema } from '../wallet/wallet.schemas';
+import { StellarAddressSchema } from '../wallets/wallet.schemas';
 import { sendError } from '../../utils/api-response.utils';
 import { ErrorCode } from '../../constants/error.constants';
 import { prisma } from '../../utils/prisma.utils';

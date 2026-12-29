@@ -9,7 +9,7 @@ This document describes the centralized default field projection constants for c
 Previously, creator list queries had duplicated or missing field projections:
 
 - `src/modules/creators/creators.utils.ts` - No `select` clause (fetched all fields)
-- `src/modules/creator/creator.service.ts` - Had an `include` clause with user relation
+- `src/modules/creators/creator.service.ts` - Had an `include` clause with user relation
 
 This led to:
 
@@ -48,8 +48,8 @@ export const CREATOR_LIST_DEFAULT_SELECT = {
 ### Updated
 
 - `src/modules/creators/creators.utils.ts` - Added `select` clause using the constant
-- `src/modules/creator/creator.service.ts` - Replaced `include` with `select` using the constant
-- `src/modules/creator/creator.service.test.ts` - Updated test expectations and mock data
+- `src/modules/creators/creator.service.ts` - Replaced `include` with `select` using the constant
+- `src/modules/creators/creator.service.test.ts` - Updated test expectations and mock data
 
 ## Response Shape
 

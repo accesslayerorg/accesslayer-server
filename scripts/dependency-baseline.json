@@ -68,16 +68,6 @@
          "note": "Move cross-module HTTP wiring to the router composition layer."
       },
       {
-         "edge": "src/modules/creator/creator.routes.ts -> src/modules/creators/creators.controllers.ts",
-         "owner": "creator",
-         "note": "Move cross-module HTTP wiring to the router composition layer."
-      },
-      {
-         "edge": "src/modules/creators/creators.routes.ts -> src/modules/creator/creator-reputation.routes.ts",
-         "owner": "creators",
-         "note": "Move cross-module HTTP wiring to the router composition layer."
-      },
-      {
          "edge": "src/modules/creators/creators.routes.ts -> src/modules/dividends/dividend.controllers.ts",
          "owner": "creators",
          "note": "Move cross-module HTTP wiring to the router composition layer."

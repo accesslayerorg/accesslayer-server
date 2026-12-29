@@ -25,7 +25,7 @@ import {
    searchPaginationQuerySchema,
 } from '../modules/search/search.schemas';
 import { CreatorListQuerySchema } from '../modules/creators/creators.schemas';
-import { StellarAddressSchema } from '../modules/wallet/wallet.schemas';
+import { StellarAddressSchema } from '../modules/wallets/wallet.schemas';
 
 extendZodWithOpenApi(z);
 

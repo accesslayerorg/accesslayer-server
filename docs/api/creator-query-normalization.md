@@ -106,4 +106,4 @@ const creatorLookupSchema = z.object({
 - [`src/utils/creator-public-query.util.ts`](../../src/utils/creator-public-query.util.ts) — raw query extraction
 - [`src/utils/public-query-parse.utils.ts`](../../src/utils/public-query-parse.utils.ts) — Zod-based parse + validation
 - [`src/constants/creator-public-query.constants.ts`](../../src/constants/creator-public-query.constants.ts) — query key constants
-- [`src/modules/creator/`](../../src/modules/creator/) — creator module routes and services
+- [`src/modules/creators/`](../../src/modules/creators/) — creator module routes and services

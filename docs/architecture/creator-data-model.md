@@ -13,7 +13,7 @@ For module boundaries and high-level architecture, see
 | :------------------ | :--------------------------------------------------- |
 | Database            | `prisma/schema/creator.prisma`                       |
 | TypeScript types    | `src/types/profile.types.ts`                         |
-| Profile API schemas | `src/modules/creator/creator-profile.schemas.ts`     |
+| Profile API schemas | `src/modules/creators/creator-profile.schemas.ts`     |
 | List/update schemas | `src/modules/creators/creators.schemas.ts`           |
 | Admin metadata      | `src/modules/admin/admin.controllers.ts`             |
 | List projection     | `src/constants/creator-list-projection.constants.ts` |

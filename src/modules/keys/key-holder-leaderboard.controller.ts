@@ -12,7 +12,7 @@ import { ErrorCode } from '../../constants/error.constants';
 import { attachTimestampHeader } from '../../utils/timestamp-headers.utils';
 import { safeIntParam } from '../../utils/query.utils';
 import { MAX_PAGE_SIZE } from '../../constants/pagination.constants';
-import { isValidStellarAddress } from '../wallet/wallet.utils';
+import { isValidStellarAddress } from '../wallets/wallet.utils';
 import {
    getHolderLeaderboard,
    getHolderRank,

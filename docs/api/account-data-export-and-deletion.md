@@ -61,4 +61,4 @@ Trade, holding and earnings rows that reference the on-chain address are not rew
 
 ## Worker
 
-`src/workers/account-lifecycle.worker.ts` runs each minute. Each tick expires old archives, builds queued exports and anonymizes due accounts. Work is claimed with conditional updates, so multiple instances do not process the same job.
+`src/jobs/account-lifecycle.worker.ts` runs each minute. Each tick expires old archives, builds queued exports and anonymizes due accounts. Work is claimed with conditional updates, so multiple instances do not process the same job.
