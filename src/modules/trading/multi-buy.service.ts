@@ -4,9 +4,17 @@ import { MultiBuyLeg, MultiBuyResult } from './multi-buy.schemas';
 
 const PROTOCOL_FEE_BPS = 500;
 
+export type MultiBuyErrorCode =
+   | 'legs_empty'
+   | 'too_many_legs'
+   | 'duplicate_creator'
+   | 'deadline_passed'
+   | 'insufficient_funds'
+   | 'slippage_exceeded';
+
 export class MultiBuyError extends Error {
    constructor(
-      public readonly code: string,
+      public readonly code: MultiBuyErrorCode,
       message: string,
       public readonly details?: {
          /** Current unit price (stroops) at the time of rejection (#884). */

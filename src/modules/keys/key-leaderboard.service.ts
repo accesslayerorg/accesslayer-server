@@ -1,9 +1,24 @@
 // src/modules/keys/key-leaderboard.service.ts
+import { z } from 'zod';
 import { prisma } from '../../utils/prisma.utils';
 import { logger } from '../../utils/logger.utils';
 import { cacheTtlMs, getRedis } from '../../utils/redis.utils';
 import { compute24hPriceChange } from '../../utils/price.utils';
 import { MAX_PAGE_SIZE } from '../../constants/pagination.constants';
+import { parseJsonListItems } from '../../utils/safe-json.utils';
+
+const KeyLeaderboardEntrySchema = z.object({
+   rank: z.number().int().positive(),
+   keyId: z.string().min(1),
+   creatorName: z.string(),
+   handle: z.string(),
+   avatarUrl: z.string().nullable(),
+   holder_count: z.number().finite(),
+   volume_24h: z.string(),
+   volume_7d: z.string(),
+   price_change: z.number().finite().nullable(),
+   metricValue: z.union([z.number().finite(), z.string()]),
+});
 
 export type KeyLeaderboardSortBy =
    | 'holder_count'
@@ -221,8 +236,26 @@ export async function getKeyLeaderboard(
             REDIS_OP_TIMEOUT_MS
          );
          if (cached) {
-            const allCached = JSON.parse(cached) as KeyLeaderboardEntry[];
-            return allCached.slice(0, limit);
+            const parsed = parseJsonListItems(
+               cached,
+               KeyLeaderboardEntrySchema,
+               { source: 'redis.key_leaderboard', key: cacheKey }
+            );
+            if (
+               parsed.validJson &&
+               (parsed.items.length > 0 || parsed.skippedCount === 0)
+            ) {
+               if (parsed.skippedCount > 0) {
+                  await withTimeout(
+                     redis.del(cacheKey),
+                     REDIS_OP_TIMEOUT_MS
+                  ).catch(() => undefined);
+               }
+               return parsed.items.slice(0, limit);
+            }
+            await withTimeout(redis.del(cacheKey), REDIS_OP_TIMEOUT_MS).catch(
+               () => undefined
+            );
          }
       } catch (error) {
          logger.warn(

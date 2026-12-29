@@ -27,6 +27,8 @@ export interface StatusResponse {
    success: boolean;
    status: ServiceStatus;
    timestamp: string;
+   version: string;
+   commit: string;
    services: ServiceHealthStatus[];
 }
 

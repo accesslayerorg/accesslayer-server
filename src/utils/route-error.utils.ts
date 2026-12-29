@@ -2,11 +2,12 @@ import { ErrorCode, ErrorCodeType } from '../constants/error.constants';
 
 export interface RouteSafeErrorEnvelope {
    success: false;
-   code: ErrorCodeType;
-   message: string;
    requestId?: string;
-   stack?: string;
-   error?: unknown;
+   error: {
+      code: ErrorCodeType;
+      message: string;
+      details?: { message: string }[];
+   };
 }
 
 export interface RouteSafeErrorResult {
@@ -32,7 +33,8 @@ export interface MapUnknownRouteErrorOptions {
  * original message and stack are surfaced for local debugging.
  *
  * The route context id (typically the `X-Request-ID`) is embedded so an
- * operator can correlate the response with server logs.
+ * operator can correlate the response with server logs. Unknown failures
+ * always map to 500; status-like properties on arbitrary errors are not trusted.
  */
 export function mapUnknownRouteError(
    err: unknown,
@@ -40,39 +42,26 @@ export function mapUnknownRouteError(
 ): RouteSafeErrorResult {
    const { requestId, includeDebug = false } = options;
 
-   const fromErr = err as {
-      statusCode?: number;
-      status?: number;
-      message?: string;
-      stack?: string;
-      errorCode?: ErrorCodeType;
-   };
-
-   const statusCode =
-      typeof fromErr?.statusCode === 'number'
-         ? fromErr.statusCode
-         : typeof fromErr?.status === 'number'
-           ? fromErr.status
-           : 500;
-
-   const message = includeDebug
-      ? fromErr?.message || 'Something went wrong'
-      : 'Internal server error';
+   const fromErr = err instanceof Error ? err : undefined;
+   const details =
+      includeDebug && fromErr?.stack
+         ? [{ message: fromErr.stack }]
+         : undefined;
 
    const body: RouteSafeErrorEnvelope = {
       success: false,
-      code: fromErr?.errorCode || ErrorCode.INTERNAL_ERROR,
-      message,
+      error: {
+         code: ErrorCode.INTERNAL_ERROR,
+         message: includeDebug
+            ? fromErr?.message || 'Internal server error'
+            : 'Internal server error',
+         ...(details ? { details } : {}),
+      },
    };
 
    if (requestId) {
       body.requestId = requestId;
    }
 
-   if (includeDebug) {
-      if (fromErr?.stack) body.stack = fromErr.stack;
-      body.error = err;
-   }
-
-   return { statusCode, body };
+   return { statusCode: 500, body };
 }

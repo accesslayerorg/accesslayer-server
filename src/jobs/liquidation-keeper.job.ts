@@ -50,10 +50,23 @@ export async function runLiquidationPass(
       deps.concurrency ?? MAX_CONCURRENT_LIQUIDATIONS
    );
 
-   const unhealthy = await prisma.vaultHealth.findMany({
-      where: { healthFactor: { lt: LIQUIDATION_HEALTH_THRESHOLD } },
-      include: { position: true },
-   });
+   const batchSize = 200;
+   const unhealthy: Array<any> = [];
+   let cursor: string | undefined;
+
+   for (;;) {
+      const page = await prisma.vaultHealth.findMany({
+         where: { healthFactor: { lt: LIQUIDATION_HEALTH_THRESHOLD } },
+         include: { position: true },
+         orderBy: { positionId: 'asc' },
+         take: batchSize,
+         ...(cursor ? { cursor: { positionId: cursor }, skip: 1 } : {}),
+      });
+      if (page.length === 0) break;
+      unhealthy.push(...page);
+      if (page.length < batchSize) break;
+      cursor = page[page.length - 1].positionId;
+   }
    const candidates = unhealthy.filter(
       row => row.position.liquidatedAt === null
    );

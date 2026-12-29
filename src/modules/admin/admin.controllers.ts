@@ -96,20 +96,23 @@ export const httpUpdateCreatorMetadata: AsyncController = async (
          data: updates,
       });
 
-      const changes: Record<string, unknown> = {};
-      Object.entries(updates).forEach(([key, value]) => {
-         if (value !== previousValues[key as keyof typeof previousValues]) {
-            changes[key] = {
-               before: previousValues[key as keyof typeof previousValues],
-               after: value,
-            };
+      const changes: Partial<
+         Record<
+            keyof UpdateCreatorMetadataInput,
+            { before: boolean | undefined; after: boolean | undefined }
+         >
+      > = {};
+      for (const key of ['isVerified', 'tradingPaused'] as const) {
+         const value = updates[key];
+         if (value !== undefined && value !== previousValues[key]) {
+            changes[key] = { before: previousValues[key], after: value };
          }
-      });
+      }
 
       if (Object.keys(changes).length > 0) {
          const action =
-            'tradingPaused' in changes
-               ? changes.tradingPaused && (changes.tradingPaused as any).after === true
+            changes.tradingPaused !== undefined
+               ? changes.tradingPaused.after === true
                   ? 'pause_creator_trading'
                   : 'resume_creator_trading'
                : 'update_creator_metadata';

@@ -6,9 +6,7 @@ import {
 } from '../../utils/api-response.utils';
 import { Response } from 'express';
 import {
-   GetDividendDistributionsQuery,
    GetDividendDistributionsQuerySchema,
-   GetDividendClaimsQuery,
    GetDividendClaimsQuerySchema,
    GetHolderDividendsParamsSchema,
    ClaimDividendBodySchema,
@@ -60,7 +58,7 @@ export const httpGetDividendDistributions: AsyncController = async (
          ]);
       }
 
-      const query = parsed.data as GetDividendDistributionsQuery;
+      const query = parsed.data;
 
       // Fetch distributions
       const result = await getDividendDistributions({
@@ -199,7 +197,7 @@ export const httpGetDividendHolders: AsyncController = async (
          ]);
       }
 
-      const query = parsed.data as GetDividendClaimsQuery;
+      const query = parsed.data;
 
       // Fetch claims
       const result = await getDividendClaims({
@@ -311,8 +309,11 @@ export const httpDistributeDividend: AsyncController = async (
          });
 
          return sendSuccess(res, result, 201);
-      } catch (err: any) {
-         if (err instanceof InsufficientBalanceError || err.name === "InsufficientBalanceError") {
+      } catch (err) {
+         if (
+            err instanceof InsufficientBalanceError ||
+            (err instanceof Error && err.name === "InsufficientBalanceError")
+         ) {
             return res.status(400).json({
                error: {
                   code: "BAD_REQUEST",

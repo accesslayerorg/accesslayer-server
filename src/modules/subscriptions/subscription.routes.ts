@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { jwtAuth } from '../../middlewares/jwt.middleware';
+import { requireJwtAuth } from '../../middlewares/jwt-auth.middleware';
 import {
   httpCreateSubscription,
   httpGetSubscriptions,
@@ -9,9 +9,9 @@ import {
 
 const subscriptionRouter = Router();
 
-subscriptionRouter.post('/', jwtAuth, httpCreateSubscription);
-subscriptionRouter.get('/', jwtAuth, httpGetSubscriptions);
-subscriptionRouter.delete('/:subscriptionId', jwtAuth, httpDeleteSubscription);
-subscriptionRouter.get('/:subscriptionId/stream', jwtAuth, httpStreamSubscription);
+subscriptionRouter.post('/', requireJwtAuth, httpCreateSubscription);
+subscriptionRouter.get('/', requireJwtAuth, httpGetSubscriptions);
+subscriptionRouter.delete('/:subscriptionId', requireJwtAuth, httpDeleteSubscription);
+subscriptionRouter.get('/:subscriptionId/stream', requireJwtAuth, httpStreamSubscription);
 
 export default subscriptionRouter;

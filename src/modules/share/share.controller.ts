@@ -57,7 +57,7 @@ export const httpGetCreatorShareImage: AsyncController = async (
       const data = await getCreatorShareData(stringHandle);
 
       if (!data) {
-         return res.status(404).type('png').send(`
+         return res.status(404).type('image/svg+xml').send(`
 <?xml version="1.0" encoding="UTF-8"?>
 <svg width="1200" height="630" viewBox="0 0 1200 630" xmlns="http://www.w3.org/2000/svg">
    <rect width="1200" height="630" fill="#1a1a2e"/>
@@ -67,7 +67,7 @@ export const httpGetCreatorShareImage: AsyncController = async (
       }
 
       const svg = generateOgImageSvg(data);
-      return res.type('svg+xml').send(svg);
+      return res.type('image/svg+xml').send(svg);
    } catch (error) {
       next(error);
    }
@@ -81,7 +81,7 @@ export const httpGetDefaultShareImage: AsyncController = async (
 ) => {
    try {
       res.set('Cache-Control', 'public, max-age=86400');
-      return res.type('svg+xml').send(generateDefaultImageSvg());
+      return res.type('image/svg+xml').send(generateDefaultImageSvg());
    } catch (error) {
       next(error);
    }

@@ -11,6 +11,7 @@ export const INVOICE_PROTOCOL_EVENT_TYPES = new Set([
    'ChangeExecuted',
    'ChangeCancelled',
    'TransferBlocked',
+   'TradeRecorded',
 ]);
 const text = z.string().min(1).max(4096);
 const id = z
@@ -60,6 +61,17 @@ const schemas: Record<string, z.ZodTypeAny> = {
       to: text,
       reason: text,
       restriction_type: text,
+   }),
+   TradeRecorded: z.object({
+      invoice_id: id,
+      price: z
+         .union([z.string(), z.bigint(), z.number().safe()])
+         .transform(String)
+         .pipe(z.string().regex(/^\d+$/)),
+      amount: z
+         .union([z.string(), z.bigint(), z.number().safe()])
+         .transform(String)
+         .pipe(z.string().regex(/^\d+$/)),
    }),
 };
 
@@ -118,7 +130,9 @@ export function parseInvoiceProtocolEvent(event: IndexerChainEvent) {
            ? `report:${payload.invoice_id}:${payload.report_id}`
            : eventType.startsWith('Change')
              ? `timelock:${payload.proposal_id}`
-             : `transfer:${payload.invoice_id}:${payload.from}:${payload.to}`;
+             : eventType === 'TradeRecorded'
+               ? `secondary:${payload.invoice_id}`
+               : `transfer:${payload.invoice_id}:${payload.from}:${payload.to}`;
    return {
       ...metadata,
       eventType,

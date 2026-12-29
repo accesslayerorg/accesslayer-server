@@ -383,7 +383,7 @@ describe('getReferralEarnings', () => {
             walletAddress: REFERRER,
             refereeAddress: { in: [REFEREE] },
          },
-         _sum: { amount: true },
+         _sum: { amount: true, amountStroops: true },
       });
    });
 });
@@ -575,8 +575,10 @@ describe('recordTradeReferralReward', () => {
             walletAddress: REFERRER,
             refereeAddress: REFEREE,
             keyId: 'key-1',
-            amount: 0.025,
+            amount: '0.0250000',
+            amountStroops: 250_000n,
             tierMultiplier: 1.0,
+            tierMultiplierBps: 10_000,
             txHash: 'tx-1',
             eventIndex: 0,
             createdAt: tradeAt,
@@ -602,8 +604,10 @@ describe('recordTradeReferralReward', () => {
       expect(eventCreate).toHaveBeenCalledWith(
          expect.objectContaining({
             data: expect.objectContaining({
-               amount: 0.0375,
+               amount: '0.0375000',
+               amountStroops: 375_000n,
                tierMultiplier: 1.5,
+               tierMultiplierBps: 15_000,
             }),
          })
       );
@@ -627,8 +631,10 @@ describe('recordTradeReferralReward', () => {
       expect(eventCreate).toHaveBeenCalledWith(
          expect.objectContaining({
             data: expect.objectContaining({
-               amount: 0.05,
+               amount: '0.0500000',
+               amountStroops: 500_000n,
                tierMultiplier: 2.0,
+               tierMultiplierBps: 20_000,
             }),
          })
       );
@@ -701,8 +707,7 @@ describe('recordTradeReferralReward', () => {
          eventIndex: 3,
          tradeAt,
       };
-      // 10 XLM * 500/10000 * 500/10000 * 1.0
-      const REWARD = 0.025;
+      // 10 XLM * 500/10000 * 500/10000 * 1.0 = 0.025 XLM = 250,000 stroops
 
       beforeEach(() => {
          referralFindUnique.mockResolvedValue(referralRow());
@@ -752,8 +757,10 @@ describe('recordTradeReferralReward', () => {
             data: {
                holdId: 'hold-1',
                keyId: 'key-1',
-               rewardXlm: REWARD,
+               rewardXlm: '0.0250000',
+               rewardStroops: 250_000n,
                tierMultiplier: 1.0,
+               tierMultiplierBps: 10_000,
                txHash: 'tx-1',
                eventIndex: 3,
                tradedAt: tradeAt,

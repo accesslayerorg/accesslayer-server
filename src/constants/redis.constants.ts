@@ -6,7 +6,7 @@ import type { TwapWindow } from './twap-window.constants';
 
 export const TWAP_WINDOWS = ['1h', '4h', '24h', '7d'] as const;
 
-export const TWAP_STALE_THRESHOLD_MS = 120_000;
+export const TWAP_STALE_THRESHOLD_MS = 10 * 60 * 1000;
 export const TWAP_MAX_SNAPSHOTS = 1000;
 export { TWAP_WINDOW_MS } from './twap-window.constants';
 

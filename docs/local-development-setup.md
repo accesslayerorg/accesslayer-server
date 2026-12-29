@@ -157,7 +157,8 @@ What this means locally:
 To exercise the indexer health path without the external worker, simulate a heartbeat against the running API server:
 
 ```bash
-curl -X POST http://localhost:3000/api/v1/health/indexer/heartbeat
+curl -X POST http://localhost:3000/api/v1/health/indexer/heartbeat \
+  -H "x-internal-service-key: $INTERNAL_SERVICE_KEY"
 ```
 
 The status endpoint then reports `"healthy"` until the heartbeat goes stale (`INDEXER_HEARTBEAT_STALE_THRESHOLD_MS`, default 5 minutes).

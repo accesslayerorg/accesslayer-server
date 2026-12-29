@@ -34,7 +34,7 @@ const CREATOR_WALLET = 'GCREATORWALLETADDRESS';
 const creatorToken = jwt.sign(
    { sub: 'user-1', wallet: CREATOR_WALLET },
    envConfig.JWT_SECRET,
-   { issuer: envConfig.JWT_ISSUER }
+   { issuer: envConfig.JWT_ISSUER, audience: envConfig.JWT_AUDIENCE }
 );
 
 const creatorFindFirst = prisma.creatorProfile.findFirst as jest.Mock;

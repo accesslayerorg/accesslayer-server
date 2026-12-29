@@ -52,6 +52,7 @@ Variables are grouped by domain; each domain corresponds to a file in `src/confi
 | `GOOGLE_CLIENT_SECRET`         | string  | Yes      | —                                        | Google OAuth client secret.                                                          |
 | `JWT_SECRET`                   | string  | No       | `accesslayer_default_development_jwt_s…` | Secret key used to sign JWT tokens (min 32 chars).                                   |
 | `JWT_ISSUER`                   | string  | No       | `accesslayer-server`                     | JWT `iss` claim value.                                                               |
+| `JWT_AUDIENCE`                 | string  | No       | `accesslayer-server`                     | JWT `aud` claim value required on every verified token.                              |
 | `JWT_EXPIRES_IN`               | string  | No       | `15m`                                    | JWT expiry string (e.g. `15m`, `1h`).                                                |
 | `JWT_ACCESS_TOKEN_TTL_SECONDS` | integer | No       | `900`                                    | Access token lifetime in seconds.                                                    |
 | `VAPID_PUBLIC_KEY`             | string  | No       | —                                        | VAPID public key for Web Push. Push is disabled when unset.                          |

@@ -2,6 +2,8 @@
 // Merkle-proof event integrity system (#727)
 
 import { createHash } from 'crypto';
+import { z } from 'zod';
+import { safeJsonParse } from './safe-json.utils';
 
 export interface EventLeafInput {
    ledger: number | string | bigint;
@@ -71,12 +73,13 @@ export function encodeLengthPrefixed(value: Buffer | string | number | bigint): 
 export function computeEventLeafHash(event: EventLeafInput): string {
    let canonicalData: string;
    if (typeof event.dataJson === 'string') {
-      try {
-         const parsed = JSON.parse(event.dataJson);
-         canonicalData = canonicalizeJson(parsed);
-      } catch {
-         canonicalData = event.dataJson;
-      }
+      const parsed = safeJsonParse(event.dataJson, z.unknown(), {
+         source: 'merkle.event_data',
+         logOnFailure: false,
+      });
+      canonicalData = parsed.ok
+         ? canonicalizeJson(parsed.data)
+         : event.dataJson;
    } else {
       canonicalData = canonicalizeJson(event.dataJson);
    }

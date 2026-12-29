@@ -2,7 +2,7 @@
 
 Generated from [prisma/schema](../../prisma/schema). Run `pnpm docs:data-model` to regenerate.
 
-<!-- Schema SHA-256: 2757298a7c66bbc826c34a8918b7993312d3101ac7c62ac100c253649740a645 -->
+<!-- Schema SHA-256: f97b0f0195bffa622e07e49f78a3b574042e35f19a4141f963f724150e9d9ba9 -->
 
 ## Domains
 
@@ -41,6 +41,7 @@ Generated from [prisma/schema](../../prisma/schema). Run `pnpm docs:data-model` 
 - [dividend.prisma](#dividendprisma)
 - [dutch-auction.prisma](#dutch-auctionprisma)
 - [early-incentive.prisma](#early-incentiveprisma)
+- [email-queue.prisma](#email-queueprisma)
 - [embed.prisma](#embedprisma)
 - [escrow-orders.prisma](#escrow-ordersprisma)
 - [factory.prisma](#factoryprisma)
@@ -58,6 +59,7 @@ Generated from [prisma/schema](../../prisma/schema). Run `pnpm docs:data-model` 
 - [invoice.prisma](#invoiceprisma)
 - [issuer-verification.prisma](#issuer-verificationprisma)
 - [key-allowlist.prisma](#key-allowlistprisma)
+- [key-bundle.prisma](#key-bundleprisma)
 - [key-collaboration.prisma](#key-collaborationprisma)
 - [key-depth.prisma](#key-depthprisma)
 - [key-export.prisma](#key-exportprisma)
@@ -66,6 +68,7 @@ Generated from [prisma/schema](../../prisma/schema). Run `pnpm docs:data-model` 
 - [key-leaderboard.prisma](#key-leaderboardprisma)
 - [key-lp-rewards.prisma](#key-lp-rewardsprisma)
 - [key-metadata.prisma](#key-metadataprisma)
+- [key-price-snapshot.prisma](#key-price-snapshotprisma)
 - [key-registration.prisma](#key-registrationprisma)
 - [key-report.prisma](#key-reportprisma)
 - [key-retirement.prisma](#key-retirementprisma)
@@ -732,6 +735,7 @@ On-chain badge mints indexed by their original chain position.
 
 - `@@unique([holder, keyId, ledger])`
 - `@@index([holder, keyId, ledger])`
+- `@@index([keyId, holder, ledger])`
 - `@@index([timestamp])`
 - `@@map("balance_checkpoints")`
 
@@ -1815,6 +1819,37 @@ Append-only log of EarlySlotFilled events. Slots filled is a count of these rows
 - `@@index([invoiceId, ledger(sort: Desc), eventIndex(sort: Desc)])`
 - `@@map("invoice_early_slot_events")`
 
+## email-queue.prisma
+
+[Schema source](../../prisma/schema/email-queue.prisma)
+
+### EmailMessage
+
+| Field | Type | Attributes | Description |
+| --- | --- | --- | --- |
+| `id` | `String` | `@id @default(cuid())` |  |
+| `idempotencyKey` | `String` | `@unique` |  |
+| `to` | `String` |  |  |
+| `subject` | `String` |  |  |
+| `text` | `String?` |  |  |
+| `html` | `String?` |  |  |
+| `attachments` | `Json?` |  |  |
+| `status` | `EmailDeliveryStatus` | `@default(PENDING)` |  |
+| `attempts` | `Int` | `@default(0)` |  |
+| `maxAttempts` | `Int` | `@default(5)` |  |
+| `nextAttemptAt` | `DateTime` | `@default(now())` |  |
+| `lastError` | `String?` |  |  |
+| `providerMessageId` | `String?` |  |  |
+| `sentAt` | `DateTime?` |  |  |
+| `createdAt` | `DateTime` | `@default(now())` |  |
+| `updatedAt` | `DateTime` | `@updatedAt` |  |
+
+**Model attributes**
+
+- `@@index([status, nextAttemptAt])`
+- `@@index([status, createdAt])`
+- `@@map("email_messages")`
+
 ## embed.prisma
 
 [Schema source](../../prisma/schema/embed.prisma)
@@ -2304,6 +2339,26 @@ Per-wallet voting weight frozen at proposal creation (#878).  The server cannot 
 - `@@index([keyId, proposalId])`
 - `@@map("proposal_votes")`
 
+### ProposalSnapshotVote
+
+Signed for/against/abstain vote weighted by the wallet's key balance at the proposal's snapshot ledger (#1528).  Kept apart from `proposal_votes`, whose weights come from staked balances or current holdings and must not be summed with snapshot key balances.
+
+| Field | Type | Attributes | Description |
+| --- | --- | --- | --- |
+| `id` | `String` | `@id @default(cuid())` |  |
+| `proposalId` | `String` |  | GovernanceProposal.id of the proposal voted on. |
+| `wallet` | `String` |  |  |
+| `vote` | `String` |  | for &#124; against &#124; abstain |
+| `weight` | `Decimal` | `@db.Decimal(20, 7)` | Key balance of `wallet` at `snapshotLedger`. |
+| `snapshotLedger` | `Int` |  |  |
+| `signature` | `String` |  | Base64 Ed25519 signature authorising the vote, kept for audit. |
+| `createdAt` | `DateTime` | `@default(now())` |  |
+
+**Model attributes**
+
+- `@@unique([proposalId, wallet])`
+- `@@map("proposal_snapshot_votes")`
+
 ### TimelockProposal
 
 | Field | Type | Attributes | Description |
@@ -2564,6 +2619,26 @@ The immutable signed envelope enforces the price limit on chain. A worker may re
 - `@@index([invoiceId, status, createdAt])`
 - `@@map("invoice_limit_orders")`
 
+### SecondaryTradePrice
+
+| Field | Type | Attributes | Description |
+| --- | --- | --- | --- |
+| `id` | `String` | `@id` |  |
+| `invoiceId` | `String` |  |  |
+| `price` | `String` |  |  |
+| `amount` | `String` |  |  |
+| `timestamp` | `DateTime` |  |  |
+| `ledger` | `Int` |  |  |
+| `transactionIndex` | `Int` |  |  |
+| `txHash` | `String` |  |  |
+| `eventIndex` | `Int` |  |  |
+
+**Model attributes**
+
+- `@@unique([txHash, eventIndex])`
+- `@@index([invoiceId, timestamp, ledger, transactionIndex, eventIndex, id])`
+- `@@map("secondary_trade_prices")`
+
 ## invoice.prisma
 
 [Schema source](../../prisma/schema/invoice.prisma)
@@ -2590,6 +2665,30 @@ The immutable signed envelope enforces the price limit on chain. A worker may re
 
 - `@@index([sellerWallet])`
 - `@@index([status])`
+
+### InstalmentPayment
+
+Instalment payment schedule indexed from InstalmentPaid contract events (#1177).  - One row per (invoiceId, instalmentNumber); the InstalmentPaid event both defines the instalment (amount, dueDate) and records its payment (paidAt, txHash, ledger). Replays and overlapping ingestion windows are idempotent because the upsert is keyed on the schedule identity rather than the event. - `paidAt` is null until the instalment is paid, so paid / pending / overdue status is derived at request time from `paidAt` and `dueDate`. - `invoiceId` is intentionally NOT a foreign key: an event can arrive before the invoice itself has been indexed, and a FK would reject it, leaving a permanent gap in the schedule.
+
+| Field | Type | Attributes | Description |
+| --- | --- | --- | --- |
+| `id` | `String` | `@id @default(cuid())` |  |
+| `invoiceId` | `String` |  |  |
+| `instalmentNumber` | `Int` |  | 1-based position of the instalment within the invoice schedule. |
+| `amount` | `Decimal` | `@default(0)` | Amount due for this instalment. |
+| `dueDate` | `DateTime` |  | When the instalment is due (from the event / schedule). |
+| `paidAt` | `DateTime?` |  | When the instalment was paid; null while unpaid. |
+| `txHash` | `String?` |  | Transaction that settled the instalment; null while unpaid. |
+| `ledger` | `Int?` |  | Ledger the payment was observed in; null while unpaid. |
+| `eventIndex` | `Int?` |  | Event position within the transaction; null while unpaid. |
+| `createdAt` | `DateTime` | `@default(now())` |  |
+| `updatedAt` | `DateTime` | `@updatedAt` |  |
+
+**Model attributes**
+
+- `@@unique([invoiceId, instalmentNumber])`
+- `@@index([invoiceId, dueDate])`
+- `@@map("instalment_payments")`
 
 ## issuer-verification.prisma
 
@@ -2657,6 +2756,33 @@ Early-access allowlist entry for a creator key (#1246). Admins add entries indiv
 
 - `@@unique([creatorId, address])`
 - `@@index([creatorId])`
+
+## key-bundle.prisma
+
+[Schema source](../../prisma/schema/key-bundle.prisma)
+
+### KeyBundle
+
+Off-chain bundle offer and its single atomic settlement transaction.
+
+| Field | Type | Attributes | Description |
+| --- | --- | --- | --- |
+| `id` | `String` | `@id @default(cuid())` |  |
+| `keyIds` | `String[]` |  |  |
+| `creatorWallet` | `String` |  |  |
+| `discountBps` | `Int` |  |  |
+| `expiryAt` | `DateTime` |  |  |
+| `status` | `String` | `@default("active")` |  |
+| `buyerWallet` | `String?` |  |  |
+| `txHash` | `String?` | `@unique` |  |
+| `purchaseValidFrom` | `DateTime?` |  |  |
+| `purchaseValidUntil` | `DateTime?` |  |  |
+| `purchasedAt` | `DateTime?` |  |  |
+| `createdAt` | `DateTime` | `@default(now())` |  |
+
+**Model attributes**
+
+- `@@index([status, expiryAt])`
 
 ## key-collaboration.prisma
 
@@ -3108,6 +3234,31 @@ A claim of accrued rewards. Created atomically with the position's claimedReward
 - `@@unique([keyId, txHash, ledger])`
 - `@@index([keyId, supplyAtCrossing])`
 - `@@map("key_milestones")`
+
+## key-price-snapshot.prisma
+
+[Schema source](../../prisma/schema/key-price-snapshot.prisma)
+
+### KeyPriceSnapshot
+
+| Field | Type | Attributes | Description |
+| --- | --- | --- | --- |
+| `id` | `String` | `@id @default(cuid())` |  |
+| `keyId` | `String` |  | Key ID (CreatorProfile.id) the snapshot belongs to. |
+| `price` | `BigInt` |  | Price in stroops at snapshot time. |
+| `supply` | `BigInt` | `@default(0)` | Circulating supply immediately after the trade. |
+| `direction` | `String` | `@default("BUY")` | Trade direction that produced this snapshot. |
+| `recordedAt` | `DateTime` | `@default(now())` | When the price observation was recorded on chain. |
+| `ledger` | `Int?` |  | Ledger sequence the observation came from, when available. |
+| `txHash` | `String?` |  | Transaction hash the observation came from, when available. |
+| `eventIndex` | `Int?` |  | Event index within the transaction, when available. |
+| `indexedAt` | `DateTime` | `@default(now())` |  |
+
+**Model attributes**
+
+- `@@index([keyId, recordedAt])`
+- `@@index([ledger])`
+- `@@map("key_price_snapshots")`
 
 ## key-registration.prisma
 
@@ -4378,8 +4529,10 @@ Referral fee earnings indexed from the on-chain `referral_fee_paid` event. One r
 | `keyId` | `String` |  | Key (creator id) whose trade generated the fee |
 | `creatorId` | `String?` |  | Optional denormalised creator id for joins |
 | `refereeAddress` | `String?` |  | Referred wallet whose trade generated the fee. Null for fees that were not attributed to a specific referee (e.g. raw on-chain events). |
-| `amount` | `Decimal` |  | Fee amount in XLM |
-| `tierMultiplier` | `Float` | `@default(1.0)` | Tier multiplier applied at the time of this reward (1.0, 1.5, or 2.0) |
+| `amount` | `Decimal` |  | Fee amount in XLM (legacy; kept for rolling-deploy compatibility). |
+| `amountStroops` | `BigInt?` |  | Fee amount in integer stroops (1 XLM = 10^7 stroops). Source of truth for reward arithmetic and reconstruction of `amount`. |
+| `tierMultiplier` | `Float` | `@default(1.0)` | Tier multiplier applied at the time of this reward (legacy float 1.0, 1.5, or 2.0; kept for rolling-deploy compatibility). |
+| `tierMultiplierBps` | `Int` | `@default(10000)` | Tier multiplier in basis points (10000 = 1x, 15000 = 1.5x, 20000 = 2x). |
 | `txHash` | `String?` |  | Transaction correlation |
 | `eventIndex` | `Int?` |  |  |
 | `createdAt` | `DateTime` | `@default(now())` |  |
@@ -4442,7 +4595,8 @@ Referral reward earnings indexed from the on-chain `ReferralRewardDistributed` e
 | `referrerWallet` | `String` |  | Wallet that earned the reward |
 | `sourceWallet` | `String` |  | Referred wallet whose activity generated the reward |
 | `tier` | `Int` |  | Referral tier (1, 2 or 3) |
-| `amount` | `Decimal` | `@db.Decimal(20, 7)` | Reward amount in XLM |
+| `amount` | `Decimal` | `@db.Decimal(20, 7)` | Reward amount in XLM (legacy; kept for rolling-deploy compatibility). |
+| `amountStroops` | `BigInt?` |  | Reward amount in integer stroops. Source of truth for reward sums. |
 | `ledger` | `Int` |  | Chain correlation |
 | `txHash` | `String` |  |  |
 | `eventIndex` | `Int` |  |  |
@@ -4491,8 +4645,10 @@ One reward withheld by a PENDING `ReferralHold` (#1241): everything needed to wr
 | `holdId` | `String` |  |  |
 | `hold` | [`ReferralHold`](#referralhold) | `@relation(fields: [holdId], references: [id], onDelete: Cascade)` |  |
 | `keyId` | `String` |  |  |
-| `rewardXlm` | `Decimal` | `@db.Decimal(20, 7)` |  |
-| `tierMultiplier` | `Float` | `@default(1.0)` | Tier multiplier in effect when the reward was earned. |
+| `rewardXlm` | `Decimal` | `@db.Decimal(20, 7)` | Reward amount in XLM (legacy; kept for rolling-deploy compatibility). |
+| `rewardStroops` | `BigInt?` |  | Reward amount in integer stroops. Source of truth for reward totals. |
+| `tierMultiplier` | `Float` | `@default(1.0)` | Tier multiplier in effect when the reward was earned (legacy float). |
+| `tierMultiplierBps` | `Int` | `@default(10000)` | Tier multiplier in basis points (10000 = 1x, 15000 = 1.5x, 20000 = 2x). |
 | `txHash` | `String?` |  |  |
 | `eventIndex` | `Int?` |  |  |
 | `tradedAt` | `DateTime` |  |  |
@@ -4589,6 +4745,28 @@ Cached account funding source: the account that issued the `create_account` oper
 ## revenue.prisma
 
 [Schema source](../../prisma/schema/revenue.prisma)
+
+### CreatorRevenueEvent
+
+Idempotent creator revenue ledger populated by indexers and confirmed claims.
+
+| Field | Type | Attributes | Description |
+| --- | --- | --- | --- |
+| `id` | `String` | `@id @default(cuid())` |  |
+| `wallet` | `String` |  |  |
+| `type` | `String` |  |  |
+| `amount` | `Decimal` | `@db.Decimal(30, 0)` |  |
+| `timestamp` | `DateTime` |  |  |
+| `txHash` | `String` |  |  |
+| `eventIndex` | `Int` | `@default(0)` |  |
+| `sources` | `Json?` |  |  |
+| `createdAt` | `DateTime` | `@default(now())` |  |
+
+**Model attributes**
+
+- `@@unique([txHash, eventIndex])`
+- `@@index([wallet, timestamp(sort: Desc), id(sort: Desc)])`
+- `@@map("creator_revenue_events")`
 
 ### RevenueCycle
 

@@ -20,6 +20,7 @@
 // - Failures (status >= 400 or unhandled error) clear the in-flight key so clients can retry cleanly.
 
 import { Request, Response, NextFunction, RequestHandler } from 'express';
+import { z } from 'zod';
 import {
    cacheGetRaw,
    cacheSetRaw,
@@ -27,6 +28,7 @@ import {
    cacheInvalidate,
 } from '../utils/redis.utils';
 import { ErrorCode, sendError } from '../utils/api-response.utils';
+import { safeJsonParse } from '../utils/safe-json.utils';
 import type { StellarSignedRequest } from './stellar-signature.middleware';
 
 export const IDEMPOTENCY_KEY_HEADER = 'idempotency-key';
@@ -55,6 +57,23 @@ export interface StoredIdempotentResponse {
    resolvedAt: string;
    inProgress?: boolean;
 }
+
+const StoredIdempotentEntrySchema = z
+   .object({
+      statusCode: z.number().int().min(100).max(599).optional(),
+      status: z.number().int().min(100).max(599).optional(),
+      body: z.unknown().optional(),
+      resolvedAt: z.string().optional(),
+      inProgress: z.boolean().optional(),
+      startedAt: z.number().finite().optional(),
+   })
+   .refine(
+      entry =>
+         entry.inProgress === true ||
+         entry.statusCode !== undefined ||
+         entry.status !== undefined,
+      { message: 'Entry must be in-progress or contain a status code' }
+   );
 
 export interface IdempotencyOptions {
    timeoutMs?: number;
@@ -140,27 +159,30 @@ export async function tryReplayIdempotentResponse(
    wallet: string,
    idempotencyKey: string
 ): Promise<boolean> {
-   const raw = await cacheGetRaw(
-      buildIdempotencyCacheKey(wallet, idempotencyKey)
-   );
+   const cacheKey = buildIdempotencyCacheKey(wallet, idempotencyKey);
+   const raw = await cacheGetRaw(cacheKey);
    if (raw === null) return false;
 
-   try {
-      const stored = JSON.parse(raw) as StoredIdempotentResponse;
-      if (
-         stored.inProgress ||
-         (stored.statusCode === undefined && stored.status === undefined)
-      ) {
-         return false;
-      }
-      res.setHeader('X-Idempotent-Replay', 'true');
-      res.setHeader('Content-Type', 'application/json');
-      res.status(stored.statusCode ?? stored.status ?? 200).json(stored.body);
-      return true;
-   } catch {
-      // Corrupt entry: ignore it and let the handler execute fresh.
+   const parsed = safeJsonParse(raw, StoredIdempotentEntrySchema, {
+      source: 'redis.idempotency',
+      key: cacheKey,
+   });
+   if (!parsed.ok) {
+      await cacheInvalidate(cacheKey);
       return false;
    }
+
+   const stored = parsed.data;
+   if (
+      stored.inProgress ||
+      (stored.statusCode === undefined && stored.status === undefined)
+   ) {
+      return false;
+   }
+   res.setHeader('X-Idempotent-Replay', 'true');
+   res.setHeader('Content-Type', 'application/json');
+   res.status(stored.statusCode ?? stored.status ?? 200).json(stored.body);
+   return true;
 }
 
 async function setNx(
@@ -210,27 +232,27 @@ export function idempotencyMiddleware(
          // Key already exists. Check if it's already completed or corrupt.
          const existingRaw = await cacheGetRaw(key);
          if (existingRaw !== null) {
-            try {
-               const parsed = JSON.parse(
-                  existingRaw
-               ) as StoredIdempotentResponse;
-               if (
-                  !parsed.inProgress &&
-                  (parsed.statusCode !== undefined ||
-                     parsed.status !== undefined)
-               ) {
-                  // Duplicate request within TTL: return stored response immediately
-                  res.setHeader('X-Idempotent-Replay', 'true');
-                  res.setHeader('Content-Type', 'application/json');
-                  res.status(parsed.statusCode ?? parsed.status ?? 200).json(
-                     parsed.body
-                  );
-                  return;
-               }
-            } catch {
-               // Corrupt entry: clear it and acquire lock fresh
+            const parsed = safeJsonParse(
+               existingRaw,
+               StoredIdempotentEntrySchema,
+               { source: 'redis.idempotency', key }
+            );
+            if (!parsed.ok) {
+               // Corrupt or schema-invalid entry: clear it and acquire lock fresh
                await cacheInvalidate(key);
                acquired = await setNx(key, inFlightPayload, inFlightTtl);
+            } else if (
+               !parsed.data.inProgress &&
+               (parsed.data.statusCode !== undefined ||
+                  parsed.data.status !== undefined)
+            ) {
+               // Duplicate request within TTL: return stored response immediately
+               res.setHeader('X-Idempotent-Replay', 'true');
+               res.setHeader('Content-Type', 'application/json');
+               res.status(
+                  parsed.data.statusCode ?? parsed.data.status ?? 200
+               ).json(parsed.data.body);
+               return;
             }
          }
       }
@@ -247,19 +269,26 @@ export function idempotencyMiddleware(
                // First request failed or was cleared
                break;
             }
-            try {
-               const parsed = JSON.parse(
-                  currentRaw
-               ) as StoredIdempotentResponse;
-               if (
-                  !parsed.inProgress &&
-                  (parsed.statusCode !== undefined ||
-                     parsed.status !== undefined)
-               ) {
-                  resolvedEntry = parsed;
-                  break;
-               }
-            } catch {
+            const parsed = safeJsonParse(
+               currentRaw,
+               StoredIdempotentEntrySchema,
+               { source: 'redis.idempotency.poll', key }
+            );
+            if (!parsed.ok) {
+               await cacheInvalidate(key);
+               break;
+            }
+            if (
+               !parsed.data.inProgress &&
+               (parsed.data.statusCode !== undefined ||
+                  parsed.data.status !== undefined)
+            ) {
+               resolvedEntry = {
+                  statusCode: parsed.data.statusCode ?? parsed.data.status ?? 200,
+                  status: parsed.data.status,
+                  body: parsed.data.body,
+                  resolvedAt: parsed.data.resolvedAt ?? '',
+               };
                break;
             }
          }
@@ -319,10 +348,13 @@ export function idempotencyMiddleware(
       if (originalSend) {
          res.send = ((body: unknown) => {
             if (capturedBody === undefined) {
-               try {
-                  capturedBody =
-                     typeof body === 'string' ? JSON.parse(body) : body;
-               } catch {
+               if (typeof body === 'string') {
+                  const parsed = safeJsonParse(body, z.unknown(), {
+                     source: 'http.response.idempotency_capture',
+                     logOnFailure: false,
+                  });
+                  capturedBody = parsed.ok ? parsed.data : body;
+               } else {
                   capturedBody = body;
                }
             }

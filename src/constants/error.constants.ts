@@ -32,6 +32,13 @@ export const ErrorCode = {
    NOT_IMPLEMENTED: 'NOT_IMPLEMENTED',
    BID_TOO_LOW: 'BID_TOO_LOW',
    SPOTLIGHT_EPOCH_NOT_ACTIVE: 'SPOTLIGHT_EPOCH_NOT_ACTIVE',
+   ALREADY_VOTED: 'AlreadyVoted',
+   VOTING_CLOSED: 'VotingClosed',
+   LEGS_EMPTY: 'legs_empty',
+   TOO_MANY_LEGS: 'too_many_legs',
+   DUPLICATE_CREATOR: 'duplicate_creator',
+   DEADLINE_PASSED: 'deadline_passed',
+   INSUFFICIENT_FUNDS: 'insufficient_funds',
 } as const;
 
 export type ErrorCodeType = (typeof ErrorCode)[keyof typeof ErrorCode];

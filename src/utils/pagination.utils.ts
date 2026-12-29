@@ -1,3 +1,9 @@
+import {
+   DEFAULT_PAGE_SIZE,
+   MAX_PAGE_SIZE,
+   MIN_PAGE_SIZE,
+} from '../constants/pagination.constants';
+
 export type PaginationMeta = {
    page: number;
    pageSize: number;
@@ -151,4 +157,20 @@ export function buildPaginatedResponse<T>(
       has_more: false,
       next_cursor: null,
    };
+}
+
+/**
+ * Clamp a requested list page size into `[MIN_PAGE_SIZE, maxSize]`.
+ *
+ * Complexity: O(1) time and O(1) space.
+ */
+export function clampPageSize(
+   rawLimit: number | undefined,
+   defaultSize: number = DEFAULT_PAGE_SIZE,
+   maxSize: number = MAX_PAGE_SIZE
+): number {
+   if (rawLimit === undefined || !Number.isFinite(rawLimit)) {
+      return Math.min(maxSize, Math.max(MIN_PAGE_SIZE, Math.floor(defaultSize)));
+   }
+   return Math.min(maxSize, Math.max(MIN_PAGE_SIZE, Math.floor(rawLimit)));
 }

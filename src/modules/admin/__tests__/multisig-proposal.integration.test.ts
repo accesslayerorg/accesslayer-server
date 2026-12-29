@@ -42,8 +42,8 @@ describe('Multisig Proposal Queue API (#961)', () => {
       const secret =
          process.env.JWT_SECRET ||
          'accesslayer_default_development_jwt_secret_key_32_bytes';
-      admin1Token = jwt.sign({ sub: ADMIN_1, role: 'admin' }, secret);
-      nonAdminToken = jwt.sign({ sub: NON_ADMIN, role: 'user' }, secret);
+      admin1Token = jwt.sign({ sub: ADMIN_1, role: 'admin' }, secret, { algorithm: 'HS256', issuer: envConfig.JWT_ISSUER, audience: envConfig.JWT_AUDIENCE });
+      nonAdminToken = jwt.sign({ sub: NON_ADMIN, role: 'user' }, secret, { algorithm: 'HS256', issuer: envConfig.JWT_ISSUER, audience: envConfig.JWT_AUDIENCE });
    });
 
    afterEach(async () => {

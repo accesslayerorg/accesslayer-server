@@ -4,7 +4,7 @@ import {
    IndexerChainEvent,
 } from '../../utils/indexer-event-processor.utils';
 import { logger } from '../../utils/logger.utils';
-import { invalidateReputationCache } from '../../middleware/reputation/reputation.service';
+import { invalidateReputationCache } from '../../middlewares/reputation/reputation.service';
 
 export const SELL_BLOCK_EVENT_TYPES = new Set([
    'same_ledger_sell_blocked',

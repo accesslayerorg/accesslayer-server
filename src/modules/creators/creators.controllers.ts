@@ -339,13 +339,12 @@ export const httpGetCreatorLeaderboard: AsyncController = async (
             });
 
             const address =
-               (creator as any).user?.stellarWallet?.address ?? creator.handle;
-            const currentPrice = (creator as any).priceSnapshot
-               ? (creator as any).priceSnapshot.currentPrice.toString()
-               : '0';
+               creator.user?.stellarWallet?.address ?? creator.handle;
+            const currentPrice =
+               creator.priceSnapshot?.currentPrice.toString() ?? '0';
 
             return {
-               creator: address as string,
+               creator: address,
                holder_count: holderCount,
                current_price: currentPrice,
             };

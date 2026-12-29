@@ -1,3 +1,4 @@
+import bundleRouter from './bundles/bundle.routes';
 import { giftRouter } from './gifts/gift.routes';
 import campaignsRouter from './campaigns/campaigns.routes';
 import { protocolPolRouter, keyBackstopsRouter } from './pol/pol.routes';
@@ -105,6 +106,7 @@ import stakingRouter from './staking/staking.routes';
 import { stakingEpochRouter, keyEpochRouter } from './staking/staking-epoch.routes';
 import sellersRouter from './sellers/sellers.routes';
 import governanceRouter from './governance/governance.routes';
+import proposalVoteRouter from './governance/proposal-vote.routes';
 import factoryRouter from './factory/factory.routes';
 import lpRouter from './lp/lp.routes';
 import auctionRouter from './auctions/auction.routes';
@@ -131,7 +133,7 @@ import commentsRouter from './comments/comments.routes';
 import { commentsModerationRouter } from './comments/comments.routes';
 import { adminReportsRouter } from './reports/key-reports.routes';
 import { BASE as CREATORS_BASE } from '../constants/creator.constants';
-import { relatedKeysRouter } from '../routes/keys.routes';
+import { relatedKeysRouter } from './keys/related-keys.routes';
 import { paymentAssetsRouter, quotesRouter } from './payments/payment-assets.routes';
 import { bountiesRouter, creatorBountiesRouter } from './bounties/bounty.routes';
 import { dcaRouter } from './dca/dca.routes';
@@ -248,6 +250,8 @@ router.use('/staking', routeBodySizeLimit('default'), stakingEpochRouter);
 router.use('/keys', routeBodySizeLimit('default'), keyEpochRouter);
 router.use('/sellers', routeBodySizeLimit('default'), sellersRouter);
 router.use('/governance', routeBodySizeLimit('default'), governanceRouter);
+// #1528: signed for/against/abstain votes weighted by snapshot key balance.
+router.use('/proposals', routeBodySizeLimit('default'), proposalVoteRouter);
 router.use('/factory', routeBodySizeLimit('default'), factoryRouter);
 router.use('/lp', routeBodySizeLimit('default'), lpRouter);
 router.use('/auctions', routeBodySizeLimit('default'), auctionRouter);
@@ -334,6 +338,7 @@ router.use('/broadcasts', routeBodySizeLimit('default'), broadcastPublicRouter);
 router.use(CREATORS_BASE, routeBodySizeLimit('creators'), broadcastCreatorRouter);
 
 // Key gift records with on-chain verification (#1225).
+router.use('/bundles', routeBodySizeLimit('default'), bundleRouter);
 router.use('/', routeBodySizeLimit('default'), giftRouter);
 
 export default router;

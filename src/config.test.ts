@@ -46,28 +46,25 @@ describe('Config Validation and Source Precedence', () => {
          );
          expect(defaults.API_VERSION).toBe('1.0.0');
          expect(defaults.ENABLE_INDEXER_DEDUPE).toBe(true);
-         expect(defaults.INDEXER_LEDGER_GAP_THRESHOLD_LEDGERS).toBe(50);
-         expect(defaults.HTTP_REQUEST_TIMEOUT_MS).toBe(120_000);
-         expect(defaults.HTTP_HEADERS_TIMEOUT_MS).toBe(60_000);
-         expect(defaults.HTTP_KEEP_ALIVE_TIMEOUT_MS).toBe(65_000);
+         expect(defaults.AUTH_RATE_LIMIT_WINDOW_MS).toBe(15 * 60 * 1000);
+         expect(defaults.AUTH_RATE_LIMIT_MAX).toBe(20);
+         expect(defaults.AUTH_RATE_LIMIT_ACCOUNT_MAX).toBe(10);
+         expect(defaults.AUTH_RATE_LIMIT_VIOLATION_LOG_THRESHOLD).toBe(3);
       });
 
-      it('validates inbound HTTP timeout ordering', () => {
-         expect(
-            envSchema.safeParse({
-               ...BASE_ENV,
-               HTTP_REQUEST_TIMEOUT_MS: '30000',
-               HTTP_HEADERS_TIMEOUT_MS: '60000',
-            }).success
-         ).toBe(false);
-      });
-
-      it('accepts an explicit ledger gap threshold', () => {
-         const parsed = envSchema.parse({
+      it('accepts explicit auth rate limit overrides', () => {
+         const overrides = envSchema.parse({
             ...BASE_ENV,
-            INDEXER_LEDGER_GAP_THRESHOLD_LEDGERS: '25',
+            AUTH_RATE_LIMIT_WINDOW_MS: '60000',
+            AUTH_RATE_LIMIT_MAX: '5',
+            AUTH_RATE_LIMIT_ACCOUNT_MAX: '3',
+            AUTH_RATE_LIMIT_VIOLATION_LOG_THRESHOLD: '2',
          });
-         expect(parsed.INDEXER_LEDGER_GAP_THRESHOLD_LEDGERS).toBe(25);
+
+         expect(overrides.AUTH_RATE_LIMIT_WINDOW_MS).toBe(60000);
+         expect(overrides.AUTH_RATE_LIMIT_MAX).toBe(5);
+         expect(overrides.AUTH_RATE_LIMIT_ACCOUNT_MAX).toBe(3);
+         expect(overrides.AUTH_RATE_LIMIT_VIOLATION_LOG_THRESHOLD).toBe(2);
       });
 
       it('Valid explicit config is accepted', () => {

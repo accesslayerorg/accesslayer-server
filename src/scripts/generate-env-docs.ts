@@ -61,6 +61,7 @@ const DESCRIPTIONS: Record<string, string> = {
    GOOGLE_CLIENT_SECRET: 'Google OAuth client secret.',
    JWT_SECRET: 'Secret key used to sign JWT tokens (min 32 chars).',
    JWT_ISSUER: 'JWT `iss` claim value.',
+   JWT_AUDIENCE: 'JWT `aud` claim value required on every verified token.',
    JWT_EXPIRES_IN: 'JWT expiry string (e.g. `15m`, `1h`).',
    JWT_ACCESS_TOKEN_TTL_SECONDS: 'Access token lifetime in seconds.',
    VAPID_PUBLIC_KEY: 'VAPID public key for Web Push. Push is disabled when unset.',

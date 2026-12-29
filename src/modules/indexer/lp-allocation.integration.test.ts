@@ -13,6 +13,9 @@ import { LP_OVERVIEW_CACHE_KEY } from '../admin/lp-overview.service';
 function adminToken(): string {
    return jwt.sign({ sub: 'admin-test', role: 'admin' }, envConfig.JWT_SECRET, {
       expiresIn: '1h',
+      algorithm: 'HS256',
+      issuer: envConfig.JWT_ISSUER,
+      audience: envConfig.JWT_AUDIENCE,
    });
 }
 

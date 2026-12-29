@@ -60,6 +60,30 @@ module.exports = [
                   'Math.random() is not allowed: use generateSecureId() from src/utils/secure-id.utils.ts or node:crypto. Only jitter/retry helpers may use it.',
             },
          ],
+         // #1403: retired folder layout. Middleware lives only in
+         // src/middlewares, and feature routes live inside their module under
+         // src/modules/<feature>/.
+         'no-restricted-imports': [
+            'error',
+            {
+               patterns: [
+                  {
+                     group: [
+                        './routes/*',
+                        '../routes/*',
+                        '../../routes/*',
+                        '../../../routes/*',
+                        './middleware/*',
+                        '../middleware/*',
+                        '../../middleware/*',
+                        '../../../middleware/*',
+                     ],
+                     message:
+                        'Retired path: middleware belongs in src/middlewares and feature routes belong in src/modules/<feature>/ (see CONTRIBUTING.md).',
+                  },
+               ],
+            },
+         ],
       },
    },
    {
@@ -67,6 +91,36 @@ module.exports = [
       rules: {
          // TypeScript performs identifier and type checking more accurately.
          'no-undef': 'off',
+      },
+   },
+   {
+      files: [
+         'src/types/auth.types.ts',
+         'src/middlewares/stellar-signature.middleware.ts',
+         'src/constants/error.constants.ts',
+         'src/modules/admin/admin.controllers.ts',
+         'src/modules/alerts/alert.controllers.ts',
+         'src/modules/alerts/alert.schemas.ts',
+         'src/modules/alerts/alert.service.ts',
+         'src/modules/announcements/announcements.controller.ts',
+         'src/modules/announcements/announcements.service.ts',
+         'src/modules/announcements/announcements.types.ts',
+         'src/modules/creator/creator-proposals.controller.ts',
+         'src/modules/creator/creator-proposals.schemas.ts',
+         'src/modules/creator/creator.routes.ts',
+         'src/modules/creator/sell.controller.ts',
+         'src/modules/creators/creators.controllers.ts',
+         'src/modules/dividends/dividend.controllers.ts',
+         'src/modules/events/events.controllers.ts',
+         'src/modules/freeze/freeze.controllers.ts',
+         'src/modules/subscriptions/subscription.controllers.ts',
+         'src/modules/trading/multi-buy.controllers.ts',
+         'src/modules/trading/multi-buy.service.ts',
+         'src/modules/webhook/webhook.controllers.ts',
+         'src/modules/webhooks/webhook.controllers.ts',
+      ],
+      rules: {
+         '@typescript-eslint/no-explicit-any': 'error',
       },
    },
    {
