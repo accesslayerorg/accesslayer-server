@@ -56,22 +56,45 @@ export interface OnChainKeyBalanceReader {
 }
 
 export async function syncKeyBalances(
-   reader: OnChainKeyBalanceReader
+   reader: OnChainKeyBalanceReader,
+   batchSize = 200
 ): Promise<number> {
-   return runKeyBalanceSync({
-      listBalances: () => prisma.keyOwnership.findMany(),
-      getOnChainBalance: (ownerAddress, creatorId) =>
-         reader.getBalance(ownerAddress, creatorId),
-      updateBalance: async (id, balance) => {
-         const corrected = await prisma.keyOwnership.update({
-            where: { id },
-            data: { balance },
-         });
-         const { onHolderBalanceChanged } = await import('../modules/keys/key-holder-leaderboard.service');
-         await onHolderBalanceChanged(corrected.creatorId);
-      },
-      logCorrection: fields => {
-         logger.info(fields, 'Corrected stale key balance from on-chain state');
-      },
-   });
+   let totalCorrected = 0;
+   let cursor: string | undefined;
+
+   for (;;) {
+      const page = await prisma.keyOwnership.findMany({
+         orderBy: { id: 'asc' },
+         take: batchSize,
+         ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),
+      });
+
+      if (page.length === 0) {
+         break;
+      }
+
+      totalCorrected += await runKeyBalanceSync({
+         listBalances: async () => page,
+         getOnChainBalance: (ownerAddress, creatorId) =>
+            reader.getBalance(ownerAddress, creatorId),
+         updateBalance: async (id, balance) => {
+            const corrected = await prisma.keyOwnership.update({
+               where: { id },
+               data: { balance },
+            });
+            const { onHolderBalanceChanged } = await import('../modules/keys/key-holder-leaderboard.service');
+            await onHolderBalanceChanged(corrected.creatorId);
+         },
+         logCorrection: fields => {
+            logger.info(fields, 'Corrected stale key balance from on-chain state');
+         },
+      });
+
+      if (page.length < batchSize) {
+         break;
+      }
+      cursor = page[page.length - 1].id;
+   }
+
+   return totalCorrected;
 }

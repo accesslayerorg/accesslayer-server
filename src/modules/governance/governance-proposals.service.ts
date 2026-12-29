@@ -16,6 +16,7 @@
 //   - with quorum met, the proposal passes when a single option holds a strict
 //     majority (> 50%) of cast weight, otherwise it fails.
 
+import { generateSecureId } from '../../utils/secure-id.utils';
 import { Decimal } from '@prisma/client/runtime/library';
 import { prisma } from '../../utils/prisma.utils';
 import { logger } from '../../utils/logger.utils';
@@ -423,9 +424,7 @@ export async function createGovernanceProposal(
       now.getTime() + input.durationDays * 24 * 60 * 60 * 1000
    );
    const snapshotLedger = await getSnapshotLedger();
-   const proposalId = `prop-${resolvedKeyId}-${Date.now()}-${Math.random()
-      .toString(36)
-      .slice(2, 7)}`;
+   const proposalId = generateSecureId(`prop-${resolvedKeyId}`);
 
    const initialResults: Record<string, string> = {};
    for (const option of input.options) {

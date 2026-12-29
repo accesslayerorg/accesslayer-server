@@ -29,8 +29,16 @@ describe('adminGuard — expired token logging (#733)', () => {
    it('logs one expired_token warning with the admin id and responds 401', () => {
       const now = Math.floor(Date.now() / 1000);
       const token = jwt.sign(
-         { sub: 'admin-1', role: 'admin', iat: now - 100, exp: now - 90 },
-         envConfig.JWT_SECRET
+         {
+            sub: 'admin-1',
+            role: 'admin',
+            iss: envConfig.JWT_ISSUER,
+            aud: envConfig.JWT_AUDIENCE,
+            iat: now - 100,
+            exp: now - 90,
+         },
+         envConfig.JWT_SECRET,
+         { algorithm: 'HS256' }
       );
       const res = makeRes();
       const next = jest.fn();
@@ -51,7 +59,7 @@ describe('adminGuard — expired token logging (#733)', () => {
    });
 
    it('does not log an expired_token warning for a bad signature or a missing token', () => {
-      adminGuard(makeReq(jwt.sign({ sub: 'x' }, 'wrong-secret')), makeRes(), jest.fn());
+      adminGuard(makeReq(jwt.sign({ sub: 'x' }, 'wrong-secret', { algorithm: 'HS256', issuer: envConfig.JWT_ISSUER, audience: envConfig.JWT_AUDIENCE })), makeRes(), jest.fn());
       adminGuard(makeReq(), makeRes(), jest.fn());
 
       expect(logger.warn).not.toHaveBeenCalled();

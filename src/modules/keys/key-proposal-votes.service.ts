@@ -46,6 +46,8 @@ export interface CastVoteResult {
    delegatedWeight: string;
    /** Number of active delegators whose weight was included. */
    delegatorCount: number;
+   /** pending until the cast_vote transaction is confirmed on-chain. */
+   status: string;
 }
 
 /**
@@ -93,15 +95,16 @@ export async function hasWalletVoted(
 }
 
 /**
- * Submit a governance vote on behalf of a key holder and persist it.
+ * Record a governance vote on behalf of a key holder.
  *
  * Vote weight = voter's own key balance + sum of key balances of all wallets
  * that have an active vote delegation pointing to this voter on the same key.
  * Revoked delegations are excluded from the weight calculation.
  *
- * The vote record is written to the `proposal_votes` table with the combined
- * weight.  A duplicate vote surfaces as a Prisma unique constraint violation
- * mapped by the route to 409.
+ * The cast_vote contract call is not submitted yet, so the vote is written to
+ * `proposal_votes` as `pending` and is not folded into the proposal tally
+ * until it is confirmed on-chain. A duplicate vote surfaces as a Prisma unique
+ * constraint violation mapped by the route to 409.
  *
  * @returns CastVoteResult with the total weight broken down into ownWeight
  *   and delegatedWeight so callers can inspect the composition.
@@ -154,8 +157,9 @@ export async function castKeyProposalVote(
    const delegatedWeightStr = String(delegatedBalance);
    const option = options[optionIndex];
 
-   // TODO: submit cast_vote contract call via Stellar SDK
-   // On-chain failure should return 502 before reaching this point.
+   // The cast_vote contract call is not submitted yet, so the vote is stored
+   // as `pending` and is not folded into the proposal tally until it is
+   // confirmed on-chain.
    logger.info(
       {
          operation: 'cast_vote',
@@ -169,46 +173,21 @@ export async function castKeyProposalVote(
          totalWeight: weightStr,
          delegatorCount,
       },
-      'Submitting cast_vote contract call'
+      'Recording pending cast_vote'
    );
 
-   // Atomically: re-read the proposal (active check + current tallies), fold
-   // this wallet's weight into totalVotingWeight/results, persist the updated
-   // tally, then insert the vote and its activity audit row. Using the
-   // interactive transaction form ensures the tally write and the vote insert
-   // commit together — they cannot diverge.
    await prisma.$transaction(async tx => {
+      // Re-check inside the transaction so a proposal that closes between the
+      // pre-check and the commit is never recorded a vote for.
       const proposal = await tx.governanceProposal.findUnique({
          where: { keyId_proposalId: { keyId, proposalId } },
-         select: {
-            totalVotingWeight: true,
-            results: true,
-            status: true,
-         },
+         select: { status: true },
       });
-
       if (!proposal || proposal.status !== 'active') {
          const err = new Error('Proposal not found or closed');
          err.name = 'ProposalNotFoundOrClosedError';
          throw err;
       }
-
-      const updated = applyVoteWeight(
-         {
-            totalVotingWeight: proposal.totalVotingWeight,
-            results: proposal.results as Record<string, string>,
-         },
-         weightStr,
-         option
-      );
-
-      await tx.governanceProposal.update({
-         where: { keyId_proposalId: { keyId, proposalId } },
-         data: {
-            totalVotingWeight: updated.totalVotingWeight,
-            results: updated.results,
-         },
-      });
 
       await tx.governanceVote.create({
          data: {
@@ -247,5 +226,6 @@ export async function castKeyProposalVote(
       ownWeight: ownWeightStr,
       delegatedWeight: delegatedWeightStr,
       delegatorCount,
+      status: 'pending',
    };
 }

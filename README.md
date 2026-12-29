@@ -18,6 +18,8 @@ The server is responsible for:
 - a centralised Soroban contract interaction service that wraps all on-chain submissions with retry, error classification, transaction tracking, and resolution events ([Soroban Contract Service Reference](./docs/soroban-contract-service.md))
 - automatic key NFT badge awards triggered by qualifying on-chain activity (first buy, whale swap, governance vote, long-term hold, top trade) ([Badge Minting Trigger Service](./docs/badge-minting.md))
 
+See the [Prisma Data Model Reference](./docs/architecture/data-model.md) for the full schema.
+
 See [Backend Domain Model and Endpoint Boundaries](./docs/architecture/domain-boundaries.md) for a technical overview, [Creator Data Model Reference](./docs/architecture/creator-data-model.md) for creator field definitions, [API Versioning](./docs/api-versioning.md) for details on schema versioning, [API Timeout Configuration](./docs/api-timeouts.md) for timeout defaults, [Rate Limiting Configuration](./docs/rate-limiting.md) for rate limit defaults and guidelines, and [Trade Webhooks Reference](./docs/webhooks.md) for webhook payload and delivery behavior.
 
 ## Tech
@@ -104,6 +106,8 @@ Returns a minimal response suitable for load balancers and uptime monitors:
 
 **Endpoint:** `GET /api/v1/health/detailed`
 
+Requires an admin JWT or internal service key (`x-internal-service-key` / `x-api-key`, `INTERNAL_SERVICE_KEY`).
+
 Returns comprehensive service status including database connectivity:
 
 ```json
@@ -184,6 +188,8 @@ Returns the current status of the indexer worker:
 - `503 Service Unavailable` - Indexer is degraded (heartbeat is stale)
 
 **Record Heartbeat Endpoint:** `POST /api/v1/health/indexer/heartbeat`
+
+Requires an internal service key (`x-internal-service-key` / `x-api-key`, `INTERNAL_SERVICE_KEY`).
 
 Called by the indexer worker to record a successful run:
 

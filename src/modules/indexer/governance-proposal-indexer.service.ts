@@ -24,6 +24,7 @@
 
 import { Prisma } from '@prisma/client';
 import { Decimal } from '@prisma/client/runtime/library';
+import { z } from 'zod';
 import { prisma } from '../../utils/prisma.utils';
 import { logger } from '../../utils/logger.utils';
 import {
@@ -31,6 +32,7 @@ import {
    IndexerChainEvent,
 } from '../../utils/indexer-event-processor.utils';
 import { applyVoteWeight } from '../../utils/vote-tally.utils';
+import { safeJsonParse } from '../../utils/safe-json.utils';
 import {
    DEFAULT_QUORUM_BPS,
    getSnapshotLedger,
@@ -125,13 +127,12 @@ function normalizeOptions(raw: unknown): string[] {
          .filter(value => value.length > 0);
    }
    if (typeof raw === 'string' && raw.trim() !== '') {
-      try {
-         const parsed = JSON.parse(raw);
-         if (Array.isArray(parsed)) {
-            return normalizeOptions(parsed);
-         }
-      } catch {
-         // Not JSON; fall through to comma splitting.
+      const parsed = safeJsonParse(raw, z.array(z.unknown()), {
+         source: 'indexer.governance_proposal.options',
+         logOnFailure: false,
+      });
+      if (parsed.ok) {
+         return normalizeOptions(parsed.data);
       }
       return raw
          .split(',')

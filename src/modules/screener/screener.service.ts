@@ -13,6 +13,7 @@ import {
    ScreenerSort,
    validateRuleConsistency,
 } from './screener.schemas';
+import { BadRequestError } from '../../errors/app-error';
 
 /**
  * Whitelist mapping from validated metric names to SQL column identifiers
@@ -89,7 +90,9 @@ export function buildParameterizedWhere(rules: ScreenerRule[]): {
    for (const rule of rules) {
       const column = METRIC_COLUMN_MAP[rule.metric];
       if (!column) {
-         throw new Error(`Unsupported screener metric: ${String(rule.metric)}`);
+         throw new BadRequestError(
+            `Unsupported screener metric: ${String(rule.metric)}`
+         );
       }
 
       switch (rule.operator) {
@@ -127,7 +130,9 @@ export function buildParameterizedWhere(rules: ScreenerRule[]): {
             break;
          }
          default:
-            throw new Error(`Unsupported screener operator: ${String(rule.operator)}`);
+            throw new BadRequestError(
+               `Unsupported screener operator: ${String(rule.operator)}`
+            );
       }
    }
 

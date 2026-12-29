@@ -6,6 +6,7 @@ import { prisma } from '../../utils/prisma.utils';
 import { resolveCreatorId } from '../whitelist/whitelist.service';
 import { MAX_MENTIONS_PER_POST, parseMentions } from '../../utils/mentions';
 import { MentionService } from '../mentions/mention.service';
+import { BadRequestError } from '../../errors/app-error';
 
 export interface CommentReply {
    id: string;
@@ -146,10 +147,10 @@ export async function createComment(
    if (parentId) {
       const parent = await prisma.comment.findUnique({ where: { id: parentId } });
       if (!parent || parent.keyId !== resolvedKeyId) {
-         throw new Error('INVALID_PARENT');
+         throw new BadRequestError('INVALID_PARENT');
       }
       if (parent.parentId !== null) {
-         throw new Error('REPLY_TO_REPLY');
+         throw new BadRequestError('REPLY_TO_REPLY');
       }
    }
 

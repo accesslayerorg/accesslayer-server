@@ -270,7 +270,7 @@ creatorsRouter.post(
 
          sendSuccess(res, {
             keyId: creatorProfile.id,
-            milestones: (updated.curveMilestones as any) ?? milestones,
+            milestones: updated.curveMilestones ?? milestones,
             baseExponent: updated.baseExponent ?? 1,
          });
       } catch (error) {

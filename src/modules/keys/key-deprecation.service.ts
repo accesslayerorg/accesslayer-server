@@ -708,6 +708,8 @@ export interface BuybackResult {
    amountXlm: string;
    balanceAfter: string;
    circulatingSupplyAfter: string;
+   /** pending until the XLM payout is submitted and confirmed on-chain. */
+   status: string;
    processedAt: Date;
 }
 
@@ -718,9 +720,8 @@ export interface BuybackResult {
  * - Zeroes the holder balance, decrements circulating supply, and writes the
  *   KeyBuyback payment record in one transaction (atomic exit).
  *
- * TODO: submit the XLM payout via the Stellar SDK; on-chain failure should
- * return 502 before this point. The DB payment record is the settlement
- * source of truth until then.
+ * The XLM payout is not submitted yet, so the payment record is stored as
+ * `pending`. It is not a settled payout until a transaction hash is recorded.
  */
 export async function processBuyback(
    keyId: string,
@@ -830,7 +831,7 @@ export async function processBuyback(
             quantity: balance,
             amountXlm,
          },
-         'Holder buyback processed at guaranteed price'
+         'Holder buyback recorded, payout pending'
       );
 
       return {
@@ -842,6 +843,7 @@ export async function processBuyback(
          amountXlm: amountXlm.toString(),
          balanceAfter: '0',
          circulatingSupplyAfter: newSupply.toString(),
+         status: buyback.status,
          processedAt: buyback.processedAt,
       };
    });

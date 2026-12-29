@@ -319,15 +319,24 @@ export async function accrueLpRewards(
       return;
    }
 
+   let distributed = 0;
    await Promise.all(
       activePositions.map(position => {
          const share = Number(position.sharePercent) / 100;
          const reward = rewardPool * share;
          if (reward <= 0) return Promise.resolve();
+         distributed += reward;
          return prisma.lpPosition.update({
             where: { id: position.id },
             data: { accruedRewards: { increment: reward } },
          });
       })
    );
+
+   // Timestamped record of what this run paid out, for the windowed APR (#1482).
+   if (distributed > 0) {
+      await prisma.lpRewardAccrual.create({
+         data: { keyId, amount: distributed },
+      });
+   }
 }

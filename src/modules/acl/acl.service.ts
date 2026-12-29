@@ -162,6 +162,7 @@ export async function listAclWhitelist(
    contractAddress: string;
    permittedFunctions: string[];
    addedBy: string;
+   status: string;
    createdAt: Date;
    updatedAt: Date;
 }>> {
@@ -195,9 +196,9 @@ export interface AddAclEntryInput {
  * functions. Verifies the 2-of-3 admin multisig, rejects duplicates, and
  * records both the whitelist row and an audit event in one transaction.
  *
- * TODO: submit the whitelist_contract contract call via the Stellar SDK;
- * on-chain failure should return 502 before this point. The DB row is the
- * off-chain read model, kept in sync with on-chain state by the indexer.
+ * The whitelist_contract contract call is not submitted yet, so the row is
+ * stored as `pending`. It only reflects an on-chain approval once a
+ * transaction hash is recorded.
  */
 export async function addAclEntry(input: AddAclEntryInput) {
    const { validWallets } = verifyAclSignatures({
@@ -268,10 +269,10 @@ export interface RemoveAclEntryInput {
  * Remove a contract from the on-chain ACL whitelist. `contractId` may be
  * either the whitelist row id or the contract address itself. Verifies the
  * 2-of-3 admin multisig against the entry's current function set before
- * removing it, and records the removal in the audit event log.
+ * marking it `removing`, and records the removal in the audit event log.
  *
- * TODO: submit the revoke_contract contract call via the Stellar SDK;
- * on-chain failure should return 502 before this point.
+ * The revoke_contract contract call is not submitted yet, so the row is
+ * marked `removing` rather than deleted.
  */
 export async function removeAclEntry(input: RemoveAclEntryInput) {
    const existing = await prisma.aclWhitelist.findFirst({
@@ -305,7 +306,10 @@ export async function removeAclEntry(input: RemoveAclEntryInput) {
    };
 
    await prisma.$transaction([
-      prisma.aclWhitelist.delete({ where: { id: existing.id } }),
+      prisma.aclWhitelist.update({
+         where: { id: existing.id },
+         data: { status: 'removing' },
+      }),
       prisma.aclEvent.create({
          data: {
             eventType: 'removed',
@@ -324,7 +328,7 @@ export async function removeAclEntry(input: RemoveAclEntryInput) {
       payload: metadata,
    });
 
-   return existing;
+   return { ...existing, status: 'removing' };
 }
 
 /** Paginated add/remove event log, newest first. */

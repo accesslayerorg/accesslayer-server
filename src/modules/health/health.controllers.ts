@@ -3,6 +3,7 @@ import { prisma } from '../../utils/prisma.utils';
 import { envConfig } from '../../config';
 import { indexerHeartbeat } from '../../utils/heartbeat.service';
 import { checkIndexerCursorStalenessFromStore } from '../../utils/indexer-cursor-staleness.utils';
+import { getLastLedgerGapResult } from '../indexer/ledger-gap-detection.service';
 import {
    sendSuccess,
    sendError,
@@ -24,10 +25,21 @@ interface ChainSyncStatus {
 
 async function getChainSyncStatus(): Promise<ChainSyncStatus | null> {
    try {
-      const latestIndexedLedger = 12345;
-      const observedHeadLedger = 12400;
-      const syncLagLedgers = observedHeadLedger - latestIndexedLedger;
-      const isDegraded = syncLagLedgers > SYNC_LAG_DEGRADATION_THRESHOLD;
+      const lastResult = getLastLedgerGapResult();
+      if (
+         !lastResult ||
+         lastResult.currentNetworkHead === null ||
+         lastResult.gapSize === null
+      ) {
+         return null;
+      }
+
+      const latestIndexedLedger = lastResult.lastProcessed;
+      const observedHeadLedger = lastResult.currentNetworkHead;
+      const syncLagLedgers = lastResult.gapSize;
+      const isDegraded =
+         lastResult.status === 'gap' ||
+         syncLagLedgers > SYNC_LAG_DEGRADATION_THRESHOLD;
 
       return {
          status: isDegraded ? 'degraded' : 'in-sync',
@@ -297,7 +309,14 @@ export const simpleHealthCheck = async (
 export const indexerHeartbeatCheck = (_: Request, res: Response): void => {
    const state = indexerHeartbeat.getStatus();
    const statusCode = state.status === 'degraded' ? 503 : 200;
-   sendSuccess(res, state, statusCode);
+   sendSuccess(
+      res,
+      {
+         ...state,
+         ledgerGap: getLastLedgerGapResult(),
+      },
+      statusCode
+   );
 };
 
 /**

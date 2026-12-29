@@ -1,3 +1,4 @@
+import { randomUUID } from 'crypto';
 import request from 'supertest';
 import { createServer } from '../../utils/server.utils';
 import { prisma } from '../../utils/prisma.utils';
@@ -12,6 +13,9 @@ import { LP_OVERVIEW_CACHE_KEY } from '../admin/lp-overview.service';
 function adminToken(): string {
    return jwt.sign({ sub: 'admin-test', role: 'admin' }, envConfig.JWT_SECRET, {
       expiresIn: '1h',
+      algorithm: 'HS256',
+      issuer: envConfig.JWT_ISSUER,
+      audience: envConfig.JWT_AUDIENCE,
    });
 }
 
@@ -23,7 +27,7 @@ function lpEvent(
       amountXlm: '100',
       allocatedAt: new Date().toISOString(),
       ledger: 1000,
-      txHash: `tx-${Math.random().toString(36).slice(2)}`,
+      txHash: `tx-${randomUUID()}`,
       eventIndex: 0,
       ...overrides,
    } as IndexerChainEvent;

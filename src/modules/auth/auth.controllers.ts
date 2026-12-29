@@ -1,11 +1,43 @@
-import { CreateUserWithPasswordType } from './auth.schemas';
+import { CreateUserWithPasswordType, LoginWithPasswordType } from './auth.schemas';
 import { AsyncController } from '../../types/auth.types';
-import { checkUserEmailExists, createNewUserWithPassword } from './auth.utils';
+import {
+   checkUserEmailExists,
+   createNewUserWithPassword,
+   findUserByEmailForPasswordLogin,
+} from './auth.utils';
 import { SendMailAsync } from '../../utils/mail.utils';
 import { HTTP_STATUS, logger } from '../../utils/logger.utils';
 import bcrypt from 'bcrypt';
+import { envConfig } from '../../config';
+import { signWalletAccessToken } from '../../utils/jwt.utils';
 import { refreshAccessToken } from './token-refresh.utils';
 import { buildErrorResponse, ErrorCode } from '../../utils/api-response.utils';
+
+/**
+ * Password sign-in errors are deliberately indistinguishable: an unknown email
+ * and a wrong password both return the same generic 401 so the endpoint cannot
+ * be used to enumerate accounts.
+ */
+const INVALID_CREDENTIALS_MESSAGE = 'Invalid email or password';
+
+/**
+ * A real bcrypt hash (cost 12) of a value no user can have. Comparing against
+ * it for an unknown email keeps the work per request identical to a known
+ * email with a wrong password, so timing does not disclose account existence.
+ */
+const DUMMY_PASSWORD_HASH =
+   '$2b$12$ImsrFJoKEksqdt3MsrG1qOJX2Y7hpGhZILYSD/QO0Bj4eDUZPuzLW';
+
+/**
+ * Issues the same wallet-scoped access token shape the other sign-in flows
+ * (Stellar challenge, passkey) return: `wallet` claim = the caller's Stellar
+ * wallet address when one is linked, `sub` = the user id. Accounts without a
+ * linked wallet fall back to the user id as the wallet claim, exactly like
+ * `signJwt({ sub })` does elsewhere.
+ */
+function issueAccessToken(walletAddress: string | undefined, userId: string) {
+   return signWalletAccessToken(walletAddress ?? userId, userId);
+}
 
 export const httpRegisterUserWithPassword: AsyncController = async (
    req,
@@ -34,10 +66,11 @@ export const httpRegisterUserWithPassword: AsyncController = async (
       }
       const passwordHash = await bcrypt.hash(validatedUserDetails.password, 12);
 
-      const newUser = await createNewUserWithPassword({
+      const { passwordHash: _passwordHash, ...newUser } =
+         await createNewUserWithPassword({
          ...validatedUserDetails,
          passwordHash,
-      });
+         });
 
       return res.status(HTTP_STATUS.CREATED).json({
          success: true,
@@ -45,8 +78,9 @@ export const httpRegisterUserWithPassword: AsyncController = async (
          data: {
             user: newUser,
             tokens: {
-               accessToken: '4q4qtwerg',
-               refreshToken: 'erotqhaerog',
+               // Registration does not create a Stellar wallet; the token is
+               // bound to the user id until a wallet is linked.
+               accessToken: issueAccessToken(undefined, newUser.id),
             },
          },
       });
@@ -56,91 +90,62 @@ export const httpRegisterUserWithPassword: AsyncController = async (
    }
 };
 
+/**
+ * POST /auth/login
+ *
+ * Body is validated by `validateBody(LoginWithPasswordSchema)`: a malformed
+ * body is a 422 VALIDATION_ERROR, never a 401. Credentials are checked against
+ * the stored bcrypt hash; anything that does not match returns the same
+ * generic 401 UNAUTHORIZED envelope.
+ */
 export const httpLogin: AsyncController = async (req, res, next) => {
    try {
-      res.status(200).json({
+      const { email, password } = req.body as LoginWithPasswordType;
+
+      const user = await findUserByEmailForPasswordLogin(email);
+
+      const passwordMatches = await bcrypt.compare(
+         password,
+         user?.passwordHash ?? DUMMY_PASSWORD_HASH
+      );
+
+      if (!user || !passwordMatches) {
+         return res
+            .status(HTTP_STATUS.UNAUTHORIZED)
+            .json(
+               buildErrorResponse(
+                  ErrorCode.UNAUTHORIZED,
+                  INVALID_CREDENTIALS_MESSAGE
+               )
+            );
+      }
+
+      const accessToken = issueAccessToken(
+         user.stellarWallet?.address,
+         user.id
+      );
+
+      logger.info({ userId: user.id, requestId: req.requestId }, 'Password login succeeded');
+
+      return res.status(HTTP_STATUS.OK).json({
          success: true,
          message: 'Login Successful',
          data: {
-            name: 'Anioke Sebastian',
-            age: 23,
+            user: {
+               id: user.id,
+               email: user.email,
+               firstName: user.firstName,
+               lastName: user.lastName,
+               emailVerified: user.emailVerified,
+            },
+            tokens: {
+               accessToken,
+               expiresIn: envConfig.JWT_ACCESS_TOKEN_TTL_SECONDS,
+            },
          },
       });
    } catch (error) {
       logger.error({ error, requestId: req.requestId }, 'Login failed');
-      next(error);
-   }
-};
-
-export const httpLogout: AsyncController = async (req, res, next) => {
-   try {
-      res.status(200).json({
-         success: true,
-         message: 'Login Successful',
-         data: {
-            name: 'Anioke Sebastian',
-            age: 23,
-         },
-      });
-   } catch (error) {
-      logger.error({ error, requestId: req.requestId }, 'Logout failed');
-      next(error);
-   }
-};
-
-export const httpUpdateProfile: AsyncController = async (req, res, next) => {
-   try {
-      res.status(200).json({
-         success: true,
-         message: 'Login Successful',
-         data: {
-            name: 'Anioke Sebastian',
-            age: 23,
-         },
-      });
-   } catch (error) {
-      logger.error(
-         { error, requestId: req.requestId },
-         'Failed to update profile'
-      );
-      next(error);
-   }
-};
-
-export const httpVerifyEmail: AsyncController = async (req, res, next) => {
-   try {
-      res.status(200).json({
-         success: true,
-         message: 'Login Successful',
-         data: {
-            name: 'Anioke Sebastian',
-            age: 23,
-         },
-      });
-   } catch (error) {
-      logger.error(
-         { error, requestId: req.requestId },
-         'Failed to verify email'
-      );
-      next(error);
-   }
-};
-
-export const httpResetPassword: AsyncController = async (req, res, next) => {
-   try {
-      res.status(200).json({
-         success: true,
-         message: 'Login Successful',
-         data: {
-            name: 'Anioke Sebastian',
-            age: 23,
-         },
-      });
-   } catch (error) {
-      logger.error(
-         { error, requestId: req.requestId },
-         'Failed to reset password'
-      );
       next(error);
    }
 };
@@ -189,22 +194,6 @@ export const httpRefreshToken: AsyncController = async (req, res, next) => {
          { error, requestId: req.requestId },
          'Failed to refresh token'
       );
-      next(error);
-   }
-};
-
-export const httpGetProfile: AsyncController = async (req, res, next) => {
-   try {
-      res.status(200).json({
-         success: true,
-         message: 'Login Successful',
-         data: {
-            name: 'Anioke Sebastian',
-            age: 23,
-         },
-      });
-   } catch (error) {
-      logger.error({ error, requestId: req.requestId }, 'Failed to get profile');
       next(error);
    }
 };

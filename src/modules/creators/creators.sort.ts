@@ -4,6 +4,7 @@ import {
    type CreatorListSortField,
    type CreatorListSortOrder,
 } from '../../constants/creator-list-sort.constants';
+import { BadRequestError } from '../../errors/app-error';
 
 /**
  * Public sort options accepted by creator list endpoints.
@@ -37,7 +38,7 @@ export function mapCreatorListSort(
    const field = CREATOR_LIST_SORT_FIELD_MAP[sort as CreatorListSortOption];
 
    if (!field) {
-      throw new Error(`Unsupported creator sort option: ${sort}`);
+      throw new BadRequestError(`Unsupported creator sort option: ${sort}`);
    }
 
    // Price sorting requires nested relation sorting on priceSnapshot.currentPrice

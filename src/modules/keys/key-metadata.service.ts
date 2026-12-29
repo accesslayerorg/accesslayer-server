@@ -1,10 +1,15 @@
 import { prisma } from '../../utils/prisma.utils';
 import { cacheGetJson, cacheSetJson, cacheInvalidate } from '../../utils/redis.utils';
 import { logger } from '../../utils/logger.utils';
+import { resolvePinataGatewayUrl } from '../../utils/pinata-gateway.utils';
 import {
    REDIS_KEYS,
    KEY_METADATA_CACHE_TTL_SECONDS,
 } from '../../constants/notifications.constants';
+import {
+   readKeyMetadataFromContract,
+   resolveCreatorKeyChainRef,
+} from './creator-keys-contract';
 
 export class KeyNotFoundError extends Error {
    constructor(keyId: string) {
@@ -41,6 +46,7 @@ export async function getKeyMetadata(keyId: string): Promise<KeyMetadata> {
          bio: true,
          avatarUrl: true,
          userId: true,
+         user: { select: { stellarWallet: { select: { address: true } } } },
       },
    });
 
@@ -48,7 +54,10 @@ export async function getKeyMetadata(keyId: string): Promise<KeyMetadata> {
       throw new KeyNotFoundError(keyId);
    }
 
-   const onChainMetadata = await readMetadataFromChain(keyId);
+   const onChainMetadata = await readMetadataFromChain(
+      keyId,
+      creator.user?.stellarWallet?.address
+   );
 
    const metadata: KeyMetadata = {
       name: onChainMetadata?.name ?? creator.displayName,
@@ -62,15 +71,15 @@ export async function getKeyMetadata(keyId: string): Promise<KeyMetadata> {
 }
 
 /**
- * Reads metadata fields from on-chain persistent contract storage via Soroban RPC.
- *
- * In a full implementation this would:
- * 1. Build XDR ledger entry keys for metadata fields (name, bio, avatar_uri)
- * 2. Call getLedgerEntries() via Soroban RPC
- * 3. Decode the XDR response to extract metadata strings and address
+ * Reads the key's `KeyMetadata` from the creator-keys contract's persistent
+ * storage via `getLedgerEntries`. The contract's own events report
+ * `description` as the bio and `image_cid` as the avatar URI, and so does
+ * this reader. Returns null when the contract is not configured, the key has
+ * no on-chain metadata, or RPC fails, so the caller falls back to the database.
  */
 async function readMetadataFromChain(
-   keyId: string
+   keyId: string,
+   creatorWallet: string | null | undefined
 ): Promise<{
    name: string;
    bio: string | null;
@@ -78,16 +87,19 @@ async function readMetadataFromChain(
    creatorAddress: string;
 } | null> {
    try {
+      const ref = await resolveCreatorKeyChainRef(keyId, creatorWallet);
+      if (!ref) return null;
+
       logger.debug({ keyId }, 'Reading metadata from on-chain storage');
+      const metadata = await readKeyMetadataFromContract(ref);
+      if (!metadata) return null;
 
-      // TODO: Implement Soroban RPC call to read metadata
-      // This would query the key trading contract's persistent storage for:
-      // - creator_name (ScpVal::Bytes)
-      // - creator_bio (ScpVal::Bytes, optional)
-      // - creator_avatar_uri (ScpVal::Bytes, optional)
-      // - creator_address (ScpVal::Address)
-
-      return null;
+      return {
+         name: metadata.name,
+         bio: metadata.description || null,
+         avatarUri: toAvatarUri(metadata.imageCid),
+         creatorAddress: ref.creatorAddress,
+      };
    } catch (error) {
       logger.warn(
          { error, keyId },
@@ -95,6 +107,14 @@ async function readMetadataFromChain(
       );
       return null;
    }
+}
+
+/** Resolves an on-chain `image_cid` to a gateway URL; full URLs pass through. */
+function toAvatarUri(imageCid: string): string | null {
+   const value = imageCid.trim();
+   if (!value) return null;
+   if (/^https?:\/\//i.test(value)) return value;
+   return resolvePinataGatewayUrl(value) ?? value;
 }
 
 /**

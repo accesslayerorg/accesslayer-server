@@ -1,15 +1,78 @@
 import { prisma } from '../../utils/prisma.utils';
+import { envConfig } from '../../config';
 
 export const SHARE_CACHE_PREFIX = 'share:v1:';
 export const SHARE_CACHE_TTL_SECONDS = 600; // 10 minutes
 
-function escapeHtml(text: string): string {
+export function escapeHtml(text: string): string {
    return text
-      .replace(/&/g, '&')
-      .replace(/</g, '<')
-      .replace(/>/g, '>')
-      .replace(/"/g, '"')
-      .replace(/'/g, '\x27');
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+}
+
+/** Public site base URL from configuration, without a trailing slash. */
+export function getPublicSiteUrl(): string {
+   return envConfig.PUBLIC_SITE_URL.replace(/\/+$/, '');
+}
+
+/** Absolute URL of the fallback image served by this API (see share.routes.ts). */
+export function getDefaultShareImageUrl(): string {
+   return `${envConfig.BACKEND_URL.replace(/\/+$/, '')}/share/default-image.svg`;
+}
+
+/** Canonical page URL of a creator; the handle is URL-encoded. */
+export function getCreatorPageUrl(handle: string): string {
+   return `${getPublicSiteUrl()}/creators/${encodeURIComponent(handle)}`;
+}
+
+/**
+ * Absolute image URL: an absolute avatar is kept, a site-relative one is
+ * resolved against the public site URL, and a missing one falls back to the
+ * default image.
+ */
+export function resolveShareImageUrl(avatarUrl: string | null): string {
+   const trimmed = avatarUrl?.trim();
+   if (!trimmed) return getDefaultShareImageUrl();
+   if (/^https?:\/\//i.test(trimmed)) return trimmed;
+   return `${getPublicSiteUrl()}/${trimmed.replace(/^\/+/, '')}`;
+}
+
+/** Static SVG served as the fallback share image. */
+export function generateDefaultImageSvg(): string {
+   return `<svg width="1200" height="630" viewBox="0 0 1200 630" xmlns="http://www.w3.org/2000/svg">
+   <rect width="1200" height="630" fill="#1a1a2e"/>
+   <text x="50%" y="50%" dominant-baseline="middle" text-anchor="middle" font-size="64" fill="#ffd93d">Access Layer</text>
+</svg>`;
+}
+
+/** Share page for a handle that does not exist. */
+export function generateNotFoundHtml(handle: string): string {
+   const pageUrl = escapeHtml(getCreatorPageUrl(handle));
+   const siteUrl = escapeHtml(getPublicSiteUrl());
+   const image = escapeHtml(getDefaultShareImageUrl());
+   return `<!DOCTYPE html>
+<html lang="en">
+<head>
+   <meta charset="UTF-8">
+   <link rel="canonical" href="${pageUrl}">
+   <meta property="og:title" content="Creator not found">
+   <meta property="og:description" content="The requested creator could not be found">
+   <meta property="og:type" content="website">
+   <meta property="og:image" content="${image}">
+   <meta property="og:url" content="${pageUrl}">
+   <meta property="og:site_name" content="Access Layer">
+   <meta name="twitter:card" content="summary">
+   <meta name="twitter:title" content="Creator not found">
+   <meta name="twitter:description" content="The requested creator could not be found">
+   <meta http-equiv="refresh" content="0; url=${siteUrl}">
+</head>
+<body>
+   <p>Creator not found</p>
+</body>
+</html>`;
 }
 
 interface CreatorShareData {
@@ -75,7 +138,8 @@ export async function getCreatorShareData(
 export function generateOgHtml(data: CreatorShareData): string {
    const escapedDisplayName = escapeHtml(data.displayName ?? data.handle);
    const escapedBio = escapeHtml(data.bio ?? '');
-   const avatarUrl = data.avatarUrl ?? '/placeholder-image.png';
+   const imageUrl = escapeHtml(resolveShareImageUrl(data.avatarUrl));
+   const pageUrl = escapeHtml(getCreatorPageUrl(data.handle));
 
    return `<!DOCTYPE html>
 <html lang="en">
@@ -84,14 +148,15 @@ export function generateOgHtml(data: CreatorShareData): string {
    <meta property="og:title" content="${escapedDisplayName}">
    <meta property="og:description" content="${escapedBio}">
    <meta property="og:type" content="website">
-   <meta property="og:image" content="${avatarUrl}">
-   <meta property="og:url" content="https://accesslayer.com/creators/${data.handle}">
+   <meta property="og:image" content="${imageUrl}">
+   <link rel="canonical" href="${pageUrl}">
+   <meta property="og:url" content="${pageUrl}">
    <meta property="og:site_name" content="Access Layer">
    <meta name="twitter:card" content="summary_large_image">
    <meta name="twitter:title" content="${escapedDisplayName}">
    <meta name="twitter:description" content="${escapedBio}">
-   <meta name="twitter:image" content="${avatarUrl}">
-   <meta http-equiv="refresh" content="0; url=https://accesslayer.com/creators/${data.handle}">
+   <meta name="twitter:image" content="${imageUrl}">
+   <meta http-equiv="refresh" content="0; url=${pageUrl}">
 </head>
 <body>
    <p>Creator: ${escapedDisplayName}</p>

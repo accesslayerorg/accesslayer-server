@@ -1,4 +1,5 @@
 // src/modules/creator/creator-proposals.service.ts
+import { generateSecureId } from '../../utils/secure-id.utils';
 import { prisma } from '../../utils/prisma.utils';
 import { logger } from '../../utils/logger.utils';
 import { CreateProposalInput } from './creator-proposals.schemas';
@@ -47,7 +48,7 @@ export async function createCreatorProposal(
 
    const durationLedgerUnits = durationDays * LEDGERS_PER_DAY;
    const expiresAt = new Date(Date.now() + durationDays * 24 * 60 * 60 * 1000);
-   const proposalId = `prop-${resolvedKeyId}-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+   const proposalId = generateSecureId(`prop-${resolvedKeyId}`);
 
    const initialResults: Record<string, string> = {};
    for (const option of options) {

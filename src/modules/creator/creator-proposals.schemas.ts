@@ -23,7 +23,7 @@ export const createProposalSchema = z.object({
       .int('durationDays must be an integer')
       .refine(
          (val): val is (typeof VALID_PROPOSAL_DURATIONS)[number] =>
-            VALID_PROPOSAL_DURATIONS.includes(val as any),
+            VALID_PROPOSAL_DURATIONS.some(duration => duration === val),
          {
             message: 'durationDays must be 1, 3, 7, or 14',
          }

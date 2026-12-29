@@ -8,11 +8,11 @@ This document lists the current HTTP endpoints exposed by the Access Layer Serve
 
 Routes for service availability checks and diagnostics.
 
-| Method | Path               | Description                                                   |
-| :----- | :----------------- | :------------------------------------------------------------ |
-| `GET`  | `/health`          | Simple liveness check for load balancers and uptime monitors. |
-| `GET`  | `/health/ready`    | Readiness check that verifies critical dependencies.          |
-| `GET`  | `/health/detailed` | Detailed diagnostics including system and database status.    |
+| Method | Path               | Description                                                                                        |
+| :----- | :----------------- | :------------------------------------------------------------------------------------------------- |
+| `GET`  | `/health`          | Simple liveness check for load balancers and uptime monitors.                                      |
+| `GET`  | `/health/ready`    | Readiness check that verifies critical dependencies.                                               |
+| `GET`  | `/health/detailed` | Detailed diagnostics including system and database status. Admin or internal service key required. |
 
 ## Auth Module
 
@@ -140,11 +140,13 @@ Operational metrics for background work.
 
 Restricted administrative endpoints.
 
-| Method  | Path                           | Description                                         |
-| :------ | :----------------------------- | :-------------------------------------------------- |
-| `PATCH` | `/admin/creators/:id/metadata` | Update creator metadata such as verification state. |
-| `POST`  | `/admin/indexer/replay`        | Trigger an indexer replay job.                      |
-| `GET`   | `/admin/flash-loan-violations` | Flash loan violations by wallet frequency (#938).   |
+| Method  | Path                           | Description                                          |
+| :------ | :----------------------------- | :--------------------------------------------------- |
+| `PATCH` | `/admin/creators/:id/metadata` | Update creator metadata such as verification state.  |
+| `POST`  | `/admin/indexer/replay`        | Trigger an indexer replay job.                       |
+| `GET`   | `/admin/flash-loan-violations` | Flash loan violations by wallet frequency (#938).    |
+| `GET`   | `/admin/sell-blocks`           | Cursor-paginated same-ledger sell blocks (#1273).    |
+| `GET`   | `/admin/sell-blocks/summary`   | Sell-block counts grouped by wallet and key (#1273). |
 
 ## Staking Module
 
@@ -170,6 +172,14 @@ the status transitions `active` → `passed` / `failed` / `quorum_not_met`.
 | `POST` | `/governance/proposals`            | Create a proposal and freeze snapshot voting weights (requires the key creator's JWT).       |
 | `POST` | `/governance/proposals/:id/vote`   | Cast a vote weighted by the wallet's snapshot staked balance (requires JWT).                 |
 | `GET`  | `/governance/proposals/escalating` | List proposals currently in quorum escalation (#935).                                        |
+
+Signed votes weighted by key balance at the snapshot block (#1528). See
+[Snapshot-weighted proposal votes](./api/proposal-snapshot-votes.md).
+
+| Method | Path                   | Description                                                            |
+| :----- | :--------------------- | :--------------------------------------------------------------------- |
+| `POST` | `/proposals/:id/vote`  | Record a signed for/against/abstain vote.                              |
+| `GET`  | `/proposals/:id/tally` | Return weight per vote type and quorum against supply at the snapshot. |
 
 ## Traders Module
 
@@ -204,6 +214,31 @@ cached for 60 seconds. The cache is invalidated when a new event is indexed.
 | :----- | :----------------------------------------- | :----------------------------------------------------- |
 | `GET`  | `/keys/:key_id/leaderboard?metric=&limit=` | Ranked wallets for `volume`, `pnl`, or `holding_days`. |
 | `GET`  | `/keys/:key_id/leaderboard/:wallet`        | Wallet rank and score for all three metrics.           |
+
+## Pending On-Chain Operations
+
+Some state-changing endpoints record the local change while the matching
+Soroban contract call is not submitted yet. Those records carry a pending
+marker (a `status` column or a non-terminal proposal state) instead of being
+reported as on-chain, and the endpoint returns `202 Accepted`. Nothing is
+reported as done until a transaction hash exists.
+
+| Method   | Path                                      | Behavior                                                                                                                             |
+| :------- | :---------------------------------------- | :----------------------------------------------------------------------------------------------------------------------------------- |
+| `POST`   | `/admin/oracle/callers`                   | Records the caller with status `pending` (202). The `add_approved_caller` call is not submitted.                                     |
+| `DELETE` | `/admin/oracle/callers/:address`          | Marks the caller `removing` (202) instead of deleting it. The `remove_approved_caller` call is not submitted.                        |
+| `POST`   | `/admin/acl`                              | Records the entry with status `pending` (202). The `whitelist_contract` call is not submitted.                                       |
+| `DELETE` | `/admin/acl/:contractId`                  | Marks the entry `removing` (202) instead of deleting it. The `revoke_contract` call is not submitted.                                |
+| `POST`   | `/admin/proposals/:id/sign`               | At threshold the proposal moves to `pending_execution` (202); it is approved, not executed. The config-change call is not submitted. |
+| `POST`   | `/keys/:keyId/proposals/:proposalId/vote` | Records the vote as `pending` (202) without changing the proposal tally. The `cast_vote` call is not submitted.                      |
+| `POST`   | `/keys/:keyId/buyback`                    | Records a `pending` buyback and zeroes the holder position (202). The XLM payout is not submitted.                                   |
+| `POST`   | `/keys/:keyId/burn`                       | Returns `501 NOT_IMPLEMENTED`; nothing is recorded because the burn cannot be reconciled safely.                                     |
+
+Read-only handlers that still reach a Soroban RPC view through a TODO
+(`admin/key-sync.service.ts`, `admin/key-snapshot.service.ts`,
+`creators/creator-holders.service.ts`, `protocol/protocol.routes.ts`,
+`keys/key-poll-weight.service.ts`) do not write a database change before the
+call, so they are out of scope here.
 
 ---
 

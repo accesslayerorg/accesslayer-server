@@ -1,14 +1,14 @@
-export type { TwapWindow } from '../modules/keys/key-twap-window.service';
+export type { TwapWindow } from './twap-window.constants';
 // src/constants/redis.constants.ts
 
 // TWAP cache (#963): get_twap returns per (keyId, window, side); TTL 30s.
-import type { TwapWindow } from '../modules/keys/key-twap-window.service';
+import type { TwapWindow } from './twap-window.constants';
 
 export const TWAP_WINDOWS = ['1h', '4h', '24h', '7d'] as const;
 
-export const TWAP_STALE_THRESHOLD_MS = 120_000;
+export const TWAP_STALE_THRESHOLD_MS = 10 * 60 * 1000;
 export const TWAP_MAX_SNAPSHOTS = 1000;
-export { TWAP_WINDOW_MS } from '../modules/keys/key-twap-window.service';
+export { TWAP_WINDOW_MS } from './twap-window.constants';
 
 export const TWAP_CACHE_TTL_SECONDS: Record<string, number> = {
    '1h': 30,

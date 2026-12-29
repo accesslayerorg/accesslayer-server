@@ -1,0 +1,33 @@
+// Persistent outgoing email queue (#1447).
+// Stores outgoing messages prior to delivery, enforces idempotency keys,
+// tracks attempts/status/lastError, and supports bounded retention cleanup.
+
+enum EmailDeliveryStatus {
+  PENDING
+  PROCESSING
+  SENT
+  FAILED
+}
+
+model EmailMessage {
+  id                String              @id @default(cuid())
+  idempotencyKey    String              @unique
+  to                String
+  subject           String
+  text              String?
+  html              String?
+  attachments       Json?
+  status            EmailDeliveryStatus @default(PENDING)
+  attempts          Int                 @default(0)
+  maxAttempts       Int                 @default(5)
+  nextAttemptAt     DateTime            @default(now())
+  lastError         String?
+  providerMessageId String?
+  sentAt            DateTime?
+  createdAt         DateTime            @default(now())
+  updatedAt         DateTime            @updatedAt
+
+  @@index([status, nextAttemptAt])
+  @@index([status, createdAt])
+  @@map("email_messages")
+}

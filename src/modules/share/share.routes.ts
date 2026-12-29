@@ -1,5 +1,9 @@
 import { Router } from 'express';
-import { httpGetCreatorShare, httpGetCreatorShareImage } from './share.controller';
+import {
+   httpGetCreatorShare,
+   httpGetCreatorShareImage,
+   httpGetDefaultShareImage,
+} from './share.controller';
 
 const shareRouter = Router();
 
@@ -24,5 +28,12 @@ shareRouter.get(
    '/creators/:handle/image.png',
    httpGetCreatorShareImage
 );
+
+/**
+ * GET /share/default-image.svg
+ *
+ * Fallback share image for creators without an avatar.
+ */
+shareRouter.get('/default-image.svg', httpGetDefaultShareImage);
 
 export default shareRouter;

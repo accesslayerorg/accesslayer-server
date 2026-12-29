@@ -1,4 +1,5 @@
 import { prisma } from '../../utils/prisma.utils';
+import { NotFoundError } from '../../errors/app-error';
 import { logger } from '../../utils/logger.utils';
 import { Decimal } from '@prisma/client/runtime/library';
 
@@ -207,7 +208,7 @@ export async function syncKeyState(creatorId: string): Promise<KeySyncResult> {
             { creatorId },
             'Attempted to sync non-existent creator'
          );
-         throw new Error('Creator not found');
+         throw new NotFoundError('Creator not found');
       }
 
       // Read on-chain state

@@ -8,20 +8,20 @@ The Stellar RPC polling loop runs in an **external worker** separate from this s
 
 - **Polling pauses** — the worker cannot fetch new `ChainEvent[]` batches. No events are pushed to this server.
 - **No data loss** — as long as the RPC node retains historical ledger data (typically ~48 h on public nodes), no events are permanently missed. The cursor is preserved in the `indexed_ledgers` table.
-- **Heartbeat degrades** — the worker stops calling `POST /api/v1/health/indexer/heartbeat`. After `INDEXER_HEARTBEAT_STALE_THRESHOLD_MS` (default: 5 min), `GET /api/v1/health/indexer` returns `status: "degraded"` with HTTP 503.
+- **Heartbeat degrades** — the worker stops calling `POST /api/v1/health/indexer/heartbeat` (authenticated with `INTERNAL_SERVICE_KEY`). After `INDEXER_HEARTBEAT_STALE_THRESHOLD_MS` (default: 5 min), `GET /api/v1/health/indexer` returns `status: "degraded"` with HTTP 503.
 - **Cursor staleness warning** — `warnIfIndexerCursorStale()` in `src/utils/indexer-cursor-staleness.utils.ts` emits a structured warn log when `IndexedLedger.updatedAt` exceeds `INDEXER_CURSOR_STALE_AGE_WARNING_MS` (default: 5 min). Gated by `ENABLE_INDEXER_CURSOR_STALENESS_WARNING`.
 
 Once the RPC node is reachable again, the worker resumes polling from the stored cursor. No events are missed as long as the RPC node still has the ledgers in its history.
 
 ## Ledger Gap Detection
 
-`detectLedgerGap()` in `src/modules/indexer/ledger-gap-detection.service.ts` compares the last processed ledger against the Stellar network head:
+`detectLedgerGap()` in `src/modules/indexer/ledger-gap-detection.service.ts` compares the last processed ledger against the Stellar network head, read with `getLatestLedger()` from `src/clients/soroban.client.ts`:
 
 ```
 gapSize = networkHead - indexedLedger.ledger
 ```
 
-A structured `warn` log is emitted when `gapSize > 10` (~50 seconds at 5 s/ledger):
+A structured `warn` log is emitted when `gapSize > INDEXER_LEDGER_GAP_THRESHOLD_LEDGERS` (default `50`, about 250 seconds at 5 s/ledger):
 
 ```json
 {
@@ -33,9 +33,7 @@ A structured `warn` log is emitted when `gapSize > 10` (~50 seconds at 5 s/ledge
 }
 ```
 
-The function is called on indexer startup and can be called periodically during operation. It returns a `LedgerGap` object with range details.
-
-> **Note:** `fetchStellarNetworkHead()` currently returns a mock value (`12_400`) in development. A `// TODO` marks where the real Stellar RPC call should be wired. Do not rely on gap detection in production until that TODO is resolved.
+The function is called on indexer startup and can be called periodically during operation. It returns a `LedgerGap` object with range details. When the RPC call fails or times out, the result has `status: "unknown"` and the indexer keeps running. Counters and the last result are exposed at `GET /api/v1/metrics/ledger-gap`, and the last result is included as `ledgerGap` in `GET /api/v1/health/indexer`.
 
 ## Manual Replay
 

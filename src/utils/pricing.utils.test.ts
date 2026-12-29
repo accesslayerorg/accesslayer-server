@@ -1,4 +1,33 @@
-import { computeBuyCost, computeSellPayout } from './pricing.utils';
+import fs from 'fs';
+import path from 'path';
+import {
+   applyPercentageFee,
+   computeBuyCost,
+   computeCurvePrice,
+   computeSellPayout,
+   CurveKind,
+   getBuyUnitPrice,
+   getSellUnitPrice,
+} from './pricing.utils';
+
+interface CurveVector {
+   basePrice: string;
+   slope: string;
+   curve: string;
+   supply: number;
+   amount: number;
+   feeBps: number;
+   price: string;
+   buyCost: string;
+   sellPayout?: string;
+}
+
+const vectors: { vectors: CurveVector[] } = JSON.parse(
+   fs.readFileSync(
+      path.join(__dirname, '../__fixtures__/curve-vectors.json'),
+      'utf8'
+   )
+);
 
 describe('computeBuyCost', () => {
    it('amount 1 at supply 0 returns base cost only', () => {
@@ -72,5 +101,85 @@ describe('computeSellPayout', () => {
 
    it('throws when selling more keys than the current supply', () => {
       expect(() => computeSellPayout(1, 2, 500)).toThrow();
+   });
+});
+
+describe('contract curve vectors', () => {
+   it.each(vectors.vectors)(
+      '$curve supply=$supply amount=$amount fee=$feeBps matches the contract',
+      v => {
+         const params = {
+            basePrice: BigInt(v.basePrice),
+            slope: BigInt(v.slope),
+            curve: v.curve as CurveKind,
+         };
+         expect(computeCurvePrice(v.supply, v.amount, params)).toBe(
+            BigInt(v.price)
+         );
+         expect(computeBuyCost(v.supply, v.amount, v.feeBps, params)).toBe(
+            BigInt(v.buyCost)
+         );
+         if (v.sellPayout !== undefined) {
+            expect(computeSellPayout(v.supply, v.amount, v.feeBps, params)).toBe(
+               BigInt(v.sellPayout)
+            );
+         }
+      }
+   );
+});
+
+describe('applyPercentageFee', () => {
+   it('rounds down and returns zero for non-positive amounts', () => {
+      expect(applyPercentageFee(9_999n, 1)).toBe(0n);
+      expect(applyPercentageFee(10_000n, 1)).toBe(1n);
+      expect(applyPercentageFee(19_999n, 5_000)).toBe(9_999n);
+      expect(applyPercentageFee(0n, 500)).toBe(0n);
+      expect(applyPercentageFee(-5n, 500)).toBe(0n);
+   });
+
+   it('stays exact above 2^53 where floating point would drift', () => {
+      const amount = 9_007_199_254_740_993n;
+      expect(applyPercentageFee(amount, 500)).toBe((amount * 500n) / 10_000n);
+   });
+});
+
+describe('rounding direction', () => {
+   it('rounds the buy fee down and the sell fee down, so a buyer pays at most the exact total', () => {
+      // price 1 key at supply 0 = 10_000_000; 1 bps fee = 1_000 exactly. Use an
+      // amount where the exact fee is fractional: base 9_999, flat, 1 bps.
+      const params = { basePrice: 9_999n, slope: 0n, curve: 'flat' as CurveKind };
+      expect(computeBuyCost(0, 1, 1, params)).toBe(9_999n); // fee 0.9999 -> 0
+      expect(computeSellPayout(1, 1, 1, params)).toBe(9_999n);
+   });
+
+   it('round trip never pays out more than it cost', () => {
+      for (const supply of [1, 5, 50, 500]) {
+         const buy = computeBuyCost(supply - 1, 1, 250);
+         const sell = computeSellPayout(supply, 1, 250);
+         expect(sell <= buy).toBe(true);
+      }
+   });
+});
+
+describe('arithmetic safety', () => {
+   it('uses no floating point and rejects fractional inputs', () => {
+      expect(() => computeBuyCost(1.5, 1, 0)).toThrow();
+      expect(() => computeBuyCost(1, 2.5, 0)).toThrow();
+      expect(() => computeBuyCost(-1, 1, 0)).toThrow();
+   });
+
+   it('throws on overflow beyond i128 like the contract', () => {
+      const params = {
+         basePrice: (1n << 126n),
+         slope: (1n << 126n),
+         curve: 'linear' as CurveKind,
+      };
+      expect(() => computeCurvePrice(10, 5, params)).toThrow('overflow');
+   });
+
+   it('keeps unit prices consistent with single-key quotes', () => {
+      expect(getBuyUnitPrice(3, 100)).toBe(computeBuyCost(3, 1, 100));
+      expect(getSellUnitPrice(3, 100)).toBe(computeSellPayout(3, 1, 100));
+      expect(getSellUnitPrice(0, 100)).toBe(0n);
    });
 });

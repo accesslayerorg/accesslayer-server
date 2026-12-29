@@ -109,8 +109,8 @@ describe('referral reward wiring in processTradeEvents', () => {
       expect(recordReward).toHaveBeenCalledWith({
          refereeAddress: BUYER,
          keyId: 'creator-abc',
-         // 1.5 XLM * 2 keys
-         tradeValueXlm: 3,
+         // 1.5 XLM (15,000,000 stroops) * 2 keys
+         tradeValueStroops: 30_000_000n,
          txHash: '0xhash-buy',
          eventIndex: 0,
          tradeAt: new Date('2026-09-05T12:00:00.000Z'),
@@ -126,7 +126,7 @@ describe('referral reward wiring in processTradeEvents', () => {
          expect.objectContaining({
             refereeAddress: BUYER,
             keyId: 'creator-abc',
-            tradeValueXlm: 3,
+            tradeValueStroops: 30_000_000n,
             txHash: '0xhash-sell',
          })
       );

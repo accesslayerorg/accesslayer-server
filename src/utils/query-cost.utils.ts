@@ -5,10 +5,14 @@
 // isn't populated yet when it runs — matching has to work off req.path
 // directly.
 
+import { z } from 'zod';
 import {
    DEFAULT_QUERY_COST,
    DEFAULT_QUERY_COST_MAP,
 } from '../constants/query-cost.constants';
+import { safeJsonParse } from './safe-json.utils';
+
+const QueryCostOverrideSchema = z.record(z.string(), z.unknown());
 
 export interface CompiledCostRoute {
    method: string;
@@ -52,26 +56,19 @@ export function compileCostMap(
    const merged: Record<string, number> = { ...defaults };
 
    if (overrideJson) {
-      let parsed: unknown;
-      try {
-         parsed = JSON.parse(overrideJson);
-      } catch {
+      const parsedResult = safeJsonParse(
+         overrideJson,
+         QueryCostOverrideSchema,
+         { source: 'env.QUERY_COST_MAP_JSON', logOnFailure: false }
+      );
+      if (!parsedResult.ok) {
          throw new Error(
-            'QUERY_COST_MAP_JSON is not valid JSON — expected an object of "METHOD /pattern": cost entries'
+            parsedResult.reason === 'invalid_json'
+               ? 'QUERY_COST_MAP_JSON is not valid JSON — expected an object of "METHOD /pattern": cost entries'
+               : 'QUERY_COST_MAP_JSON must be a JSON object of "METHOD /pattern": cost entries'
          );
       }
-      if (
-         typeof parsed !== 'object' ||
-         parsed === null ||
-         Array.isArray(parsed)
-      ) {
-         throw new Error(
-            'QUERY_COST_MAP_JSON must be a JSON object of "METHOD /pattern": cost entries'
-         );
-      }
-      for (const [key, value] of Object.entries(
-         parsed as Record<string, unknown>
-      )) {
+      for (const [key, value] of Object.entries(parsedResult.data)) {
          if (typeof value !== 'number' || !Number.isFinite(value) || value <= 0) {
             throw new Error(
                `QUERY_COST_MAP_JSON entry "${key}" must map to a positive number`

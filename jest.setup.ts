@@ -42,9 +42,7 @@ jest.mock(
                modelMocks.auditLog = {
                   create: jest.fn().mockImplementation(async (args: any) => {
                      const entry = {
-                        id:
-                           'audit-' +
-                           Math.random().toString(36).substring(2, 9),
+                        id: 'audit-' + require('crypto').randomUUID(),
                         actorWallet: args?.data?.actorWallet || '',
                         actionType: args?.data?.actionType || '',
                         targetId: args?.data?.targetId ?? null,
@@ -130,12 +128,10 @@ jest.mock(
                findFirst: jest.fn().mockResolvedValue(null),
                findUnique: jest.fn().mockResolvedValue(null),
                findUniqueOrThrow: jest.fn().mockResolvedValue({}),
-               create: jest
-                  .fn()
-                  .mockImplementation(async (args: any) => ({
-                     id: 'mock-id',
-                     ...args?.data,
-                  })),
+               create: jest.fn().mockImplementation(async (args: any) => ({
+                  id: 'mock-id',
+                  ...args?.data,
+               })),
                createMany: jest.fn().mockResolvedValue({ count: 0 }),
                update: jest.fn().mockResolvedValue({}),
                updateMany: jest.fn().mockResolvedValue({ count: 0 }),
@@ -144,12 +140,10 @@ jest.mock(
                count: jest.fn().mockResolvedValue(0),
                aggregate: jest.fn().mockResolvedValue({}),
                groupBy: jest.fn().mockResolvedValue([]),
-               upsert: jest
-                  .fn()
-                  .mockImplementation(async (args: any) => ({
-                     id: 'mock-id',
-                     ...args?.create,
-                  })),
+               upsert: jest.fn().mockImplementation(async (args: any) => ({
+                  id: 'mock-id',
+                  ...args?.create,
+               })),
             };
          }
          return modelMocks[modelName];

@@ -1,12 +1,21 @@
 import nodemailer from 'nodemailer';
 import { envConfig } from '../config';
 import { logger } from './logger.utils';
+
 export interface ISendMailOptions {
    to: string;
    subject: string;
    text?: string;
    html?: string;
    attachments?: any[];
+   /** Optional idempotency key to prevent duplicate queued deliveries (#1447). */
+   idempotencyKey?: string;
+}
+
+export interface DirectSendResult {
+   ok: boolean;
+   messageId?: string;
+   error?: string;
 }
 
 // Create reusable transporter
@@ -26,19 +35,24 @@ const createTransporter = () => {
    });
 };
 
-export const SendMail = async ({
+/**
+ * Low-level SMTP delivery used by the persistent email queue worker (#1447).
+ * Callers should normally use SendMail / SendMailAsync so messages are
+ * persisted before delivery.
+ */
+export const sendMailDirect = async ({
    to,
    subject,
    text,
    html,
    attachments,
-}: ISendMailOptions) => {
+}: ISendMailOptions): Promise<DirectSendResult> => {
    const { GMAIL_USER, GMAIL_APP_PASSWORD } = envConfig;
 
    // Skip email in development if not configured
    if (!GMAIL_USER || !GMAIL_APP_PASSWORD) {
       logger.info({ to, subject }, 'Email skipped (Gmail not configured)');
-      return true;
+      return { ok: true, messageId: 'skipped-unconfigured' };
    }
 
    try {
@@ -46,7 +60,7 @@ export const SendMail = async ({
 
       if (!transporter) {
          logger.error('Could not create email transporter');
-         return false;
+         return { ok: false, error: 'Could not create email transporter' };
       }
 
       const mailOptions = {
@@ -64,9 +78,66 @@ export const SendMail = async ({
          { to, messageId: info.messageId },
          'Email sent successfully via Gmail'
       );
+      return { ok: true, messageId: info.messageId };
+   } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
+      logger.error({ error, to }, 'Failed to send email via Gmail');
+      return { ok: false, error: message };
+   }
+};
+
+/**
+ * Persist an outgoing email to the database queue before sending (#1447).
+ * The background email queue worker handles delivery with exponential backoff
+ * and status tracking, so provider outages delay mail instead of losing it.
+ */
+export const SendMail = async ({
+   to,
+   subject,
+   text,
+   html,
+   attachments,
+   idempotencyKey,
+}: ISendMailOptions): Promise<boolean> => {
+   if (!envConfig.EMAIL_QUEUE_ENABLED) {
+      const result = await sendMailDirect({
+         to,
+         subject,
+         text,
+         html,
+         attachments,
+      });
+      return result.ok;
+   }
+
+   try {
+      // Lazy import avoids loading Prisma/audit dependencies when only
+      // formatting helpers (e.g. EmailTemplates) are imported in unit tests.
+      const { enqueueEmail } = await import(
+         '../modules/email/email-queue.service'
+      );
+      const { deduplicated, record } = await enqueueEmail({
+         to,
+         subject,
+         text,
+         html: html || generateProjectTemplate(text || '', subject),
+         attachments,
+         idempotencyKey,
+      });
+      logger.info(
+         {
+            emailId: record.id,
+            idempotencyKey: record.idempotencyKey,
+            deduplicated,
+            to,
+         },
+         deduplicated
+            ? 'Email already queued (idempotency hit)'
+            : 'Email persisted to queue for delivery'
+      );
       return true;
    } catch (error) {
-      logger.error({ error, to }, 'Failed to send email via Gmail');
+      logger.error({ error, to, subject }, 'Failed to enqueue outgoing email');
       return false;
    }
 };
@@ -104,16 +175,67 @@ export const SendMailAsync = async ({
    text,
    html,
    attachments,
+   idempotencyKey,
 }: ISendMailOptions) => {
-   // Fire and forget - don't wait for response
-   SendMail({ to, subject, text, html, attachments })
+   // Fire and forget - persists to queue without blocking caller
+   SendMail({ to, subject, text, html, attachments, idempotencyKey })
       .then(() => {
-         logger.info({ to }, 'Async email sent');
+         logger.info({ to }, 'Async email queued');
       })
       .catch(error => {
-         logger.error({ error, to }, 'Async email failed');
+         logger.error({ error, to }, 'Async email enqueue failed');
       });
 };
+
+const emailDateOptions: Intl.DateTimeFormatOptions = {
+   year: 'numeric',
+   month: 'short',
+   day: 'numeric',
+   hour: '2-digit',
+   minute: '2-digit',
+   second: '2-digit',
+   hourCycle: 'h23',
+   timeZoneName: 'long',
+};
+
+const utcEmailDateFormatter = new Intl.DateTimeFormat('en-US', {
+   ...emailDateOptions,
+   timeZone: 'UTC',
+});
+
+export function formatEmailTimestamp(
+   timestamp: Date | string | number | null | undefined,
+   recipientTimezone?: string | null
+): string {
+   if (timestamp == null) return 'Unknown time';
+
+   // Treat ISO date-times without an offset as UTC.
+   const value =
+      typeof timestamp === 'string' &&
+      /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?$/i.test(timestamp)
+         ? timestamp + 'Z'
+         : timestamp;
+   if (
+      typeof value === 'string' &&
+      !/^\d{4}-\d{2}-\d{2}(?:$|T.*(?:Z|[+-]\d{2}:?\d{2})$)/i.test(value)
+   ) {
+      return 'Unknown time';
+   }
+   const date = new Date(value);
+   if (!Number.isFinite(date.getTime())) return 'Unknown time';
+
+   if (recipientTimezone) {
+      try {
+         return new Intl.DateTimeFormat('en-US', {
+            ...emailDateOptions,
+            timeZone: recipientTimezone,
+         }).format(date);
+      } catch (error) {
+         if (!(error instanceof RangeError)) throw error;
+      }
+   }
+   return utcEmailDateFormatter.format(date);
+}
 
 // Starter email templates for Access Layer flows.
 export const EmailTemplates = {
@@ -130,7 +252,10 @@ export const EmailTemplates = {
       <p>Thank you for building with Access Layer.</p>
    `,
 
-   adminActivityNotification: (activity: any) => `
+   adminActivityNotification: (
+      activity: any,
+      recipientTimezone?: string | null
+   ) => `
       <h2>New Access Layer activity requires review</h2>
       
       <div style="background: #f8f9fa; padding: 20px; border-radius: 8px; margin: 20px 0;">
@@ -138,7 +263,7 @@ export const EmailTemplates = {
          <p><strong>Reference:</strong> ${activity.id}</p>
          <p><strong>Actor:</strong> ${activity.actorName || 'Unknown'}</p>
          <p><strong>Email:</strong> ${activity.actorEmail || 'Not provided'}</p>
-         <p><strong>Submitted:</strong> ${new Date(activity.createdAt).toLocaleString()}</p>
+         <p><strong>Submitted:</strong> ${formatEmailTimestamp(activity.createdAt, recipientTimezone)}</p>
       </div>
 
       <div style="background: #e8f5e8; padding: 20px; border-radius: 8px; margin: 20px 0;">

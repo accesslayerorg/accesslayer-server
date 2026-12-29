@@ -5,19 +5,24 @@
 // Updates status to published, sets publishedAt, and emits announcement.published.
 
 import EventEmitter from 'events';
+import { Prisma } from '@prisma/client';
+import type { Announcement } from '@prisma/client';
 import { prisma } from '../utils/prisma.utils';
 import { logger } from '../utils/logger.utils';
 import { emitAuditEvent } from '../utils/audit.utils';
-import type { Announcement } from '@prisma/client';
-import {
-   announcementEventEmitter,
-} from '../modules/announcements/announcements.service';
+import { announcementEventEmitter } from '../modules/announcements/announcements.service';
 import { AnnouncementStatus } from '../modules/announcements/announcements.types';
 
 export { announcementEventEmitter, AnnouncementStatus };
 
 export const DEFAULT_ANNOUNCEMENT_POLL_INTERVAL_MS = 30_000; // 30 seconds
 export const DEFAULT_ANNOUNCEMENT_BATCH_SIZE = 50;
+export const ANNOUNCEMENT_PUBLISHED_EVENT = 'announcement.published';
+
+type PrismaTx = Omit<
+   typeof prisma,
+   '$connect' | '$disconnect' | '$on' | '$transaction' | '$use' | '$extends'
+>;
 
 export interface AnnouncementPublisherWorkerOptions {
    pollingIntervalMs?: number;
@@ -25,19 +30,16 @@ export interface AnnouncementPublisherWorkerOptions {
    prismaClient?: typeof prisma;
    now?: () => Date;
    eventEmitter?: EventEmitter;
-   fetchDueAndLock?: (
-      now: Date,
-      limit: number
-   ) => Promise<Announcement[]>;
-   markPublished?: (
-      ids: string[],
-      publishedAt: Date
-   ) => Promise<void>;
+   fetchDueAndLock?: (now: Date, limit: number) => Promise<Announcement[]>;
+   markPublished?: (ids: string[], publishedAt: Date) => Promise<void>;
+   onError?: (error: unknown) => void;
 }
 
 export class AnnouncementPublisherWorker {
    private timer: NodeJS.Timeout | null = null;
-   private isPolling = false;
+   private inFlightPoll: Promise<Announcement[]> | null = null;
+   private stopping = false;
+
    public readonly pollingIntervalMs: number;
    public readonly batchSize: number;
    private readonly prismaClient: typeof prisma;
@@ -51,17 +53,21 @@ export class AnnouncementPublisherWorker {
       ids: string[],
       publishedAt: Date
    ) => Promise<void>;
+   private readonly onError?: (error: unknown) => void;
 
    constructor(options: AnnouncementPublisherWorkerOptions = {}) {
       this.pollingIntervalMs =
          options.pollingIntervalMs ?? DEFAULT_ANNOUNCEMENT_POLL_INTERVAL_MS;
-      this.batchSize =
-         options.batchSize ?? DEFAULT_ANNOUNCEMENT_BATCH_SIZE;
+      this.batchSize = Math.max(
+         1,
+         options.batchSize ?? DEFAULT_ANNOUNCEMENT_BATCH_SIZE
+      );
       this.prismaClient = options.prismaClient ?? prisma;
       this.now = options.now ?? (() => new Date());
       this.eventEmitter = options.eventEmitter ?? announcementEventEmitter;
       this.customFetchDueAndLock = options.fetchDueAndLock;
       this.customMarkPublished = options.markPublished;
+      this.onError = options.onError;
    }
 
    public isRunning(): boolean {
@@ -69,7 +75,7 @@ export class AnnouncementPublisherWorker {
    }
 
    /**
-    * Starts the periodic 30s background polling loop.
+    * Starts the periodic background polling loop.
     */
    public start(): void {
       if (this.timer) {
@@ -77,6 +83,7 @@ export class AnnouncementPublisherWorker {
          return;
       }
 
+      this.stopping = false;
       logger.info(
          {
             intervalMs: this.pollingIntervalMs,
@@ -85,11 +92,12 @@ export class AnnouncementPublisherWorker {
          'AnnouncementPublisherWorker started'
       );
 
-      // Run initial check
       void this.pollOnce();
 
       this.timer = setInterval(() => {
-         void this.pollOnce();
+         if (!this.stopping) {
+            void this.pollOnce();
+         }
       }, this.pollingIntervalMs);
 
       if (typeof this.timer.unref === 'function') {
@@ -98,166 +106,194 @@ export class AnnouncementPublisherWorker {
    }
 
    /**
-    * Stops the background polling loop.
+    * Stops the background polling loop and optionally awaits an in-flight cycle.
     */
-   public stop(): void {
+   public async stop(drain = false): Promise<void> {
+      this.stopping = true;
       if (this.timer) {
          clearInterval(this.timer);
          this.timer = null;
          logger.info('AnnouncementPublisherWorker stopped');
       }
+
+      if (drain && this.inFlightPoll) {
+         await this.inFlightPoll.catch(() => []);
+      }
    }
 
    /**
     * Polls and publishes due scheduled announcements.
-    * Uses FOR UPDATE SKIP LOCKED to ensure multiple concurrent workers never
-    * claim or publish the same rows.
+    * Coalesces overlapping triggers and uses `FOR UPDATE SKIP LOCKED` to
+    * prevent duplicate claims across concurrent workers.
     */
    public async pollOnce(): Promise<Announcement[]> {
-      if (this.isPolling) {
-         logger.debug('AnnouncementPublisherWorker poll skipped: cycle in flight');
-         return [];
+      if (this.inFlightPoll) {
+         logger.debug(
+            'AnnouncementPublisherWorker poll coalesced: cycle in flight'
+         );
+         return this.inFlightPoll;
       }
 
-      this.isPolling = true;
+      this.inFlightPoll = this.executePollCycle().finally(() => {
+         this.inFlightPoll = null;
+      });
+
+      return this.inFlightPoll;
+   }
+
+   private async executePollCycle(): Promise<Announcement[]> {
+      const startedAt = Date.now();
+      const currentDate = this.now();
+
       try {
-         const currentDate = this.now();
+         const published = this.customFetchDueAndLock
+            ? await this.publishWithCustomHooks(currentDate)
+            : await this.publishWithTransaction(currentDate);
 
-         // Option A: Custom dependency hooks (for unit tests / concurrency tests)
-         if (this.customFetchDueAndLock) {
-            const dueRows = await this.customFetchDueAndLock(
-               currentDate,
-               this.batchSize
+         if (published.length > 0) {
+            await this.notifyPublished(published);
+            logger.info(
+               {
+                  count: published.length,
+                  durationMs: Date.now() - startedAt,
+               },
+               'Published scheduled announcements'
             );
-            if (!dueRows || dueRows.length === 0) {
-               return [];
-            }
-
-            const ids = dueRows.map(r => r.id);
-            if (this.customMarkPublished) {
-               await this.customMarkPublished(ids, currentDate);
-            }
-
-            const publishedRows = dueRows.map(r => ({
-               ...r,
-               status: AnnouncementStatus.published,
-               publishedAt: currentDate,
-               updatedAt: currentDate,
-            }));
-
-            for (const item of publishedRows) {
-               this.eventEmitter.emit('announcement.published', item);
-               void emitAuditEvent({
-                  actor: 'AnnouncementPublisherWorker',
-                  action: 'announcement.published',
-                  target: 'announcement',
-                  targetId: item.id,
-                  metadata: { keyId: item.keyId },
-               }).catch(() => {});
-            }
-
-            return publishedRows;
-         }
-
-         // Option B: Database execution with transaction & FOR UPDATE SKIP LOCKED
-         const published = await this.prismaClient.$transaction(async tx => {
-            let dueRows: Announcement[] = [];
-
-            if (typeof (tx as any).$queryRaw === 'function') {
-               try {
-                  const rawRows = await (tx as any).$queryRaw`
-                     SELECT * FROM "announcements"
-                     WHERE "status"::text = 'scheduled'
-                       AND "scheduledAt" <= ${currentDate}
-                     ORDER BY "scheduledAt" ASC
-                     LIMIT ${this.batchSize}
-                     FOR UPDATE SKIP LOCKED
-                  `;
-                  if (Array.isArray(rawRows)) {
-                     dueRows = rawRows;
-                  }
-               } catch (err) {
-                  logger.debug(
-                     { err },
-                     'Raw query with FOR UPDATE SKIP LOCKED not supported, falling back to model query'
-                  );
-               }
-            }
-
-            // Fallback for mock environments (e.g. Jest mock client without raw SQL parser)
-            if (dueRows.length === 0 && (tx as any).announcement?.findMany) {
-               dueRows = await (tx as any).announcement.findMany({
-                  where: {
-                     status: 'scheduled',
-                     scheduledAt: { lte: currentDate },
-                  },
-                  orderBy: { scheduledAt: 'asc' },
-                  take: this.batchSize,
-               });
-            }
-
-            if (!dueRows || dueRows.length === 0) {
-               return [];
-            }
-
-            const ids = dueRows.map(r => r.id);
-
-            if (typeof (tx as any).$executeRaw === 'function') {
-               try {
-                  await (tx as any).$executeRaw`
-                     UPDATE "announcements"
-                     SET "status" = 'published'::"AnnouncementStatus",
-                         "publishedAt" = ${currentDate},
-                         "updatedAt" = ${currentDate}
-                     WHERE "id" = ANY(${ids})
-                  `;
-               } catch {
-                  if ((tx as any).announcement?.updateMany) {
-                     await (tx as any).announcement.updateMany({
-                        where: { id: { in: ids } },
-                        data: {
-                           status: AnnouncementStatus.published,
-                           publishedAt: currentDate,
-                        },
-                     });
-                  }
-               }
-            } else if ((tx as any).announcement?.updateMany) {
-               await (tx as any).announcement.updateMany({
-                  where: { id: { in: ids } },
-                  data: {
-                     status: AnnouncementStatus.published,
-                     publishedAt: currentDate,
-                  },
-               });
-            }
-
-            return dueRows.map(r => ({
-               ...r,
-               status: AnnouncementStatus.published,
-               publishedAt: currentDate,
-               updatedAt: currentDate,
-            }));
-         });
-
-         for (const announcement of published) {
-            this.eventEmitter.emit('announcement.published', announcement);
-            void emitAuditEvent({
-               actor: 'AnnouncementPublisherWorker',
-               action: 'announcement.published',
-               target: 'announcement',
-               targetId: announcement.id,
-               metadata: { keyId: announcement.keyId },
-            }).catch(() => {});
          }
 
          return published;
       } catch (error) {
-         logger.error({ error }, 'AnnouncementPublisherWorker poll failed');
+         logger.error(
+            { error, durationMs: Date.now() - startedAt },
+            'AnnouncementPublisherWorker poll failed'
+         );
+         this.onError?.(error);
          return [];
-      } finally {
-         this.isPolling = false;
       }
+   }
+
+   private async publishWithCustomHooks(
+      currentDate: Date
+   ): Promise<Announcement[]> {
+      const dueRows = await this.customFetchDueAndLock!(
+         currentDate,
+         this.batchSize
+      );
+      if (!dueRows || dueRows.length === 0) {
+         return [];
+      }
+
+      const ids = dueRows.map(row => row.id);
+      if (this.customMarkPublished) {
+         await this.customMarkPublished(ids, currentDate);
+      }
+
+      return dueRows.map(row => ({
+         ...row,
+         status: AnnouncementStatus.published,
+         publishedAt: currentDate,
+         updatedAt: currentDate,
+      }));
+   }
+
+   private async publishWithTransaction(
+      currentDate: Date
+   ): Promise<Announcement[]> {
+      return this.prismaClient.$transaction(async tx => {
+         const txClient = tx as unknown as PrismaTx;
+
+         if (typeof txClient.$queryRaw === 'function') {
+            try {
+               const claimed = await txClient.$queryRaw<Announcement[]>(
+                  Prisma.sql`
+                     WITH due AS (
+                        SELECT "id"
+                        FROM "announcements"
+                        WHERE "status"::text = ${AnnouncementStatus.scheduled}
+                          AND "scheduledAt" <= ${currentDate}
+                        ORDER BY "scheduledAt" ASC
+                        LIMIT ${this.batchSize}
+                        FOR UPDATE SKIP LOCKED
+                     )
+                     UPDATE "announcements" AS a
+                     SET "status" = ${AnnouncementStatus.published}::"AnnouncementStatus",
+                         "publishedAt" = ${currentDate},
+                         "updatedAt" = ${currentDate}
+                     FROM due
+                     WHERE a."id" = due."id"
+                     RETURNING a.*
+                  `
+               );
+
+               if (Array.isArray(claimed)) {
+                  return claimed;
+               }
+            } catch (err) {
+               logger.debug(
+                  { err },
+                  'Raw CTE SKIP LOCKED query unavailable, falling back to model query'
+               );
+            }
+         }
+
+         // Fallback for test/mock Prisma clients without raw SQL support
+         const dueRows = await txClient.announcement.findMany({
+            where: {
+               status: AnnouncementStatus.scheduled,
+               scheduledAt: { lte: currentDate },
+            },
+            orderBy: { scheduledAt: 'asc' },
+            take: this.batchSize,
+         });
+
+         if (!dueRows || dueRows.length === 0) {
+            return [];
+         }
+
+         const ids = dueRows.map(row => row.id);
+         await txClient.announcement.updateMany({
+            where: {
+               id: { in: ids },
+               status: AnnouncementStatus.scheduled,
+            },
+            data: {
+               status: AnnouncementStatus.published,
+               publishedAt: currentDate,
+               updatedAt: currentDate,
+            },
+         });
+
+         return dueRows.map(row => ({
+            ...row,
+            status: AnnouncementStatus.published,
+            publishedAt: currentDate,
+            updatedAt: currentDate,
+         }));
+      });
+   }
+
+   private async notifyPublished(published: Announcement[]): Promise<void> {
+      const sideEffects = published.map(async item => {
+         this.eventEmitter.emit(ANNOUNCEMENT_PUBLISHED_EVENT, item);
+
+         const keyId = (item as Announcement & { keyId?: string | null }).keyId;
+         try {
+            await emitAuditEvent({
+               actor: 'AnnouncementPublisherWorker',
+               action: ANNOUNCEMENT_PUBLISHED_EVENT,
+               target: 'announcement',
+               targetId: item.id,
+               metadata: { keyId: keyId ?? null },
+            });
+         } catch (auditErr) {
+            logger.warn(
+               { auditErr, announcementId: item.id },
+               'Failed to emit audit event for published announcement'
+            );
+         }
+      });
+
+      await Promise.allSettled(sideEffects);
    }
 }
 
@@ -273,10 +309,13 @@ export function startAnnouncementPublisherWorker(
    return defaultPublisherWorker;
 }
 
-export function stopAnnouncementPublisherWorker(): void {
+export async function stopAnnouncementPublisherWorker(
+   drain = false
+): Promise<void> {
    if (defaultPublisherWorker) {
-      defaultPublisherWorker.stop();
+      const worker = defaultPublisherWorker;
       defaultPublisherWorker = null;
+      await worker.stop(drain);
    }
 }
 

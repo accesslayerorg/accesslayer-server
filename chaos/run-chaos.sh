@@ -36,9 +36,24 @@ capture_artifacts() {
 
 trap capture_artifacts EXIT
 
-$COMPOSE up -d --build
-wait_toxi
-create_proxies
+start_stack() {
+  # --wait blocks until Postgres passes its healthcheck, so the schema push
+  # and the app do not race the database start-up.
+  $COMPOSE up -d --build --wait
+  wait_toxi
+  create_proxies
+}
+
+# `run-chaos.sh up` only starts the services and proxies, so the app can be
+# started against the proxied ports before the scenarios run.
+if [ "${1:-}" = "up" ]; then
+  start_stack
+  exit 0
+fi
+
+if [ "${CHAOS_STACK_READY:-}" != "1" ]; then
+  start_stack
+fi
 
 echo "== RPC outage 60s =="
 add_toxic soroban-rpc rpc-timeout timeout '{"timeout":60000}'
@@ -46,9 +61,14 @@ node "$ROOT/chaos/scenarios/rpc-outage.mjs" || { echo "rpc outage scenario faile
 rm_toxic soroban-rpc rpc-timeout
 
 echo "== DB disconnect =="
+# The disconnect lasts 5s (chaos/specs/db-disconnect.json); the scenario then
+# expects readiness to recover, so lift the toxic while it waits.
 add_toxic postgres db-reset reset_peer '{"timeout":1000}'
-node "$ROOT/chaos/scenarios/db-disconnect.mjs" || { echo "db disconnect scenario failed"; exit 1; }
+node "$ROOT/chaos/scenarios/db-disconnect.mjs" &
+DB_SCENARIO=$!
+sleep 5
 rm_toxic postgres db-reset
+wait "$DB_SCENARIO" || { echo "db disconnect scenario failed"; exit 1; }
 
 echo "== Redis outage =="
 add_toxic redis redis-timeout timeout '{"timeout":15000}'

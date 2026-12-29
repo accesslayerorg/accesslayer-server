@@ -1,0 +1,31 @@
+// prisma/schema/key-price-snapshot.prisma
+//
+// Key price snapshots synced from the chain event indexer (#1527).
+// Append-only price observations that power the configurable-window TWAP
+// history endpoint (GET /keys/:id/twap?window_seconds=).
+// Monetary values are stroops in BIGINT.
+
+model KeyPriceSnapshot {
+  id         String   @id @default(cuid())
+  /** Key ID (CreatorProfile.id) the snapshot belongs to. */
+  keyId      String
+  /** Price in stroops at snapshot time. */
+  price      BigInt
+  /** Circulating supply immediately after the trade. */
+  supply     BigInt   @default(0)
+  /** Trade direction that produced this snapshot. */
+  direction  String   @default("BUY")
+  /** When the price observation was recorded on chain. */
+  recordedAt DateTime @default(now())
+  /** Ledger sequence the observation came from, when available. */
+  ledger     Int?
+  /** Transaction hash the observation came from, when available. */
+  txHash     String?
+  /** Event index within the transaction, when available. */
+  eventIndex Int?
+  indexedAt  DateTime @default(now())
+
+  @@index([keyId, recordedAt])
+  @@index([ledger])
+  @@map("key_price_snapshots")
+}

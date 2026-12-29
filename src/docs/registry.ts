@@ -12,7 +12,10 @@ import {
    extendZodWithOpenApi,
    OpenAPIRegistry,
 } from '@asteasolutions/zod-to-openapi';
-import { CreateUserWithPasswordSchema } from '../modules/auth/auth.schemas';
+import {
+   CreateUserWithPasswordSchema,
+   LoginWithPasswordSchema,
+} from '../modules/auth/auth.schemas';
 import {
    GetNonceQuerySchema,
    ConsumeNonceBodySchema,
@@ -133,6 +136,23 @@ const RegisterResultSchema = registry.register(
             }),
          })
          .optional(),
+   })
+);
+
+const LoginResultSchema = registry.register(
+   'LoginResult',
+   z.object({
+      user: z.object({
+         id: z.string(),
+         email: z.string(),
+         firstName: z.string(),
+         lastName: z.string(),
+         emailVerified: z.boolean(),
+      }),
+      tokens: z.object({
+         accessToken: z.string(),
+         expiresIn: z.number().int(),
+      }),
    })
 );
 
@@ -282,6 +302,29 @@ registry.registerPath({
          content: jsonContent(RegisterResultSchema),
       },
       400: errorResponse('Request body failed validation'),
+   },
+});
+
+registry.registerPath({
+   method: 'post',
+   path: '/auth/login',
+   tags: [TAGS.auth],
+   summary: 'Sign in with email and password',
+   description:
+      'Verifies the stored bcrypt hash and issues the same wallet-scoped access token the other sign-in flows return. An unknown email and a wrong password both return one generic 401 so accounts cannot be enumerated.',
+   request: {
+      body: {
+         required: true,
+         content: jsonContent(LoginWithPasswordSchema),
+      },
+   },
+   responses: {
+      200: {
+         description: 'Credentials accepted; access token issued',
+         content: jsonContent(successEnvelope(LoginResultSchema)),
+      },
+      401: errorResponse('Invalid email or password'),
+      422: errorResponse('Request body failed validation'),
    },
 });
 

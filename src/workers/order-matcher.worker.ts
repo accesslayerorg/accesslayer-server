@@ -15,6 +15,7 @@
 // only after that transaction commits.
 
 import { logger } from '../utils/logger.utils';
+import { runScheduledJob } from '../utils/als.utils';
 import { prisma } from '../utils/prisma.utils';
 import type { OrderSide } from '../modules/orders/order.schemas';
 import {
@@ -129,6 +130,7 @@ async function processOrderPage(
    const snapshots = (await prisma.creatorPriceSnapshot.findMany({
       where: { creatorId: { in: keyIds } },
       select: { creatorId: true, currentPrice: true },
+      take: Math.max(1, keyIds.length),
    })) as PriceSnapshot[];
 
    const prices = new Map<string, bigint>();
@@ -257,7 +259,7 @@ export function startOrderMatcherWorker(): void {
       }
       matcherRunning = true;
       try {
-         await runOrderMatcher();
+         await runScheduledJob('order-matcher', () => runOrderMatcher());
       } catch (error) {
          logger.error({ err: error }, 'order matcher: batch failed');
       } finally {

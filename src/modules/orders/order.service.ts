@@ -2,6 +2,7 @@
 // Limit order creation, listing and cancellation (#1220).
 
 import { ErrorCode, ErrorCodeType } from '../../constants/error.constants';
+import { AppError, ValidationError } from '../../errors/app-error';
 import { logger } from '../../utils/logger.utils';
 import { prisma } from '../../utils/prisma.utils';
 import type { CreateOrderInput, OrderSide } from './order.schemas';
@@ -9,15 +10,9 @@ import type { CreateOrderInput, OrderSide } from './order.schemas';
 const STROOPS_PER_XLM = 10_000_000n;
 
 /** Error carrying the HTTP status/code the route should return. */
-export class OrderServiceError extends Error {
-   statusCode: number;
-   code: ErrorCodeType;
-
+export class OrderServiceError extends AppError {
    constructor(statusCode: number, code: ErrorCodeType, message: string) {
-      super(message);
-      this.name = 'OrderServiceError';
-      this.statusCode = statusCode;
-      this.code = code;
+      super(statusCode, code, message);
    }
 }
 
@@ -29,7 +24,7 @@ export function xlmToStroops(value: number | string): bigint {
    const text = typeof value === 'number' ? value.toFixed(7) : value.trim();
    const match = /^(-?)(\d+)(?:\.(\d+))?$/.exec(text);
    if (!match) {
-      throw new Error(`Invalid XLM amount: ${text}`);
+      throw new ValidationError(`Invalid XLM amount: ${text}`);
    }
 
    const [, sign, whole, fraction = ''] = match;

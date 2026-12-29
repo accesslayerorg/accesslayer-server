@@ -74,11 +74,14 @@ export async function getLedgerEntries(
          return null;
       }
 
-      const json = await response.json();
+      const json = (await response.json()) as {
+         error?: SorobanRpcError;
+         result: GetLedgerEntriesResponse;
+      };
 
       // Check for RPC error response
       if (json.error) {
-         const error = json.error as SorobanRpcError;
+         const error = json.error;
          logger.warn(
             {
                code: error.code,
@@ -92,7 +95,7 @@ export async function getLedgerEntries(
       if (envConfig.MODE !== 'test' || process.env.ENABLE_SOROBAN_CIRCUIT_BREAKER === '1') {
          sorobanRpcCircuitBreaker.recordSuccess();
       }
-      return json.result as GetLedgerEntriesResponse;
+      return json.result;
    } catch (error) {
       if (envConfig.MODE !== 'test' || process.env.ENABLE_SOROBAN_CIRCUIT_BREAKER === '1') {
          sorobanRpcCircuitBreaker.recordFailure(error);

@@ -1,4 +1,5 @@
 import { Decimal } from '@prisma/client/runtime/library';
+import { z } from 'zod';
 import { prisma } from '../../utils/prisma.utils';
 import { logger } from '../../utils/logger.utils';
 import {
@@ -6,6 +7,7 @@ import {
    IndexerChainEvent,
 } from '../../utils/indexer-event-processor.utils';
 import { cacheInvalidate } from '../../utils/redis.utils';
+import { safeJsonParse } from '../../utils/safe-json.utils';
 
 export const POLL_CREATED_EVENT_TYPES = new Set([
    'PollCreated',
@@ -65,11 +67,11 @@ function eventDate(...values: unknown[]): Date | null {
 function normalizeOptions(value: unknown): string[] {
    let options: unknown = value;
    if (typeof value === 'string') {
-      try {
-         options = JSON.parse(value);
-      } catch {
-         options = value.split(',');
-      }
+      const parsed = safeJsonParse(value, z.array(z.unknown()), {
+         source: 'indexer.key_poll.options',
+         logOnFailure: false,
+      });
+      options = parsed.ok ? parsed.data : value.split(',');
    }
    if (!Array.isArray(options)) return [];
    return options

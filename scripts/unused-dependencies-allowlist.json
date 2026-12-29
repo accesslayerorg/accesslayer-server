@@ -1,0 +1,4 @@
+{
+   "$comment": "Dependencies kept for a non-obvious reason that the static scanner cannot see. Every entry needs a written reason; remove the entry when the package is removed or becomes statically detectable.",
+   "packages": {}
+}

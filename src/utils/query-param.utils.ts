@@ -16,7 +16,7 @@ type QueryParamReturn<T extends QueryParamType, D> = D extends undefined
  * Safely reads a typed value from an Express query-param map.
  *
  * - 'string': returns the raw value as-is, or defaultValue when missing.
- * - 'number': parses as integer; returns defaultValue when missing, NaN, or negative.
+ * - 'number': parses a strict non-negative integer; returns defaultValue when missing or invalid.
  * - 'boolean': accepts only 'true'/'false' strings (case-insensitive);
  *              returns defaultValue for anything else or when missing.
  */
@@ -42,8 +42,11 @@ export function readQueryParam<
    }
 
    if (type === 'number') {
-      const parsed = Number.parseInt(value, 10);
-      if (Number.isNaN(parsed) || parsed < 0) {
+      if (!/^\d+$/.test(value.trim())) {
+         return defaultValue as QueryParamReturn<T, D>;
+      }
+      const parsed = Number(value);
+      if (!Number.isSafeInteger(parsed) || parsed < 0) {
          return defaultValue as QueryParamReturn<T, D>;
       }
       return parsed as QueryParamReturn<T, D>;

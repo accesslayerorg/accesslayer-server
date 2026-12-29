@@ -85,3 +85,66 @@ export const InvoiceComparisonSchema = z.object({
 });
 
 export type InvoiceComparison = z.infer<typeof InvoiceComparisonSchema>;
+
+// ── Instalment payment schedule (#1177) ──────────────────────────
+
+/**
+ * Server-side cache TTL for both schedule endpoints. The indexer invalidates
+ * the keys per invoice on every new InstalmentPaid event, so the TTL is only a
+ * safety net for events the indexer has not yet observed.
+ */
+export const INVOICE_SCHEDULE_CACHE_TTL_SECONDS = 60;
+
+/**
+ * Cache key for an invoice's full instalment schedule. Namespaced separately
+ * from the comparison cache (#947) so the indexer never invalidates the wrong
+ * payload.
+ */
+export function invoiceScheduleCacheKey(invoiceId: string): string {
+   return `invoice:schedule:${invoiceId}`;
+}
+
+/** Cache key for an invoice's next due instalment. */
+export function invoiceScheduleNextCacheKey(invoiceId: string): string {
+   return `invoice:schedule:${invoiceId}:next`;
+}
+
+/** Per-instalment status, derived at request time. */
+export type InstalmentStatus = 'PAID' | 'OVERDUE' | 'PENDING';
+
+/**
+ * Derives an instalment's status. A paid instalment is always PAID; an unpaid
+ * instalment whose `dueDate` has passed is OVERDUE, otherwise PENDING. The
+ * comparison is evaluated against `now` so overdue is computed at request time
+ * rather than stored.
+ */
+export function computeInstalmentStatus(
+   paidAt: Date | null | undefined,
+   dueDate: Date,
+   now: Date = new Date()
+): InstalmentStatus {
+   if (paidAt) return 'PAID';
+   return dueDate.getTime() < now.getTime() ? 'OVERDUE' : 'PENDING';
+}
+
+/** One instalment as returned by the schedule endpoints. */
+export const InstalmentScheduleItemSchema = z.object({
+   instalment_number: z.number(),
+   amount: z.string(),
+   due_date: z.string(),
+   status: z.enum(['PAID', 'OVERDUE', 'PENDING']),
+   paid_at: z.string().nullable(),
+});
+
+export type InstalmentScheduleItem = z.infer<
+   typeof InstalmentScheduleItemSchema
+>;
+
+/** Full instalment schedule for an invoice. */
+export const InvoiceScheduleSchema = z.object({
+   invoice_id: z.string(),
+   instalments: z.array(InstalmentScheduleItemSchema),
+});
+
+export type InvoiceSchedule = z.infer<typeof InvoiceScheduleSchema>;
+

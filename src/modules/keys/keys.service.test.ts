@@ -17,6 +17,7 @@ jest.mock('../../utils/prisma.utils', () => ({
       creatorProfile: { findMany: jest.fn(), findUnique: jest.fn() },
       spotlight: { findFirst: jest.fn() },
       keyOwnership: { aggregate: jest.fn() },
+      $queryRaw: jest.fn(),
       $queryRawUnsafe: jest.fn(),
    },
 }));
@@ -30,6 +31,7 @@ const mockedPrisma = prisma as unknown as {
    creatorProfile: { findMany: jest.Mock; findUnique: jest.Mock };
    spotlight: { findFirst: jest.Mock };
    keyOwnership: { aggregate: jest.Mock };
+   $queryRaw: jest.Mock;
    $queryRawUnsafe: jest.Mock;
 };
 
@@ -55,15 +57,13 @@ beforeEach(() => {
 
 describe('getDiscovery (#901)', () => {
    it('returns top 5 by 24h volume and 10 newest listings', async () => {
-      mockedPrisma.trade.findMany.mockImplementation(async (args: any) => {
-         void args;
-         return ['a', 'b', 'c', 'd', 'e', 'f'].flatMap((id, i) =>
-            Array.from({ length: 1000 - i * 100 }, () => ({
-               creatorId: id,
-               price: '1',
-            }))
-         );
-      });
+      // Volume is aggregated in PostgreSQL; the service maps the grouped rows.
+      mockedPrisma.$queryRaw.mockResolvedValue(
+         ['a', 'b', 'c', 'd', 'e', 'f'].map((creatorId, i) => ({
+            creatorId,
+            volume: BigInt(1000 - i * 100),
+         }))
+      );
       mockedPrisma.creatorProfile.findMany.mockImplementation(
          async (args: any) => {
             if (args.orderBy) {
@@ -86,7 +86,7 @@ describe('getDiscovery (#901)', () => {
    });
 
    it('zero-volume sections still return entries from snapshots', async () => {
-      mockedPrisma.trade.findMany.mockResolvedValue([]);
+      mockedPrisma.$queryRaw.mockResolvedValue([]);
       // Same fixture for both queries: the new-listings findMany (has orderBy)
       // and the buildMarketEntries lookup (where.id.in, no orderBy).
       mockedPrisma.creatorProfile.findMany.mockResolvedValue([
@@ -101,34 +101,31 @@ describe('getDiscovery (#901)', () => {
    });
 
    it('caches for 60s and invalidates on key creation', async () => {
-      mockedPrisma.trade.findMany.mockResolvedValue(
-         Array.from({ length: 10 }, () => ({ creatorId: 'a', price: '1' }))
-      );
+      mockedPrisma.$queryRaw.mockResolvedValue([
+         { creatorId: 'a', volume: 10n },
+      ]);
       mockedPrisma.creatorProfile.findMany.mockResolvedValue([
          CREATOR('a', 'alpha', '5', '4'),
       ]);
 
       await getDiscovery();
-      expect(mockedPrisma.trade.findMany).toHaveBeenCalledTimes(1);
+      expect(mockedPrisma.$queryRaw).toHaveBeenCalledTimes(1);
       await getDiscovery();
-      expect(mockedPrisma.trade.findMany).toHaveBeenCalledTimes(1); // cache hit
+      expect(mockedPrisma.$queryRaw).toHaveBeenCalledTimes(1); // cache hit
 
       invalidateKeysCache();
       await getDiscovery();
-      expect(mockedPrisma.trade.findMany).toHaveBeenCalledTimes(2); // invalidated
+      expect(mockedPrisma.$queryRaw).toHaveBeenCalledTimes(2); // invalidated
    });
 });
 
 describe('getLeaderboard (#896)', () => {
    it('ranks by volume descending with rank numbers', async () => {
-      mockedPrisma.trade.findMany.mockImplementation(async (args: any) => {
-         void args;
-         return [
-            ...Array.from({ length: 5 }, () => ({ creatorId: 'low', price: '1' })),
-            ...Array.from({ length: 999 }, () => ({ creatorId: 'high', price: '1' })),
-            ...Array.from({ length: 50 }, () => ({ creatorId: 'mid', price: '1' })),
-         ];
-      });
+      mockedPrisma.$queryRaw.mockResolvedValue([
+         { creatorId: 'low', volume: 5n },
+         { creatorId: 'high', volume: 999n },
+         { creatorId: 'mid', volume: 50n },
+      ]);
       mockedPrisma.creatorProfile.findMany.mockImplementation(async (args: any) =>
          (args.where.id.in as string[]).map((id) => CREATOR(id, id, '10', '5'))
       );
@@ -140,15 +137,21 @@ describe('getLeaderboard (#896)', () => {
    });
 
    it('accepts every supported window and caps the limit', async () => {
-      mockedPrisma.trade.findMany.mockResolvedValue([]);
+      mockedPrisma.$queryRaw.mockResolvedValue([]);
       mockedPrisma.creatorProfile.findMany.mockResolvedValue([]);
 
+      const windowMs = {
+         '24h': 86_400_000,
+         '7d': 604_800_000,
+         '30d': 2_592_000_000,
+      };
       for (const window of ['24h', '7d', '30d'] as const) {
          await getLeaderboard(window, 100); // 100 exceeds the cap; service clamps at the controller, service trusts caller here
-         expect(mockedPrisma.trade.findMany).toHaveBeenCalledWith(
-            expect.objectContaining({
-               where: expect.objectContaining({ timestamp: expect.anything() }),
-            })
+         // Each window hands its own `since` bound to the aggregation query.
+         const since = mockedPrisma.$queryRaw.mock.calls.at(-1)?.[1] as Date;
+         expect(since).toBeInstanceOf(Date);
+         expect(Date.now() - since.getTime()).toBeGreaterThanOrEqual(
+            windowMs[window] - 1000
          );
       }
    });

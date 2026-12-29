@@ -114,6 +114,76 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/auth/login": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Sign in with email and password
+         * @description Verifies the stored bcrypt hash and issues the same wallet-scoped access token the other sign-in flows return. An unknown email and a wrong password both return one generic 401 so accounts cannot be enumerated.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** Format: email */
+                        email: string;
+                        password: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Credentials accepted; access token issued */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {boolean} */
+                            success: true;
+                            data: components["schemas"]["LoginResult"];
+                            message?: string;
+                        };
+                    };
+                };
+                /** @description Invalid email or password */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Request body failed validation */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/nonce": {
         parameters: {
             query?: never;
@@ -502,6 +572,19 @@ export interface components {
                     accessToken: string;
                     refreshToken: string;
                 };
+            };
+        };
+        LoginResult: {
+            user: {
+                id: string;
+                email: string;
+                firstName: string;
+                lastName: string;
+                emailVerified: boolean;
+            };
+            tokens: {
+                accessToken: string;
+                expiresIn: number;
             };
         };
         SearchKeyResult: {

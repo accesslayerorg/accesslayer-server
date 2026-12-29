@@ -1,0 +1,258 @@
+[
+   {
+      "name": "ActionQueued",
+      "reason": "No server decoder yet; the indexer does not consume this event."
+   },
+   {
+      "name": "BalanceMigrated",
+      "reason": "No server decoder yet; the indexer does not consume this event."
+   },
+   {
+      "name": "BatchTradeExecuted",
+      "reason": "No server decoder yet; the indexer does not consume this event."
+   },
+   {
+      "name": "BondSlashed",
+      "reason": "No server decoder yet; the indexer does not consume this event."
+   },
+   {
+      "name": "FeeCollected",
+      "reason": "No server decoder yet; the indexer does not consume this event."
+   },
+   {
+      "name": "FeeDistributed",
+      "reason": "No server decoder yet; the indexer does not consume this event."
+   },
+   {
+      "name": "KeysMerged",
+      "reason": "No server decoder yet; the indexer does not consume this event."
+   },
+   {
+      "name": "LiabilityReleased",
+      "reason": "No server decoder yet; the indexer does not consume this event."
+   },
+   {
+      "name": "LiabilityReserved",
+      "reason": "No server decoder yet; the indexer does not consume this event."
+   },
+   {
+      "name": "MIN_HOLD",
+      "reason": "No server decoder yet; the indexer does not consume this event."
+   },
+   {
+      "name": "MergeExecuted",
+      "reason": "No server decoder yet; the indexer does not consume this event."
+   },
+   {
+      "name": "MergeProposed",
+      "reason": "No server decoder yet; the indexer does not consume this event."
+   },
+   {
+      "name": "MergeVoteCast",
+      "reason": "No server decoder yet; the indexer does not consume this event."
+   },
+   {
+      "name": "MigratedToTreasury",
+      "reason": "No server decoder yet; the indexer does not consume this event."
+   },
+   {
+      "name": "RescueQueued",
+      "reason": "No server decoder yet; the indexer does not consume this event."
+   },
+   {
+      "name": "RoleGranted",
+      "reason": "No server decoder yet; the indexer does not consume this event."
+   },
+   {
+      "name": "RoleRevoked",
+      "reason": "No server decoder yet; the indexer does not consume this event."
+   },
+   {
+      "name": "RoyaltyPaid",
+      "reason": "No server decoder yet; the indexer does not consume this event."
+   },
+   {
+      "name": "SnapshotCaptured",
+      "reason": "No server decoder yet; the indexer does not consume this event."
+   },
+   {
+      "name": "SourcesUpdated",
+      "reason": "No server decoder yet; the indexer does not consume this event."
+   },
+   {
+      "name": "SplitExecuted",
+      "reason": "No server decoder yet; the indexer does not consume this event."
+   },
+   {
+      "name": "SplitProposed",
+      "reason": "No server decoder yet; the indexer does not consume this event."
+   },
+   {
+      "name": "SupplyMilestoneUnlocked",
+      "reason": "No server decoder yet; the indexer does not consume this event."
+   },
+   {
+      "name": "ThresholdUpdateExecuted",
+      "reason": "No server decoder yet; the indexer does not consume this event."
+   },
+   {
+      "name": "ThresholdUpdateProposed",
+      "reason": "No server decoder yet; the indexer does not consume this event."
+   },
+   {
+      "name": "addr_chg",
+      "reason": "No server decoder yet; the indexer does not consume this event."
+   },
+   {
+      "name": "admin_rotated",
+      "reason": "No server decoder yet; the indexer does not consume this event."
+   },
+   {
+      "name": "all_pause",
+      "reason": "No server decoder yet; the indexer does not consume this event."
+   },
+   {
+      "name": "all_resum",
+      "reason": "No server decoder yet; the indexer does not consume this event."
+   },
+   {
+      "name": "alloc_clm",
+      "reason": "No server decoder yet; the indexer does not consume this event."
+   },
+   {
+      "name": "alloc_set",
+      "reason": "No server decoder yet; the indexer does not consume this event."
+   },
+   {
+      "name": "attester_rotated",
+      "reason": "No server decoder yet; the indexer does not consume this event."
+   },
+   {
+      "name": "attester_set",
+      "reason": "No server decoder yet; the indexer does not consume this event."
+   },
+   {
+      "name": "auct_cncl",
+      "reason": "No server decoder yet; the indexer does not consume this event."
+   },
+   {
+      "name": "auct_ext",
+      "reason": "No server decoder yet; the indexer does not consume this event."
+   },
+   {
+      "name": "auct_fail",
+      "reason": "No server decoder yet; the indexer does not consume this event."
+   },
+   {
+      "name": "auct_sccs",
+      "reason": "No server decoder yet; the indexer does not consume this event."
+   },
+   {
+      "name": "auct_strt",
+      "reason": "No server decoder yet; the indexer does not consume this event."
+   },
+   {
+      "name": "badge_add",
+      "reason": "No server decoder yet; the indexer does not consume this event."
+   },
+   {
+      "name": "badge_clr",
+      "reason": "No server decoder yet; the indexer does not consume this event."
+   },
+   {
+      "name": "badge_rmv",
+      "reason": "No server decoder yet; the indexer does not consume this event."
+   },
+   {
+      "name": "badge_set",
+      "reason": "No server decoder yet; the indexer does not consume this event."
+   },
+   {
+      "name": "basket_created",
+      "reason": "No server decoder yet; the indexer does not consume this event."
+   },
+   {
+      "name": "basket_minted",
+      "reason": "No server decoder yet; the indexer does not consume this event."
+   },
+   {
+      "name": "basket_redeemed",
+      "reason": "No server decoder yet; the indexer does not consume this event."
+   },
+   {
+      "name": "bid_plcd",
+      "reason": "No server decoder yet; the indexer does not consume this event."
+   },
+   {
+      "name": "bid_refnd",
+      "reason": "No server decoder yet; the indexer does not consume this event."
+   },
+   {
+      "name": "buy_cov",
+      "reason": "No server decoder yet; the indexer does not consume this event."
+   },
+   {
+      "name": "change_approved",
+      "reason": "No server decoder yet; the indexer does not consume this event."
+   },
+   {
+      "name": "change_proposed",
+      "reason": "No server decoder yet; the indexer does not consume this event."
+   },
+   {
+      "name": "fees_set",
+      "reason": "No server decoder yet; the indexer does not consume this event."
+   },
+   {
+      "name": "gov_exec",
+      "reason": "No server decoder yet; the indexer does not consume this event."
+   },
+   {
+      "name": "gov_new",
+      "reason": "No server decoder yet; the indexer does not consume this event."
+   },
+   {
+      "name": "gov_vote",
+      "reason": "No server decoder yet; the indexer does not consume this event."
+   },
+   {
+      "name": "imp_ex",
+      "reason": "No server decoder yet; the indexer does not consume this event."
+   },
+   {
+      "name": "joint_key_created",
+      "reason": "No server decoder yet; the indexer does not consume this event."
+   },
+   {
+      "name": "oracle_outlier",
+      "reason": "No server decoder yet; the indexer does not consume this event."
+   },
+   {
+      "name": "pay_clm",
+      "reason": "No server decoder yet; the indexer does not consume this event."
+   },
+   {
+      "name": "pay_def",
+      "reason": "No server decoder yet; the indexer does not consume this event."
+   },
+   {
+      "name": "poll_end",
+      "reason": "No server decoder yet; the indexer does not consume this event."
+   },
+   {
+      "name": "poll_new",
+      "reason": "No server decoder yet; the indexer does not consume this event."
+   },
+   {
+      "name": "poll_vote",
+      "reason": "No server decoder yet; the indexer does not consume this event."
+   },
+   {
+      "name": "sponsor",
+      "reason": "No server decoder yet; the indexer does not consume this event."
+   },
+   {
+      "name": "vest_ext",
+      "reason": "No server decoder yet; the indexer does not consume this event."
+   }
+]

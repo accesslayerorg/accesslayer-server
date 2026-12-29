@@ -18,7 +18,12 @@ import {
    requireWalletParamMatch,
    AuthenticatedRequest,
 } from './jwt-auth.middleware';
-import { signWalletAccessToken } from '../utils/jwt.utils';
+import jwt from 'jsonwebtoken';
+import {
+   signWalletAccessToken,
+   verifyWalletAccessToken,
+} from '../utils/jwt.utils';
+import { envConfig } from '../config';
 
 const walletFindUnique = prisma.stellarWallet.findUnique as jest.Mock;
 const creatorFindFirst = prisma.creatorProfile.findFirst as jest.Mock;
@@ -216,5 +221,177 @@ describe('requireKeyCreator', () => {
 
       expect(res.status).toHaveBeenCalledWith(404);
       expect(next).not.toHaveBeenCalled();
+   });
+});
+
+
+describe('requireJwtAuth — token validation and rejection parity (#1402)', () => {
+   const sign = (
+      payload: Record<string, unknown>,
+      secret: string = envConfig.JWT_SECRET,
+      options: jwt.SignOptions = {}
+   ) =>
+      jwt.sign(payload, secret, {
+         algorithm: 'HS256',
+         issuer: envConfig.JWT_ISSUER,
+         audience: envConfig.JWT_AUDIENCE,
+         expiresIn: '1h',
+         ...options,
+      });
+
+   function call(authorization?: string) {
+      const req = makeReq(
+         authorization ? { headers: { authorization: `Bearer ${authorization}` } } : {}
+      );
+      const res = makeRes();
+      const next = jest.fn();
+      requireJwtAuth(req, res, next);
+      return { req, res, next };
+   }
+
+   it('rejects an expired token with the standard 401 TOKEN_ERROR envelope', () => {
+      const now = Math.floor(Date.now() / 1000);
+      const expired = jwt.sign(
+         {
+            wallet: WALLET_A,
+            sub: 'user-1',
+            iss: envConfig.JWT_ISSUER,
+            aud: envConfig.JWT_AUDIENCE,
+            iat: now - 120,
+            exp: now - 60,
+         },
+         envConfig.JWT_SECRET,
+         { algorithm: 'HS256' }
+      );
+
+      const { res, next } = call(expired);
+
+      expect(res.status).toHaveBeenCalledWith(401);
+      expect(res.json).toHaveBeenCalledWith(
+         expect.objectContaining({
+            success: false,
+            error: expect.objectContaining({ code: 'TOKEN_ERROR' }),
+         })
+      );
+      expect(next).not.toHaveBeenCalled();
+   });
+
+   it('rejects a malformed token', () => {
+      const { res, next } = call('not-a-real-jwt');
+
+      expect(res.status).toHaveBeenCalledWith(401);
+      expect(res.json).toHaveBeenCalledWith(
+         expect.objectContaining({
+            error: expect.objectContaining({ code: 'TOKEN_ERROR' }),
+         })
+      );
+      expect(next).not.toHaveBeenCalled();
+   });
+
+   it('rejects a token with the wrong audience', () => {
+      const wrongAudience = sign(
+         { wallet: WALLET_A, sub: 'user-1' },
+         envConfig.JWT_SECRET,
+         { audience: 'some-other-service' }
+      );
+
+      const { res, next } = call(wrongAudience);
+
+      expect(res.status).toHaveBeenCalledWith(401);
+      expect(res.json).toHaveBeenCalledWith(
+         expect.objectContaining({
+            error: expect.objectContaining({ code: 'TOKEN_ERROR' }),
+         })
+      );
+      expect(next).not.toHaveBeenCalled();
+   });
+
+   it('rejects a token with the wrong issuer', () => {
+      const wrongIssuer = sign(
+         { wallet: WALLET_A, sub: 'user-1' },
+         envConfig.JWT_SECRET,
+         { issuer: 'someone-else' }
+      );
+
+      const { res, next } = call(wrongIssuer);
+
+      expect(res.status).toHaveBeenCalledWith(401);
+      expect(next).not.toHaveBeenCalled();
+   });
+
+   it('rejects an unsigned alg:none token even with matching claims', () => {
+      const header = Buffer.from(JSON.stringify({ alg: 'none', typ: 'JWT' })).toString('base64url');
+      const body = Buffer.from(
+         JSON.stringify({
+            wallet: WALLET_A,
+            sub: 'user-1',
+            iss: envConfig.JWT_ISSUER,
+            aud: envConfig.JWT_AUDIENCE,
+            exp: Math.floor(Date.now() / 1000) + 3600,
+         })
+      ).toString('base64url');
+      const { res, next } = call(`${header}.${body}.`);
+
+      expect(res.status).toHaveBeenCalledWith(401);
+      expect(next).not.toHaveBeenCalled();
+   });
+
+   it('rejects a token signed with a different secret', () => {
+      const wrongSecret = sign(
+         { wallet: WALLET_A, sub: 'user-1' },
+         'a-completely-different-secret-value'
+      );
+
+      const { res, next } = call(wrongSecret);
+
+      expect(res.status).toHaveBeenCalledWith(401);
+      expect(next).not.toHaveBeenCalled();
+   });
+
+   it('rejects a token missing the wallet claim', () => {
+      const missingWallet = sign({ sub: 'user-1' });
+
+      const { res, next } = call(missingWallet);
+
+      expect(res.status).toHaveBeenCalledWith(401);
+      expect(next).not.toHaveBeenCalled();
+   });
+
+   it('rejects a token missing the subject claim', () => {
+      const missingSub = sign({ wallet: WALLET_A });
+
+      const { res, next } = call(missingSub);
+
+      expect(res.status).toHaveBeenCalledWith(401);
+      expect(next).not.toHaveBeenCalled();
+   });
+
+   it('accepts a token signed with the server algorithm and required claims', () => {
+      const valid = sign({ wallet: WALLET_A, sub: 'user-1' });
+
+      const { res, next, req } = call(valid);
+
+      expect(next).toHaveBeenCalled();
+      expect(req.user?.wallet).toBe(WALLET_A);
+      expect(res.status).not.toHaveBeenCalledWith(401);
+   });
+});
+
+describe('verifyWalletAccessToken', () => {
+   it('pins the accepted algorithm and required claims on issued tokens', () => {
+      const token = signWalletAccessToken(WALLET_A, 'user-1');
+      const header = JSON.parse(
+         Buffer.from(token.split('.')[0], 'base64url').toString()
+      );
+
+      expect(header.alg).toBe('HS256');
+      const payload = verifyWalletAccessToken(token);
+      expect(payload).toMatchObject({
+         wallet: WALLET_A,
+         sub: 'user-1',
+         iss: envConfig.JWT_ISSUER,
+         aud: envConfig.JWT_AUDIENCE,
+      });
+      expect(typeof payload.exp).toBe('number');
    });
 });

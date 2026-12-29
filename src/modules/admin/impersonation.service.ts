@@ -7,6 +7,7 @@
 // wallet, which lets support see exactly what that user sees.
 
 import jwt from 'jsonwebtoken';
+import { JWT_ALGORITHM } from '../../utils/jwt.utils';
 import { envConfig } from '../../config';
 import { prisma } from '../../utils/prisma.utils';
 import { logger } from '../../utils/logger.utils';
@@ -87,8 +88,10 @@ function signImpersonationToken(params: {
       },
       envConfig.JWT_SECRET,
       {
+         algorithm: JWT_ALGORITHM,
          subject: params.wallet,
          issuer: envConfig.JWT_ISSUER,
+         audience: envConfig.JWT_AUDIENCE,
          expiresIn: IMPERSONATION_TTL_SECONDS,
          jwtid: params.sessionId,
       }

@@ -11,17 +11,46 @@ services:
          timeout: 5s
          retries: 5
 
+   # Development database. Credentials match DATABASE_URL in .env.example.
    postgres:
       image: postgres:16-alpine
       container_name: accesslayer-postgres
       restart: unless-stopped
       environment:
-         POSTGRES_DB: accesslayer_test
-         POSTGRES_USER: accesslayer
-         POSTGRES_PASSWORD: local-test-only
+         POSTGRES_DB: accesslayer
+         POSTGRES_USER: postgres
+         POSTGRES_PASSWORD: postgres
       ports:
          - '5432:5432'
       volumes:
+         - postgres_data:/var/lib/postgresql/data
+      healthcheck:
+         test: ['CMD-SHELL', 'pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB']
+         interval: 10s
+         timeout: 5s
+         retries: 5
+
+   # Separate database for tests, started with: docker compose --profile test up -d postgres-test
+   postgres-test:
+      image: postgres:16-alpine
+      container_name: accesslayer-postgres-test
+      restart: unless-stopped
+      profiles: ['test']
+      environment:
+         POSTGRES_DB: accesslayer_test
+         POSTGRES_USER: postgres
+         POSTGRES_PASSWORD: postgres
+      ports:
+         - '5433:5432'
+      volumes:
+         - postgres_test_data:/var/lib/postgresql/data
+      healthcheck:
+         test: ['CMD-SHELL', 'pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB']
+         interval: 10s
+         timeout: 5s
+         retries: 5
+
+volumes:
          - postgres_data:/var/lib/postgresql/data
       healthcheck:
          test: ['CMD-SHELL', 'pg_isready -U postgres -d accesslayer']
@@ -31,3 +60,4 @@ services:
 
 volumes:
    postgres_data:
+   postgres_test_data:
