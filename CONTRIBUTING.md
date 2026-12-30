@@ -54,6 +54,8 @@ pnpm build
 pnpm test
 ```
 
+`pnpm test` runs the full Jest suite via two auto-discovered projects: `unit` and `integration` (see [docs/testing.md](./docs/testing.md) for naming conventions, `--selectProjects`, integration env flags, and required services).
+
 To reproduce the CI full Jest suite locally with PostgreSQL and Redis:
 
 ```bash

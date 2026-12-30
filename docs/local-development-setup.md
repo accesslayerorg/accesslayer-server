@@ -232,6 +232,8 @@ pnpm build
 pnpm test
 ```
 
+See [testing.md](./testing.md) for Jest project names (`unit`, `integration`), naming conventions, and integration env flags/services.
+
 All three passing on a clean clone confirms your toolchain matches CI.
 
 ---

@@ -29,8 +29,6 @@ const CONFIG_FILES = [
    'jest.config.js',
    'jest.setup.ts',
    'jest.integration.setup.ts',
-   'jest.community-state.config.js',
-   'jest.key-state.config.js',
    'eslint.config.js',
    'tsconfig.json',
    'tsconfig.jest.json',
