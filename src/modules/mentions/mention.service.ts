@@ -27,6 +27,7 @@ async function resolveHandles(handles: string[]): Promise<Map<string, string>> {
          })),
       },
       select: { handle: true, user: { select: { id: true } } },
+      take: handles.length,
    });
 
    for (const profile of profiles) {
@@ -58,6 +59,7 @@ export async function recordMentions(
    const existing = await prisma.mention.findMany({
       where: { sourceType, sourceId },
       select: { id: true, handle: true },
+      take: MAX_MENTIONS_PER_POST,
    });
 
    const existingHandles = new Set(existing.map(mention => mention.handle));
