@@ -6,6 +6,7 @@ jest.mock('../../utils/prisma.utils', () => ({
    },
 }));
 
+import { runWithRequestContext } from '../../utils/als.utils';
 import { prisma } from '../../utils/prisma.utils';
 import {
    OUTBOX_BULK_FETCH_LIMIT,
@@ -89,5 +90,33 @@ describe('OutboxService.getUnpublished', () => {
          ([args]) => args.where.priority === 'bulk'
       );
       expect(bulkCall?.[0].take).toBe(OUTBOX_BULK_FETCH_LIMIT);
+   });
+});
+
+function fakeTx() {
+   return { outboxEvent: { create: jest.fn().mockResolvedValue({}) } };
+}
+
+describe('OutboxService.enqueue request correlation', () => {
+   it('records the originating request id from the active context', async () => {
+      const tx = fakeTx();
+
+      await runWithRequestContext({ requestId: 'req-xyz' }, () =>
+         OutboxService.enqueue(tx as never, 'order_executable', { orderId: 'o1' })
+      );
+
+      expect(tx.outboxEvent.create).toHaveBeenCalledWith({
+         data: expect.objectContaining({ requestId: 'req-xyz' }),
+      });
+   });
+
+   it('records null when there is no active request', async () => {
+      const tx = fakeTx();
+
+      await OutboxService.enqueue(tx as never, 'order_executable', {});
+
+      expect(tx.outboxEvent.create).toHaveBeenCalledWith({
+         data: expect.objectContaining({ requestId: null }),
+      });
    });
 });

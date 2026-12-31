@@ -1,5 +1,6 @@
 import { logger } from '../utils/logger.utils';
 import { envConfig } from '../config';
+import { correlationHeaders } from '../utils/als.utils';
 import { sorobanRpcCircuitBreaker } from '../utils/circuit-breaker.utils';
 import { RpcPool, parseRpcUrls } from './rpc-pool';
 
@@ -13,7 +14,7 @@ async function defaultPostJson(url: string, body: unknown): Promise<unknown> {
    try {
       const response = await fetch(url, {
          method: 'POST',
-         headers: { 'Content-Type': 'application/json' },
+         headers: { 'Content-Type': 'application/json', ...correlationHeaders() },
          body: JSON.stringify(body),
          signal: controller.signal,
       });
@@ -63,7 +64,11 @@ export interface SendTransactionResult {
 
 export interface GetTransactionResult {
    status: 'SUCCESS' | 'NOT_FOUND' | 'FAILED';
+   txHash?: string;
+   oldestLedger?: number;
+   oldestLedgerCloseTime?: string;
    latestLedger?: number;
+   latestLedgerCloseTime?: string;
    ledger?: number;
    resultXdr?: string;
 }

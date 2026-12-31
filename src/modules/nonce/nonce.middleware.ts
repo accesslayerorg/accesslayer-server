@@ -17,7 +17,6 @@ import { StellarAddressSchema } from '../wallet/wallet.schemas';
 
 export interface NonceProtectedRequest extends Request {
    walletAddress?: string;
-   user?: { wallet?: string };
 }
 
 export interface NonceMiddlewareOptions {

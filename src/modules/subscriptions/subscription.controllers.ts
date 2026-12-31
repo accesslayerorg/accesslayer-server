@@ -22,6 +22,16 @@ import { HTTP_STATUS } from '../../utils/logger.utils';
 
 const MAX_CONNECTIONS = envConfig.SSE_MAX_CONNECTIONS_PER_WALLET;
 
+function isSubscriptionLimitError(
+  error: unknown
+): error is Error & { code: 'subscription_limit_reached' } {
+  return (
+    error instanceof Error &&
+    'code' in error &&
+    error.code === 'subscription_limit_reached'
+  );
+}
+
 function getSubId(req: { params: Record<string, string | string[]> }): string {
   const id = req.params.subscriptionId;
   return Array.isArray(id) ? id[0] : id;
@@ -42,12 +52,12 @@ export const httpCreateSubscription: AsyncController = async (req, res, next) =>
       return;
     }
 
-    const walletAddress = req.jwtPayload!.walletAddress;
+    const walletAddress = req.user!.wallet;
     const sub = await createSubscription(walletAddress, parsed.data.topics);
 
     sendSuccess(res, sub, HTTP_STATUS.CREATED);
-  } catch (error: any) {
-    if (error.code === 'subscription_limit_reached') {
+  } catch (error) {
+    if (isSubscriptionLimitError(error)) {
       res.status(409).json({
         success: false,
         error: {
@@ -63,7 +73,7 @@ export const httpCreateSubscription: AsyncController = async (req, res, next) =>
 
 export const httpGetSubscriptions: AsyncController = async (req, res, next) => {
   try {
-    const walletAddress = req.jwtPayload!.walletAddress;
+    const walletAddress = req.user!.wallet;
     const { getWalletSubscriptions } = await import('./subscription.service');
     const subs = await getWalletSubscriptions(walletAddress);
     sendSuccess(res, subs);
@@ -81,7 +91,7 @@ export const httpDeleteSubscription: AsyncController = async (req, res, next) =>
       return;
     }
 
-    if (sub.walletAddress !== req.jwtPayload!.walletAddress) {
+    if (sub.walletAddress !== req.user!.wallet) {
       sendUnauthorized(res, 'You do not own this subscription');
       return;
     }
@@ -98,7 +108,7 @@ export const httpDeleteSubscription: AsyncController = async (req, res, next) =>
 export const httpStreamSubscription: AsyncController = async (req, res, next) => {
   try {
     const subscriptionId = getSubId(req);
-    const walletAddress = req.jwtPayload!.walletAddress;
+    const walletAddress = req.user!.wallet;
 
     const sub = await getSubscription(subscriptionId);
     if (!sub) {

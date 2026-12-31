@@ -6,6 +6,7 @@
 
 import { envConfig } from '../config';
 import { logger } from '../utils/logger.utils';
+import { runScheduledJob } from '../utils/als.utils';
 import { prisma } from '../utils/prisma.utils';
 import {
    computeVaultHealth,
@@ -116,10 +117,23 @@ async function executeHealthMonitorPass(
    loadPrice: CollateralPriceLoader
 ): Promise<HealthMonitorResult> {
    const startedAt = Date.now();
-   const positions = await prisma.lendingPosition.findMany({
-      where: { liquidatedAt: null },
-      include: { health: { select: { warningAt: true } } },
-   });
+   const batchSize = 200;
+   const positions: OpenPositionRow[] = [];
+   let cursor: string | undefined;
+
+   for (;;) {
+      const page = await prisma.lendingPosition.findMany({
+         where: { liquidatedAt: null },
+         include: { health: { select: { warningAt: true } } },
+         orderBy: { id: 'asc' },
+         take: batchSize,
+         ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),
+      });
+      if (page.length === 0) break;
+      positions.push(...page);
+      if (page.length < batchSize) break;
+      cursor = page[page.length - 1].id;
+   }
 
    const priceCache = new Map<string, Promise<number | null>>();
    for (const position of positions) {
@@ -191,7 +205,7 @@ export function startHealthMonitorWorker(): void {
          return;
       }
       try {
-         await runHealthMonitorPass();
+         await runScheduledJob('health-monitor', () => runHealthMonitorPass());
       } catch (error) {
          logger.error(
             { err: error },

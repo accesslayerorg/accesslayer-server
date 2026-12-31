@@ -1,6 +1,6 @@
 // src/modules/notifications/notification.routes.ts
 import { Router } from 'express';
-import { jwtAuth } from '../../middlewares/jwt.middleware';
+import { requireJwtAuth } from '../../middlewares/jwt-auth.middleware';
 import {
    httpListNotifications,
    httpMarkAllNotificationsRead,
@@ -8,7 +8,7 @@ import {
 
 const notificationsRouter = Router();
 
-notificationsRouter.get('/', jwtAuth, httpListNotifications);
-notificationsRouter.post('/read-all', jwtAuth, httpMarkAllNotificationsRead);
+notificationsRouter.get('/', requireJwtAuth, httpListNotifications);
+notificationsRouter.post('/read-all', requireJwtAuth, httpMarkAllNotificationsRead);
 
 export default notificationsRouter;

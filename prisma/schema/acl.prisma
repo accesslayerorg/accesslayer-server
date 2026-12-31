@@ -7,11 +7,17 @@
 /// One row per whitelisted external contract, with the set of functions
 /// it is permitted to call. `contractAddress` is unique — a contract is
 /// either whitelisted (one row) or not.
+///
+/// Whitelisting and revoking are recorded as `pending` / `removing` until
+/// the corresponding contract call is submitted and confirmed; `txHash` is
+/// filled in once it lands.
 model AclWhitelist {
   id                 String   @id @default(cuid())
   contractAddress    String   @unique
   permittedFunctions String[]
   addedBy            String
+  status             String   @default("pending") // pending | confirmed | removing
+  txHash             String?
   createdAt          DateTime @default(now())
   updatedAt          DateTime @updatedAt
 

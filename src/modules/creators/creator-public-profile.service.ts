@@ -4,6 +4,7 @@
 import { prisma } from '../../utils/prisma.utils';
 import { encodeCursor, decodeCursor } from '../../utils/cursor.utils';
 import { cacheGetJson, cacheSetJson } from '../../utils/redis.utils';
+import { ValidationError } from '../../errors/app-error';
 
 const DEFAULT_KEYS_PAGE_SIZE = 20;
 const MAX_KEYS_PAGE_SIZE = 100;
@@ -247,7 +248,7 @@ export async function getCreatorDeployedKeys(
       requestedLimit < 1 ||
       requestedLimit > MAX_KEYS_PAGE_SIZE
    ) {
-      throw new Error('Invalid keys pagination limit');
+      throw new ValidationError('Invalid keys pagination limit');
    }
 
    let cursor: DeployedKeysCursor | undefined;
@@ -260,11 +261,11 @@ export async function getCreatorDeployedKeys(
             typeof decoded.createdAt !== 'string' ||
             Number.isNaN(Date.parse(decoded.createdAt))
          ) {
-            throw new Error('Invalid cursor payload');
+            throw new ValidationError('Invalid cursor payload');
          }
          cursor = decoded;
       } catch {
-         throw new Error('Invalid keys pagination cursor');
+         throw new ValidationError('Invalid keys pagination cursor');
       }
    }
 

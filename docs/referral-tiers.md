@@ -18,6 +18,11 @@ driven; the reward rate (basis points) is applied to referred volume.
 | 2    | 1,000                           | 750 bps (7.5%) |
 | 3    | 10,000                          | 1000 bps (10%) |
 
+Tier multipliers are stored in basis points in the database
+(`tierMultiplierBps`: 10000 = 1x, 15000 = 1.5x, 20000 = 2x). Reward amounts
+are computed in integer stroops with floor rounding; see
+[referral-earnings.md](./referral-earnings.md).
+
 Tier 1 is the entry tier, so every wallet always has a tier. Once a wallet is
 at the top tier, `nextThreshold` and `distanceToNextThreshold` are `null`.
 

@@ -28,6 +28,14 @@ export function requireInternalApiKey(
       (Array.isArray(providedHeader) ? providedHeader[0] : providedHeader) ||
       extractBearerToken(req.headers.authorization);
 
+   if (!configuredKey) {
+      sendUnauthorized(
+         res,
+         'Internal service authentication is not configured'
+      );
+      return;
+   }
+
    if (!providedKey) {
       sendUnauthorized(
          res,
@@ -36,7 +44,7 @@ export function requireInternalApiKey(
       return;
    }
 
-   if (configuredKey && providedKey !== configuredKey) {
+   if (providedKey !== configuredKey) {
       sendUnauthorized(res, 'Invalid internal API key');
       return;
    }

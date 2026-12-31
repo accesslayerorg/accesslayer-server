@@ -1,5 +1,5 @@
 import { prisma } from '../../utils/prisma.utils';
-import { invalidateReputationCache } from '../../middleware/reputation/reputation.service';
+import { invalidateReputationCache } from '../../middlewares/reputation/reputation.service';
 import { processSellBlockEvents } from './sell-block-indexer.service';
 import { IndexerChainEvent } from '../../utils/indexer-event-processor.utils';
 
@@ -9,7 +9,7 @@ jest.mock('../../utils/prisma.utils', () => ({
    },
 }));
 
-jest.mock('../../middleware/reputation/reputation.service', () => ({
+jest.mock('../../middlewares/reputation/reputation.service', () => ({
    invalidateReputationCache: jest.fn(),
 }));
 

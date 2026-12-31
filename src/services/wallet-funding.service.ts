@@ -63,7 +63,7 @@ export async function getFundingSource(
 
    let body: { _embedded?: { records?: HorizonOperationRecord[] } };
    try {
-      body = await response.json();
+      body = (await response.json()) as typeof body;
    } catch {
       throw new FundingLookupError('Horizon returned a non-JSON response');
    }

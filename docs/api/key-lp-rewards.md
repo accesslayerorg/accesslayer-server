@@ -51,6 +51,24 @@ row, so re-runs and multiple instances never double-distribute.
 A key seen for the first time starts at the latest settled epoch; earlier
 trades are not back-funded.
 
+## `POST /api/v1/keys/:keyId/lp`
+
+Requires a JWT for the wallet supplied in the request body. Creates a new
+position with a positive `lpTokens` decimal (up to 7 decimal places); an
+existing `(keyId, wallet)` position returns `409` rather than increasing its
+balance. Additional liquidity is mirrored from indexed LP events. New
+positions start with zero eligible tokens and participate in the next
+accrual cycle.
+
+```json
+{
+   "wallet": "GA…",
+   "lpTokens": "100.0000000"
+}
+```
+
+Returns `201` with the created position. `404` is returned for an unknown key.
+
 ## `GET /api/v1/keys/:keyId/lp/:wallet`
 
 Public. `404` for an unknown key or a wallet with no position.
@@ -81,10 +99,11 @@ Public. `404` for an unknown key or a wallet with no position.
 ## `POST /api/v1/keys/:keyId/lp/:wallet/claim`
 
 Requires `Authorization: Bearer <token>` for the same wallet (`401`
-otherwise). Transfers the full claimable balance. In one transaction it moves
-claimable into `claimedRewards` (compare-and-set, so concurrent claims cannot
-pay twice) and records a `pending` payout in `key_lp_reward_claims` for
-settlement. Afterwards `claimable` is `0`.
+otherwise). In one transaction it reserves the full claimable balance by
+moving it into `claimedRewards` (compare-and-set, so concurrent claims cannot
+reserve it twice) and records a `pending` payout in `key_lp_reward_claims` for
+settlement. This is a ledger reservation; it does not submit an on-chain
+transfer. Afterwards `claimable` is `0`.
 
 ```json
 {

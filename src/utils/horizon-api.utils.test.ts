@@ -4,6 +4,7 @@ import {
    horizonRequest,
    normalizeHorizonEndpoint,
 } from './horizon-api.utils';
+import { runWithRequestContext } from './als.utils';
 import { logger } from './logger.utils';
 import { RpcTimeoutError, withRpcTimeout } from './rpc-timeout.utils';
 
@@ -127,5 +128,17 @@ describe('#681 Horizon API structured logging', () => {
 
       expect(mockLogger.warn).not.toHaveBeenCalled();
       expect(mockLogger.info).not.toHaveBeenCalled();
+   });
+
+   it('forwards the active request id as a correlation header', async () => {
+      const mockFetch = jest.fn().mockResolvedValue({ status: 200 } as Response);
+      global.fetch = mockFetch;
+
+      await runWithRequestContext({ requestId: 'req-horizon' }, () =>
+         horizonRequest('/ledgers')
+      );
+
+      const [, init] = mockFetch.mock.calls[0];
+      expect(init.headers).toMatchObject({ 'X-Request-ID': 'req-horizon' });
    });
 });

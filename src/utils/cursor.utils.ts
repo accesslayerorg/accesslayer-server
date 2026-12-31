@@ -1,6 +1,8 @@
 import crypto from 'crypto';
 import { Buffer } from 'node:buffer';
+import { z } from 'zod';
 import { envConfig } from '../config';
+import { safeJsonParse } from './safe-json.utils';
 
 /**
  * Custom error class thrown when cursor validation fails.
@@ -99,9 +101,12 @@ export function decodeCursor<T>(cursor: string): T {
       throw new CursorChecksumError('Failed to decode base64 payload');
    }
 
-   try {
-      return JSON.parse(payloadStr) as T;
-   } catch {
+   const parsed = safeJsonParse(payloadStr, z.unknown(), {
+      source: 'http.cursor',
+      logOnFailure: false,
+   });
+   if (!parsed.ok) {
       throw new CursorChecksumError('Failed to parse cursor JSON payload');
    }
+   return parsed.data as T;
 }

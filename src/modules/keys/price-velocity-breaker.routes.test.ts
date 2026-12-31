@@ -29,7 +29,7 @@ app.use(express.json());
 app.use('/api/v1/keys', keysRouter);
 
 const adminToken = () =>
-   jwt.sign({ sub: 'admin-1', role: 'admin' }, envConfig.JWT_SECRET);
+   jwt.sign({ sub: 'admin-1', role: 'admin' }, envConfig.JWT_SECRET, { algorithm: 'HS256', issuer: envConfig.JWT_ISSUER, audience: envConfig.JWT_AUDIENCE });
 
 function signedHeaders(kp: Keypair, keyId = 'key-1') {
    const timestamp = String(Date.now());

@@ -5,6 +5,7 @@ import {
    cacheSetJson,
 } from '../../utils/redis.utils';
 import { encodeCursor, decodeCursor } from '../../utils/cursor.utils';
+import { ValidationError } from '../../errors/app-error';
 
 const PORTFOLIO_STATS_TTL_SECONDS = 60;
 const PORTFOLIO_STATS_CACHE_PREFIX = 'creator-portfolio:stats:v1:';
@@ -123,7 +124,7 @@ export async function fetchCreatorPortfolioKeys(
       requestedLimit < 1 ||
       requestedLimit > MAX_KEYS_PAGE_SIZE
    ) {
-      throw new Error('Invalid keys pagination limit');
+      throw new ValidationError('Invalid keys pagination limit');
    }
 
    let cursor: CreatorKeysCursor | undefined;
@@ -136,11 +137,11 @@ export async function fetchCreatorPortfolioKeys(
             typeof decoded.createdAt !== 'string' ||
             Number.isNaN(Date.parse(decoded.createdAt))
          ) {
-            throw new Error('Invalid cursor payload');
+            throw new ValidationError('Invalid cursor payload');
          }
          cursor = decoded;
       } catch {
-         throw new Error('Invalid keys pagination cursor');
+         throw new ValidationError('Invalid keys pagination cursor');
       }
    }
 

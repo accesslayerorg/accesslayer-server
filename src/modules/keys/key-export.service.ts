@@ -23,6 +23,12 @@ import { envConfig } from '../../config';
 import { logger } from '../../utils/logger.utils';
 import { KeyNotFoundError } from './key-fees.service';
 import { extractXlmAmount } from '../creator/creator-analytics.service';
+import { safeJsonParse } from '../../utils/safe-json.utils';
+
+const ExportTokenPayloadSchema = z.object({
+   jobId: z.string(),
+   exp: z.number().finite(),
+});
 
 /** How long a signed download URL stays valid. */
 export const KEY_EXPORT_URL_TTL_SECONDS = 3600;
@@ -114,17 +120,16 @@ export function verifyKeyExportToken(token: string): ExportTokenPayload {
       throw new ExportDownloadTokenError('Invalid export download token');
    }
 
-   let decoded: unknown;
-   try {
-      decoded = JSON.parse(Buffer.from(payload, 'base64url').toString('utf8'));
-   } catch {
+   const parsed = safeJsonParse(
+      Buffer.from(payload, 'base64url').toString('utf8'),
+      ExportTokenPayloadSchema,
+      { source: 'token.key_export_download', logOnFailure: false }
+   );
+   if (!parsed.ok) {
       throw new ExportDownloadTokenError('Malformed export download token');
    }
 
-   const { jobId, exp } = (decoded ?? {}) as Partial<ExportTokenPayload>;
-   if (typeof jobId !== 'string' || typeof exp !== 'number') {
-      throw new ExportDownloadTokenError('Malformed export download token');
-   }
+   const { jobId, exp } = parsed.data;
    if (exp * 1000 < Date.now()) {
       throw new ExportDownloadTokenError('Export download link has expired');
    }

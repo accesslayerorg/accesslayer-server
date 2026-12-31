@@ -1,10 +1,17 @@
 // prisma/schema/oracle.prisma
 
 /// External contract addresses approved to call the oracle (#873).
+///
+/// This table mirrors the on-chain approved-caller set. Approvals and
+/// revocations are recorded as `pending` until the contract call is
+/// submitted and confirmed, at which point `txHash` is filled in. A row
+/// must never imply the chain applied a change that was not submitted.
 model OracleCaller {
   id        String   @id @default(cuid())
   address   String   @unique
   addedBy   String?
+  status    String   @default("pending") // pending | confirmed | removing
+  txHash    String?
   createdAt DateTime @default(now())
 }
 

@@ -6,13 +6,14 @@ under review. This page is the operator guide.
 
 ## What runs and when
 
-| Check                                 | Runs on                                     | Fails when                                                                                 | Script or config                                                                                                                                           |
-| ------------------------------------- | ------------------------------------------- | ------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Action pinning                        | every PR and push to `main`                 | a `uses:` line is not pinned to a 40-character commit SHA                                  | [`scripts/check-action-pins.mjs`](../../scripts/check-action-pins.mjs)                                                                                     |
-| Production licenses                   | every PR and push to `main`                 | a package license is not on the allowlist, or an exception has expired                     | [`license-policy.json`](../../license-policy.json), [`scripts/check-licenses.mjs`](../../scripts/check-licenses.mjs)                                       |
-| High and critical advisories          | every PR and push to `main`                 | an advisory has no current, dated exception                                                | [`security/audit-exceptions.json`](../../security/audit-exceptions.json), [`scripts/check-audit-exceptions.mjs`](../../scripts/check-audit-exceptions.mjs) |
-| SBOM (CycloneDX 1.5, production only) | each published release, and manual dispatch | never fails the build; it uploads `sbom-<tag>` and attaches `sbom.cdx.json` to the release | `@cyclonedx/cyclonedx-npm@7.0.1`                                                                                                                           |
-| Dependency updates                    | weekly, Monday before 06:00 UTC             | not applicable                                                                             | `renovate.json`                                                                                                                                            |
+| Check                                 | Runs on                                     | Fails when                                                                                                    | Script or config                                                                                                                                                                         |
+| ------------------------------------- | ------------------------------------------- | ------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Action pinning                        | every PR and push to `main`                 | a `uses:` line is not pinned to a 40-character commit SHA                                                     | [`scripts/check-action-pins.mjs`](../../scripts/check-action-pins.mjs)                                                                                                                   |
+| Production licenses                   | every PR and push to `main`                 | a package license is not on the allowlist, or an exception has expired                                        | [`license-policy.json`](../../license-policy.json), [`scripts/check-licenses.mjs`](../../scripts/check-licenses.mjs)                                                                     |
+| High and critical advisories          | every PR and push to `main`                 | an advisory has no current, dated exception                                                                   | [`security/audit-exceptions.json`](../../security/audit-exceptions.json), [`scripts/check-audit-exceptions.mjs`](../../scripts/check-audit-exceptions.mjs)                               |
+| SBOM (CycloneDX 1.5, production only) | each published release, and manual dispatch | never fails the build; it uploads `sbom-<tag>` and attaches `sbom.cdx.json` to the release                    | `@cyclonedx/cyclonedx-npm@7.0.1`                                                                                                                                                         |
+| Dependency updates                    | weekly, Monday before 06:00 UTC             | not applicable                                                                                                | `renovate.json`                                                                                                                                                                          |
+| Unused dependencies                   | every PR and push to `main`                 | a declared package is unreferenced, a `@types/*` package is in `dependencies`, or an allowlist entry is stale | [`scripts/check-unused-dependencies.mjs`](../../scripts/check-unused-dependencies.mjs), [`scripts/unused-dependencies-allowlist.json`](../../scripts/unused-dependencies-allowlist.json) |
 
 Tool versions are pinned in the workflow (`license-checker-rseidelsohn@5.0.1`,
 `@cyclonedx/cyclonedx-npm@7.0.1`). Bump them deliberately.
@@ -58,6 +59,30 @@ Exceptions expire. When one expires, the check fails again until it is renewed w
 4. Put a link to the advisory in the pull request and say when the exception will be removed.
 
 `audit-ci` is not used: it has no expiry support, and dated exceptions are the point of this process.
+
+## Unused dependencies and dependency hygiene
+
+`pnpm check:unused-dependencies` runs in the `verify` job of `Server CI`. It scans source,
+scripts, tests, Prisma schema, package scripts, config files and CI workflows for references
+to every package declared in `package.json`.
+
+- **Runtime dependencies** must be imported by code, scripts, or config. Unused packages are
+  reported with a GitHub annotation and fail the job.
+- **Type-only packages** (`@types/*`) belong in `devDependencies`. Any `@types/*` entry in
+  `dependencies` fails the check.
+- **Packages kept for a non-obvious reason** (for example a runtime-loaded plugin or a CLI
+  tool used only outside the repository) belong in
+  `scripts/unused-dependencies-allowlist.json` with a one-line reason under `packages`.
+  Never leave an empty or stale entry: the checker fails on allowlist names that are no
+  longer declared.
+- **Audit exceptions** must be removed when the vulnerable package is removed. The checker does
+  not delete them automatically; run `node scripts/check-audit-exceptions.mjs` and prune
+  entries such as `xlsx`, `sharp`, `extract-zip`, and `basic-ftp` when their packages leave
+  the lockfile.
+
+The scanner is intentionally conservative about false positives (scripts, workflow commands,
+`require()`, dynamic imports, and jest mocks all count as references), so a passing run means
+the listed package really is unreferenced by this repository.
 
 ## Adding a workflow or a new action
 

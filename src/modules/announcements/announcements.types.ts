@@ -1,5 +1,7 @@
 // src/modules/announcements/announcements.types.ts
 
+import { z } from 'zod';
+
 export const AnnouncementStatus = {
    draft: 'draft',
    scheduled: 'scheduled',
@@ -10,19 +12,36 @@ export const AnnouncementStatus = {
 export type AnnouncementStatus =
    (typeof AnnouncementStatus)[keyof typeof AnnouncementStatus];
 
-export interface CreateAnnouncementInput {
-   content: string;
-   scheduledAt?: string | Date | null;
-   status?: AnnouncementStatus | string;
-}
+export const AnnouncementStatusSchema = z.nativeEnum(AnnouncementStatus);
 
-export interface UpdateAnnouncementInput {
-   content?: string;
-   scheduledAt?: string | Date;
-   status?: AnnouncementStatus | string;
-   action?: 'cancel' | string;
-   cancel?: boolean;
-}
+export const CreateAnnouncementSchema = z
+   .object({
+      content: z.string(),
+      scheduledAt: z.union([z.string(), z.date()]).nullish(),
+      status: z.string().optional(),
+   })
+   .passthrough();
+
+export type CreateAnnouncementInput = z.infer<
+   typeof CreateAnnouncementSchema
+>;
+
+export const UpdateAnnouncementSchema = z
+   .object({
+      content: z.string().optional(),
+      scheduledAt: z
+         .union([z.string(), z.date()])
+         .nullish()
+         .transform(value => value ?? undefined),
+      status: z.string().optional(),
+      action: z.string().optional(),
+      cancel: z.boolean().optional(),
+   })
+   .passthrough();
+
+export type UpdateAnnouncementInput = z.infer<
+   typeof UpdateAnnouncementSchema
+>;
 
 export interface SerializedAnnouncement {
    id: string;

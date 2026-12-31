@@ -1,5 +1,16 @@
+import { z } from 'zod';
 import { prisma } from '../utils/prisma.utils';
 import { getRedis } from '../utils/redis.utils';
+import { parseJsonListItems } from '../utils/safe-json.utils';
+
+const RelatedKeyRowSchema = z
+   .object({
+      keyId: z.unknown().optional(),
+      key_id: z.unknown().optional(),
+      id: z.unknown().optional(),
+      score: z.unknown().optional(),
+   })
+   .passthrough();
 
 export const DEFAULT_RELATED_KEYS_LIMIT = 8;
 export const MAX_RELATED_KEYS_LIMIT = 20;
@@ -176,14 +187,28 @@ async function readCachedResults(
    keyId: string,
    sourceKeyId: string
 ): Promise<RelatedKeyResult[] | null> {
-   const client = getUsableCacheClient();
+   const client = getUsableCacheClient() as
+      | (CacheClient & { del?: (...keys: string[]) => Promise<unknown> })
+      | null;
    if (!client || typeof client.get !== 'function') return null;
+   const cacheKey = getCacheKey(keyId);
    try {
-      const raw = await client.get(getCacheKey(keyId));
+      const raw = await client.get(cacheKey);
       if (typeof raw !== 'string' || raw.length === 0) return null;
-      const parsed: unknown = JSON.parse(raw);
-      if (!Array.isArray(parsed)) return null;
-      return normalizeRows(parsed as RelatedKeyRow[], sourceKeyId);
+      const parsed = parseJsonListItems(raw, RelatedKeyRowSchema, {
+         source: 'redis.related_keys',
+         key: cacheKey,
+      });
+      if (!parsed.validJson) {
+         if (typeof client.del === 'function') {
+            await client.del(cacheKey).catch(() => undefined);
+         }
+         return null;
+      }
+      if (parsed.skippedCount > 0 && typeof client.del === 'function') {
+         await client.del(cacheKey).catch(() => undefined);
+      }
+      return normalizeRows(parsed.items as RelatedKeyRow[], sourceKeyId);
    } catch {
       return null;
    }

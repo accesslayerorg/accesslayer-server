@@ -4,7 +4,7 @@ This guide walks you through setting up the Access Layer server for local develo
 
 ## Prerequisites
 
-- **Node.js** v20+ (check with `node --version`)
+- **Node.js** v20.x as pinned in `.nvmrc` (run `nvm use`; check with `node --version`). `pnpm install` fails on unsupported versions.
 - **pnpm** v10+ (check with `pnpm --version`)
 - **Docker** (for PostgreSQL database)
 

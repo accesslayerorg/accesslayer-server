@@ -3,6 +3,7 @@ import jwt from 'jsonwebtoken';
 import { envConfig } from '../config';
 import { sendForbidden, sendUnauthorized } from '../utils/api-response.utils';
 import { logExpiredTokenRejection } from '../utils/expired-token-log.utils';
+import { getJwtVerifyOptions } from '../utils/jwt.utils';
 
 export interface AdminRequest extends Request {
    adminId?: string;
@@ -26,7 +27,7 @@ export function adminGuard(
 
    const token = authHeader.slice(7);
    try {
-      const payload = jwt.verify(token, envConfig.JWT_SECRET) as {
+      const payload = jwt.verify(token, envConfig.JWT_SECRET, getJwtVerifyOptions()) as {
          sub?: string;
          adminId?: string;
          role?: string;

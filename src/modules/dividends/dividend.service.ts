@@ -1,6 +1,7 @@
 import { prisma } from '../../utils/prisma.utils';
 import { logger } from '../../utils/logger.utils';
 import { Decimal } from '@prisma/client/runtime/library';
+import { NotFoundError } from '../../errors/app-error';
 import {
    cacheGetJson,
    cacheSetJson,
@@ -353,7 +354,7 @@ export async function createDividendDistribution(params: {
    });
 
    if (!creator) {
-      throw new Error('Creator not found');
+      throw new NotFoundError('Creator not found');
    }
 
    // 2. Wallet balance check: check if creator wallet has insufficient balance

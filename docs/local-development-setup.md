@@ -12,7 +12,7 @@ Install these before cloning:
 
 | Tool           | Version                            | Notes                                                                                                                                   |
 | :------------- | :--------------------------------- | :-------------------------------------------------------------------------------------------------------------------------------------- |
-| **Node.js**    | 20 or newer                        | CI runs on Node 20. Check with `node --version`.                                                                                        |
+| **Node.js**    | 20.x (see `.nvmrc`)                | CI reads `.nvmrc`; other versions fail at install. Run `nvm use`.                                                                       |
 | **pnpm**       | 10.x (repo pins `10.6.5`)          | The repo enforces pnpm — `npm install` and `yarn` are rejected by a preinstall guard. Install via `corepack enable` or `npm i -g pnpm`. |
 | **Docker**     | Any recent version with Compose v2 | Used to run the local PostgreSQL container. Not needed if you point `DATABASE_URL` at your own PostgreSQL 16 instance.                  |
 | **PostgreSQL** | 16 (via Docker)                    | `docker-compose.yml` ships `postgres:16-alpine` preconfigured to match `.env.example`. No manual install needed when using Docker.      |
@@ -82,6 +82,14 @@ pnpm db:up
 
 This starts the `accesslayer-postgres` container (PostgreSQL 16) on port `5432`. The default `DATABASE_URL` in `.env.example` matches it exactly, so no edits are needed.
 
+The container creates the `accesslayer` database for the `postgres` user (password `postgres`) and its healthcheck uses those same configured values. Tests use a separate database:
+
+```bash
+pnpm db:test:up   # accesslayer-postgres-test on port 5433, database accesslayer_test
+```
+
+Set `TEST_DATABASE_URL=postgresql://postgres:postgres@localhost:5433/accesslayer_test` to point tests at it. To wipe the development database volume and start clean, run `pnpm db:reset` (this deletes all local data).
+
 Useful companions: `pnpm db:logs` (follow logs), `pnpm db:down` (stop).
 
 Using your own PostgreSQL 16 instead? Skip this step and set `DATABASE_URL` in `.env` to your instance.
@@ -149,7 +157,8 @@ What this means locally:
 To exercise the indexer health path without the external worker, simulate a heartbeat against the running API server:
 
 ```bash
-curl -X POST http://localhost:3000/api/v1/health/indexer/heartbeat
+curl -X POST http://localhost:3000/api/v1/health/indexer/heartbeat \
+  -H "x-internal-service-key: $INTERNAL_SERVICE_KEY"
 ```
 
 The status endpoint then reports `"healthy"` until the heartbeat goes stale (`INDEXER_HEARTBEAT_STALE_THRESHOLD_MS`, default 5 minutes).

@@ -1,5 +1,17 @@
 import type { IncomingMessage, Server } from 'http';
 import { WebSocket, WebSocketServer } from 'ws';
+import { z } from 'zod';
+import { safeJsonParse } from '../../utils/safe-json.utils';
+
+const PriceStreamClientMessageSchema = z.object({
+   type: z.enum(['subscribe', 'unsubscribe']),
+   key_id: z
+      .string()
+      .transform(value => value.trim())
+      .refine(value => value.length > 0 && value.length <= 128, {
+         message: 'key_id must be between 1 and 128 characters',
+      }),
+});
 
 export interface SwapPriceEvent {
    key_id: string;
@@ -42,23 +54,24 @@ export function attachPriceWebSocketGateway(server: Server): void {
       sockets.add(client);
       client.on('pong', () => { client.isAlive = true; });
       client.on('message', data => {
-         let message: { type?: string; key_id?: string };
-         try {
-            message = JSON.parse(data.toString());
-         } catch {
-            client.send(JSON.stringify({ type: 'error', error: 'Invalid JSON message' }));
+         const parsed = safeJsonParse(
+            data.toString(),
+            PriceStreamClientMessageSchema,
+            { source: 'ws.price_stream' }
+         );
+         if (!parsed.ok) {
+            const error =
+               parsed.reason === 'invalid_json'
+                  ? 'Invalid JSON message'
+                  : 'Expected subscribe or unsubscribe with a valid key_id';
+            client.send(JSON.stringify({ type: 'error', error }));
             return;
          }
 
-         const keyId = message.key_id?.trim();
-         if (!keyId || keyId.length > 128 || !['subscribe', 'unsubscribe'].includes(message.type ?? '')) {
-            client.send(JSON.stringify({ type: 'error', error: 'Expected subscribe or unsubscribe with a valid key_id' }));
-            return;
-         }
-
-         if (message.type === 'subscribe') client.subscriptions?.add(keyId);
+         const { type, key_id: keyId } = parsed.data;
+         if (type === 'subscribe') client.subscriptions?.add(keyId);
          else client.subscriptions?.delete(keyId);
-         client.send(JSON.stringify({ type: message.type, key_id: keyId }));
+         client.send(JSON.stringify({ type, key_id: keyId }));
       });
       client.on('close', () => sockets.delete(client));
       client.on('error', () => sockets.delete(client));

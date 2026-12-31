@@ -25,6 +25,14 @@ Two exemptions apply automatically:
 - A plain `CREATE INDEX` is allowed on a table that the same migration creates, because nothing is reading or writing that table yet.
 - Comments and string literals are ignored, so text such as `-- DROP COLUMN is discussed here` does not trigger a rule.
 
+## Rounding and integer money
+
+Reward and fee amounts are stored in integer stroops (`BigInt` columns) and
+calculated with basis points; no floating-point arithmetic is used. Division
+rounds **down** to the nearest stroop, so the sum of rewards never exceeds the
+fee share. Legacy `Decimal` XLM columns are retained until the contract
+migration removes them.
+
 Run the check locally before you push:
 
 ```bash

@@ -44,11 +44,21 @@ describe('ACL whitelist management (#966)', () => {
          'accesslayer_default_development_jwt_secret_key_32_bytes';
       adminToken = jwt.sign(
          { sub: 'GAADMINACLTESTWALLET1111111111111111111111111111111', role: 'admin' },
-         secret
+         secret,
+         {
+            algorithm: 'HS256',
+            issuer: process.env.JWT_ISSUER || 'accesslayer-server',
+            audience: process.env.JWT_AUDIENCE || 'accesslayer-server',
+         }
       );
       nonAdminToken = jwt.sign(
          { sub: 'GANONADMINACLTESTWALLET222222222222222222222222222', role: 'user' },
-         secret
+         secret,
+         {
+            algorithm: 'HS256',
+            issuer: process.env.JWT_ISSUER || 'accesslayer-server',
+            audience: process.env.JWT_AUDIENCE || 'accesslayer-server',
+         }
       );
       signer1 = Keypair.random();
       signer2 = Keypair.random();
@@ -173,6 +183,7 @@ describe('ACL whitelist management (#966)', () => {
             contractAddress: CONTRACT_ADDRESS,
             permittedFunctions: ['transfer'],
             addedBy: 'admin-wallet',
+            status: 'pending',
             createdAt: new Date(),
             updatedAt: new Date(),
          };
@@ -193,8 +204,11 @@ describe('ACL whitelist management (#966)', () => {
                signatures: [sig1, sig2],
             });
 
-         expect(res.status).toBe(201);
+         // The whitelist_contract call is not submitted yet, so the entry is
+         // recorded as pending rather than reported as an on-chain success.
+         expect(res.status).toBe(202);
          expect(res.body.data.contractAddress).toBe(CONTRACT_ADDRESS);
+         expect(res.body.data.status).toBe('pending');
       });
 
       it('returns 409 when the contract is already whitelisted', async () => {
@@ -264,8 +278,10 @@ describe('ACL whitelist management (#966)', () => {
             .set('Authorization', `Bearer ${adminToken}`)
             .send({ signatures: [sig1, sig2] });
 
-         expect(res.status).toBe(200);
-         expect(res.body.data.removed).toBe(true);
+         // The revoke_contract call is not submitted yet, so the row is kept
+         // and marked removing rather than deleted.
+         expect(res.status).toBe(202);
+         expect(res.body.data.status).toBe('removing');
       });
 
       it('returns 404 for an unknown contractId', async () => {

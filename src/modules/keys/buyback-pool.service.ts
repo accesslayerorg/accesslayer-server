@@ -2,11 +2,11 @@ import { prisma } from '../../utils/prisma.utils';
 import { cacheGetJson, cacheSetJson, cacheInvalidate } from '../../utils/redis.utils';
 import { logger } from '../../utils/logger.utils';
 import { Decimal } from '@prisma/client/runtime/library';
+import { ConflictError, NotFoundError } from '../../errors/app-error';
 
-export class KeyNotFoundError extends Error {
+export class KeyNotFoundError extends NotFoundError {
    constructor(keyId: string) {
       super(`Key not found: ${keyId}`);
-      this.name = 'KeyNotFoundError';
    }
 }
 
@@ -267,12 +267,12 @@ export async function executeBuybackFromPool(
    });
 
    if (!pool) {
-      throw new Error('Buyback pool not found');
+      throw new NotFoundError('Buyback pool not found');
    }
 
    // Verify sufficient balance
    if (pool.balanceXlm.lessThan(amountXlm)) {
-      throw new Error(
+      throw new ConflictError(
          `Insufficient pool balance. Available: ${pool.balanceXlm}, Requested: ${amountXlm}`
       );
    }
@@ -308,7 +308,7 @@ export async function completeBuybackExecution(
    });
 
    if (!execution) {
-      throw new Error('Execution not found');
+      throw new NotFoundError('Execution not found');
    }
 
    // Deduct from pool
@@ -317,7 +317,7 @@ export async function completeBuybackExecution(
    });
 
    if (!pool) {
-      throw new Error('Pool not found');
+      throw new NotFoundError('Pool not found');
    }
 
    await prisma.$transaction([

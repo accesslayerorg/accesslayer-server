@@ -12,13 +12,13 @@ import { getClientIp } from './client-ip.utils';
 export function logExpiredTokenRejection(
    req: Request,
    token: string,
-   error: jwt.TokenExpiredError,
+   error: { expiredAt: Date },
    now: number = Date.now()
 ): void {
    const claims = jwt.decode(token);
    const wallet =
       claims && typeof claims === 'object'
-         ? (claims.walletAddress ?? claims.sub ?? null)
+         ? (claims.wallet ?? claims.walletAddress ?? claims.sub ?? null)
          : null;
 
    logger.warn(

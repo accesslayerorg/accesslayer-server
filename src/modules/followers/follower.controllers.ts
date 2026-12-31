@@ -14,7 +14,7 @@ function getParamString(val: string | string[] | undefined): string | undefined 
 export const httpFollow: AsyncController = async (req, res, next) => {
    try {
       const creatorWallet = getParamString(req.params.creatorWallet);
-      const followerWallet = req.body?.followerWallet || req.jwtPayload?.walletAddress;
+      const followerWallet = req.body?.followerWallet || req.user?.wallet;
 
       if (!creatorWallet || !followerWallet) {
          sendValidationError(res, 'creatorWallet param and followerWallet body/token are required');
@@ -31,7 +31,7 @@ export const httpFollow: AsyncController = async (req, res, next) => {
 export const httpUnfollow: AsyncController = async (req, res, next) => {
    try {
       const creatorWallet = getParamString(req.params.creatorWallet);
-      const followerWallet = req.body?.followerWallet || req.jwtPayload?.walletAddress;
+      const followerWallet = req.body?.followerWallet || req.user?.wallet;
 
       if (!creatorWallet || !followerWallet) {
          sendValidationError(res, 'creatorWallet param and followerWallet body/token are required');
