@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { StellarAddressSchema } from '../wallet/wallet.schemas';
+import { StellarAddressSchema } from '../wallets/wallet.schemas';
 import { safeIntParam } from '../../utils/query.utils';
 
 export const scheduledTransferParamsSchema = z.object({

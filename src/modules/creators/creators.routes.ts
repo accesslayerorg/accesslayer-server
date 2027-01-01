@@ -29,23 +29,23 @@ import { buyKeyRateLimit } from '../../middlewares/wallet-rate-limit.middleware'
 import { enforceBuyCooldown } from '../../middlewares/buy-cooldown.middleware';
 import { validateBody } from '../../middlewares/validate-body.middleware';
 import { idempotencyMiddleware } from '../../middlewares/idempotency.middleware';
-import { httpBuyCreatorKey, buySchema } from '../creator/buy.controller';
-import { httpSellCreatorKey, sellSchema } from '../creator/sell.controller';
+import { httpBuyCreatorKey, buySchema } from './buy.controller';
+import { httpSellCreatorKey, sellSchema } from './sell.controller';
 import { platformPauseGuard } from '../../middlewares/platform-pause.middleware';
 import {
    httpCreatePost,
    httpListPosts,
    postSchema,
-} from '../creator/post.controller';
+} from './post.controller';
 import { requireKeyCreator } from '../../middlewares/jwt-auth.middleware';
 import {
    getCreatorRevenue,
    KeyNotFoundError as RevenueKeyNotFoundError,
-} from '../creator/creator-revenue.service';
-import { httpGetCreatorDashboard } from '../creator/creator-dashboard.controller';
-import { httpCreateCreatorProposal } from '../creator/creator-proposals.controller';
-import { createProposalSchema } from '../creator/creator-proposals.schemas';
-import reputationRouter from '../creator/creator-reputation.routes';
+} from './creator-revenue.service';
+import { httpGetCreatorDashboard } from './creator-dashboard.controller';
+import { httpCreateCreatorProposal } from './creator-proposals.controller';
+import { createProposalSchema } from './creator-proposals.schemas';
+import reputationRouter from './creator-reputation.routes';
 
 const creatorsRouter = Router();
 

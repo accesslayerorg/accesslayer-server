@@ -1,7 +1,7 @@
 import { prisma } from '../../utils/prisma.utils';
 import { logger } from '../../utils/logger.utils';
 import { computeBuyCost } from '../../utils/pricing.utils';
-import { buyGateway } from '../creator/buy.service';
+import { buyGateway } from '../creators/buy.service';
 import { getKeyFees } from '../keys/key-fees.service';
 import { keyEventEmitter } from '../keys/key-registration.service';
 import {

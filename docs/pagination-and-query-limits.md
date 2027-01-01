@@ -28,9 +28,9 @@ All list endpoints and background scans use the central definitions in:
    - `src/jobs/health-monitor.worker.ts`
    - `src/jobs/key-balance-sync.worker.ts`
    - `src/jobs/liquidation-keeper.job.ts`
-   - `src/workers/hourly-aggregator.worker.ts`
-   - `src/workers/order-keeper.worker.ts`
-   - `src/workers/order-matcher.worker.ts`
+   - `src/jobs/hourly-aggregator.worker.ts`
+   - `src/jobs/order-keeper.worker.ts`
+   - `src/jobs/order-matcher.worker.ts`
    - `src/modules/status/status.service.ts` (`getIncidents` and `get30DayUptimeHistory`)
    - `src/modules/admin/oracle-callers.service.ts`, `timelock.service.ts`
    - `src/modules/email/email-queue.service.ts`

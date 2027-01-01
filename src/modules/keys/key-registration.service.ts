@@ -139,7 +139,20 @@ export async function registerKeyContract(input: KeyRegistrationInput) {
       metadata: input.metadata,
    });
 
-   // 5. Bust the discovery feed cache so the new key surfaces immediately.
+   // 5. Seed the key's fee discount tier ladder (#1534) so
+   // GET /keys/:keyId/fee-tier has thresholds to resolve against.
+   try {
+      const { seedKeyFeeTiers } = await import('./key-fee-tier.service');
+      await seedKeyFeeTiers(keyAddress);
+   } catch (error) {
+      // Non-critical: the tier endpoint reseeds lazily on first read.
+      logger.warn(
+         { error, keyAddress },
+         'Failed to seed key fee tiers at registration'
+      );
+   }
+
+   // 6. Bust the discovery feed cache so the new key surfaces immediately.
    try {
       const { invalidateDiscoveryCache } = await import('./discovery.service');
       invalidateDiscoveryCache();

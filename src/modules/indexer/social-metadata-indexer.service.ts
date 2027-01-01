@@ -29,7 +29,7 @@ import {
    normalizeIpfsCid,
    resolvePinataGatewayUrl,
 } from '../../utils/pinata-gateway.utils';
-import { normalizeSocialLinkUrl } from '../creator/creator-social-link-url.utils';
+import { normalizeSocialLinkUrl } from '../creators/creator-social-link-url.utils';
 import { invalidateCreatorSocialMetadataCache } from '../creators/creator-social-cache-invalidation';
 
 /** Discriminator for social metadata extension contract events. */
