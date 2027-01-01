@@ -1,0 +1,59 @@
+name: SDK Tests
+
+on:
+   pull_request:
+      paths:
+         - 'packages/sdk/**'
+         - 'docs/openapi.json'
+         - 'pnpm-lock.yaml'
+         - '.github/workflows/sdk-test.yml'
+         - '.github/workflows/sdk-publish.yml'
+   workflow_call:
+
+permissions:
+   contents: read
+
+jobs:
+   sdk-test:
+      name: Test and verify packed SDK
+      runs-on: ubuntu-latest
+      steps:
+         - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+         - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4
+           with:
+              version: 10.6.5
+         - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+           with:
+              node-version-file: .nvmrc
+              cache: pnpm
+         - run: pnpm install --frozen-lockfile
+         - run: pnpm --filter @accesslayer/sdk run generate
+         - name: SDK tests
+           run: pnpm --filter @accesslayer/sdk test
+         - name: Build SDK
+           run: pnpm --filter @accesslayer/sdk run build
+         - name: Verify packed SDK installs and imports
+           env:
+              PACK_DIR: ${{ runner.temp }}/sdk-pack
+              CONSUMER_DIR: ${{ runner.temp }}/sdk-consumer
+           run: |
+              set -euo pipefail
+              mkdir -p "$PACK_DIR" "$CONSUMER_DIR"
+              pnpm --dir packages/sdk pack --pack-destination "$PACK_DIR"
+              TARBALL="$(find "$PACK_DIR" -maxdepth 1 -name '*.tgz' -print -quit)"
+              if [ -z "$TARBALL" ]; then
+                 echo "::error::No SDK tarball produced by pnpm pack"
+                 exit 1
+              fi
+              cd "$CONSUMER_DIR"
+              pnpm init
+              pnpm add "$TARBALL"
+              test -f "$CONSUMER_DIR/node_modules/@accesslayer/sdk/dist/index.d.ts"
+              node --input-type=module -e "
+                 import { createAccessLayerClient, paginateCursor, toApiError } from '@accesslayer/sdk';
+                 const client = createAccessLayerClient({ baseUrl: 'http://localhost:3000', apiKey: 'pack-check' });
+                 if (typeof client.GET !== 'function') throw new Error('Missing client.GET');
+                 if (typeof paginateCursor !== 'function') throw new Error('Missing paginateCursor');
+                 if (typeof toApiError !== 'function') throw new Error('Missing toApiError');
+                 console.log('packed SDK install and import ok');
+              "
