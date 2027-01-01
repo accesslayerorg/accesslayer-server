@@ -3,7 +3,7 @@
 
 import { Router } from 'express';
 import { z } from 'zod';
-import { StellarAddressSchema } from '../wallet/wallet.schemas';
+import { StellarAddressSchema } from '../wallets/wallet.schemas';
 import { parseCommaQuery } from '../../utils/comma-query.utils';
 import { sendSuccess, sendValidationError, zodIssuesToDetails } from '../../utils/api-response.utils';
 import { getBatchCooldowns } from './key-cooldown.service';

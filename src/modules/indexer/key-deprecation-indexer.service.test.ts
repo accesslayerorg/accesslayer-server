@@ -20,12 +20,12 @@ jest.mock('../../utils/redis.utils', () => ({
    getRedis: () => null,
 }));
 
-jest.mock('../creator/creator-dashboard.service', () => ({
+jest.mock('../creators/creator-dashboard.service', () => ({
    invalidateCreatorDashboardCache: jest.fn().mockResolvedValue(undefined),
 }));
 
 import { processKeyDeprecationEvents } from './key-deprecation-indexer.service';
-import { invalidateCreatorDashboardCache } from '../creator/creator-dashboard.service';
+import { invalidateCreatorDashboardCache } from '../creators/creator-dashboard.service';
 import { KeyDeprecationChainEvent } from './key-deprecation-indexer.service';
 
 describe('processKeyDeprecationEvents', () => {

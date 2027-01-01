@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { StellarAddressSchema } from '../wallet/wallet.schemas';
+import { StellarAddressSchema } from '../wallets/wallet.schemas';
 
 /**
  * Validates a wallet address: must start with 'G' and be 30-70 alphanumeric chars.

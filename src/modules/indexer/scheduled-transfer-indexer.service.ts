@@ -12,7 +12,7 @@ import {
    eventOccurredAt,
    unitAmountSchema,
 } from '../../utils/indexer-event-fields.utils';
-import { StellarAddressSchema } from '../wallet/wallet.schemas';
+import { StellarAddressSchema } from '../wallets/wallet.schemas';
 
 const statuses: Readonly<Record<string, 'pending' | 'claimed' | 'cancelled'>> = {
    transfer_scheduled: 'pending', TransferScheduled: 'pending', TRANSFER_SCHEDULED: 'pending',

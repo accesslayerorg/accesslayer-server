@@ -7,7 +7,7 @@ jest.mock('../../utils/prisma.utils', () => ({
    },
 }));
 
-jest.mock('../creator/creator-profile.service', () => ({
+jest.mock('./creator-profile.service', () => ({
    creatorProfileExists: jest.fn().mockResolvedValue(false),
    getCreatorProfile: jest.fn(),
 }));

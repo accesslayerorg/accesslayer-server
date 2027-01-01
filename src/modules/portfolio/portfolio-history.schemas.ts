@@ -2,7 +2,7 @@
 // Query validation for GET /portfolio/history (#1008).
 
 import { z } from 'zod';
-import { StellarAddressSchema } from '../wallet/wallet.schemas';
+import { StellarAddressSchema } from '../wallets/wallet.schemas';
 import { PORTFOLIO_HISTORY_RANGES } from './portfolio-history.service';
 
 export const PortfolioHistoryQuerySchema = z

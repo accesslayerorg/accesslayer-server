@@ -6,7 +6,7 @@ import {
    sendValidationError,
    zodIssuesToDetails,
 } from '../../utils/api-response.utils';
-import { StellarAddressSchema } from '../wallet/wallet.schemas';
+import { StellarAddressSchema } from '../wallets/wallet.schemas';
 import {
    getKeyPoll,
    getKeyPollVote,

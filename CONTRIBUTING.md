@@ -160,6 +160,7 @@ src/
 │       ├── <feature>.controllers.ts
 │       ├── <feature>.service.ts
 │       └── <feature>.schemas.ts
+├── jobs/                  # ALL background tasks: scheduled jobs, workers, the worker registry
 ├── services/              # Cross-module domain services
 ├── utils/                 # Shared helpers (response, cursor, JWT, logging, …)
 ├── constants/             # Shared constants
@@ -181,6 +182,22 @@ Rules:
   number of top-level mounts) instead of importing routes across modules.
 - New HTTP endpoints must be registered by adding a router to the feature
   module and mounting it in `src/modules/index.ts`.
+- Each feature has exactly one module folder, named in the plural
+  (`creators`, `wallets`, `webhooks`). The singular `creator`, `wallet` and
+  `webhook` folders are retired: `creator` and `wallet` were merged into
+  `creators` and `wallets`, and the unmounted `webhook` module (it called a
+  `webhookSubscription` Prisma model that does not exist) was removed. The
+  live webhook code is `src/modules/webhooks/`. A feature may mount several
+  routers from its folder (for example `creators` has `creator.routes.ts`,
+  `creators.routes.ts` and `creator-reputation.routes.ts`); that is one module,
+  not a reason for a second folder.
+- Background tasks live in `src/jobs/` only. Scheduled jobs, long-running
+  workers and `workerRegistry.ts` share that folder, with tests in
+  `src/jobs/__tests__/`. The old `src/workers/` directory is retired.
+- When you move or merge folders, rewrite imports and `jest.mock` paths with
+  the move (not by hand-editing paths later), and update any path in
+  `eslint.config.js`, `scripts/*-baseline.json` and the docs. Stale entries in
+  `scripts/dependency-baseline.json` fail `pnpm check:dependencies`.
 
 ## Import cycles and module boundaries
 
