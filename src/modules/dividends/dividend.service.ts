@@ -457,7 +457,7 @@ export async function createDividendDistribution(params: {
 
    try {
       const { invalidateCreatorDashboardCache } =
-         await import('../creator/creator-dashboard.service');
+         await import('../creators/creator-dashboard.service');
       await invalidateCreatorDashboardCache(creatorId);
    } catch {
       // Non-critical cache invalidation failure

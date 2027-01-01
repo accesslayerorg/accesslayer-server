@@ -13,7 +13,7 @@
 
 import express from 'express';
 import request from 'supertest';
-import { DISPLAY_NAME_MAX_LENGTH } from '../creator/creator-display-name-sanitize.utils';
+import { DISPLAY_NAME_MAX_LENGTH } from './creator-display-name-sanitize.utils';
 
 // ── Prisma mock ───────────────────────────────────────────────────────────────
 //

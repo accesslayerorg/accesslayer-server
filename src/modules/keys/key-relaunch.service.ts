@@ -1,9 +1,9 @@
 import { prisma } from '../../utils/prisma.utils';
 import { logger } from '../../utils/logger.utils';
-import { invalidateCreatorDashboardCache } from '../creator/creator-dashboard.service';
+import { invalidateCreatorDashboardCache } from '../creators/creator-dashboard.service';
 import { invalidateKeyAnalyticsCache } from './key-analytics.service';
 import { KeyNotFoundError } from './key-fees.service';
-import { creatorProfileExists } from '../creator/creator-profile.service';
+import { creatorProfileExists } from '../creators/creator-profile.service';
 import { cacheInvalidate } from '../../utils/redis.utils';
 
 export interface CurveResetEventPayload {

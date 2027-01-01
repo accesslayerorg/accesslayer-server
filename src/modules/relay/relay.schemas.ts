@@ -1,6 +1,6 @@
 // src/modules/relay/relay.schemas.ts
 import { z } from 'zod';
-import { StellarAddressSchema } from '../wallet/wallet.schemas';
+import { StellarAddressSchema } from '../wallets/wallet.schemas';
 
 export const RelayNonceParamsSchema = z.object({
    wallet: StellarAddressSchema,

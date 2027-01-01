@@ -12,7 +12,7 @@
 
 import { prisma } from '../../utils/prisma.utils';
 import { envConfig } from '../../config';
-import { extractXlmAmount } from '../creator/creator-analytics.service';
+import { extractXlmAmount } from '../creators/creator-analytics.service';
 
 export interface HoldingView {
    keyId: string;

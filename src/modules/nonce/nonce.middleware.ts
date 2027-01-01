@@ -13,7 +13,7 @@ import {
    sendValidationError,
 } from '../../utils/api-response.utils';
 import { ErrorCode } from '../../constants/error.constants';
-import { StellarAddressSchema } from '../wallet/wallet.schemas';
+import { StellarAddressSchema } from '../wallets/wallet.schemas';
 
 export interface NonceProtectedRequest extends Request {
    walletAddress?: string;

@@ -14,7 +14,7 @@ import { Keypair } from '@stellar/stellar-base';
 import { createHash } from 'crypto';
 import { checkCreatorProfileOwnership } from '../utils/wallet-ownership.utils';
 import { ErrorCode, sendError } from '../utils/api-response.utils';
-import { StellarAddressSchema } from '../modules/wallet/wallet.schemas';
+import { StellarAddressSchema } from '../modules/wallets/wallet.schemas';
 import { logger } from '../utils/logger.utils';
 
 export interface WalletOwnedRequest extends Request {

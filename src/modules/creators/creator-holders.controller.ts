@@ -13,7 +13,7 @@ import {
 import { attachTimestampHeader } from '../../utils/timestamp-headers.utils';
 import { parsePublicQuery } from '../../utils/public-query-parse.utils';
 import { buildOffsetPaginationMeta } from '../../utils/pagination.utils';
-import { handleCreatorParamNotFound } from '../creator/creator.utils';
+import { handleCreatorParamNotFound } from './creator.utils';
 import { parseCreatorId } from '../../utils/creator-id.utils';
 
 /**

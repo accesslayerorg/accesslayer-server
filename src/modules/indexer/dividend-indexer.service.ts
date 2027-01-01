@@ -466,7 +466,7 @@ export async function processDividendEvents(
 
       try {
          const { invalidateCreatorDashboardCache } =
-            await import('../creator/creator-dashboard.service');
+            await import('../creators/creator-dashboard.service');
          await invalidateCreatorDashboardCache(creatorId);
       } catch (error) {
          logger.warn(
