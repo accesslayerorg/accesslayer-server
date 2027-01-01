@@ -5,7 +5,7 @@
 import type { Request, Response, NextFunction } from 'express';
 import { Keypair } from '@stellar/stellar-base';
 import { createHash } from 'crypto';
-import { StellarAddressSchema } from '../modules/wallet/wallet.schemas';
+import { StellarAddressSchema } from '../modules/wallets/wallet.schemas';
 import { sendError, sendConflict } from '../utils/api-response.utils';
 import { ErrorCode } from '../constants/error.constants';
 import { logger } from '../utils/logger.utils';

@@ -2,7 +2,7 @@
 
 Generated from [prisma/schema](../../prisma/schema). Run `pnpm docs:data-model` to regenerate.
 
-<!-- Schema SHA-256: fe738fce01d0278c436c2ef69361336c18dca52ffc6d37cf02677940efb8605f -->
+<!-- Schema SHA-256: 049e7916c513f0287190561d063bdbb3ec8e71315438f85b5377ac9230415495 -->
 
 ## Domains
 
@@ -64,6 +64,7 @@ Generated from [prisma/schema](../../prisma/schema). Run `pnpm docs:data-model` 
 - [key-depth.prisma](#key-depthprisma)
 - [key-export.prisma](#key-exportprisma)
 - [key-fee-history.prisma](#key-fee-historyprisma)
+- [key-fee-tier.prisma](#key-fee-tierprisma)
 - [key-launch-auction.prisma](#key-launch-auctionprisma)
 - [key-leaderboard.prisma](#key-leaderboardprisma)
 - [key-lp-rewards.prisma](#key-lp-rewardsprisma)
@@ -2972,6 +2973,28 @@ Append-only reserve event log; (txHash, eventIndex) uniqueness makes replayed ev
 - `@@index([keyId, timestamp(sort: Desc)])`
 - `@@index([keyId])`
 - `@@map("key_fee_history")`
+
+## key-fee-tier.prisma
+
+[Schema source](../../prisma/schema/key-fee-tier.prisma)
+
+### KeyFeeTier
+
+| Field | Type | Attributes | Description |
+| --- | --- | --- | --- |
+| `id` | `String` | `@id @default(cuid())` |  |
+| `keyId` | `String` |  | Creator key the tier belongs to (the key contract address). |
+| `tierIndex` | `Int` |  | Ascending tier position (0 is the entry tier). |
+| `volumeThreshold` | `Decimal` | `@db.Decimal(30, 0)` | Rolling 24h volume threshold in stroops (1 XLM = 10^7 stroops). |
+| `feeBps` | `Int` |  | Effective fee in basis points once the threshold is reached. |
+| `createdAt` | `DateTime` | `@default(now())` |  |
+| `updatedAt` | `DateTime` | `@updatedAt` |  |
+
+**Model attributes**
+
+- `@@unique([keyId, tierIndex])`
+- `@@index([keyId])`
+- `@@map("key_fee_tiers")`
 
 ## key-launch-auction.prisma
 

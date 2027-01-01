@@ -105,10 +105,10 @@ module.exports = [
          'src/modules/announcements/announcements.controller.ts',
          'src/modules/announcements/announcements.service.ts',
          'src/modules/announcements/announcements.types.ts',
-         'src/modules/creator/creator-proposals.controller.ts',
-         'src/modules/creator/creator-proposals.schemas.ts',
-         'src/modules/creator/creator.routes.ts',
-         'src/modules/creator/sell.controller.ts',
+         'src/modules/creators/creator-proposals.controller.ts',
+         'src/modules/creators/creator-proposals.schemas.ts',
+         'src/modules/creators/creator.routes.ts',
+         'src/modules/creators/sell.controller.ts',
          'src/modules/creators/creators.controllers.ts',
          'src/modules/dividends/dividend.controllers.ts',
          'src/modules/events/events.controllers.ts',
@@ -116,7 +116,6 @@ module.exports = [
          'src/modules/subscriptions/subscription.controllers.ts',
          'src/modules/trading/multi-buy.controllers.ts',
          'src/modules/trading/multi-buy.service.ts',
-         'src/modules/webhook/webhook.controllers.ts',
          'src/modules/webhooks/webhook.controllers.ts',
       ],
       rules: {
@@ -140,7 +139,7 @@ module.exports = [
       files: [
          'src/utils/jitter.utils.ts',
          'src/utils/retry-delay.utils.ts',
-         'src/workers/cache-warmer.worker.ts',
+         'src/jobs/cache-warmer.worker.ts',
       ],
       rules: {
          'no-restricted-properties': 'off',

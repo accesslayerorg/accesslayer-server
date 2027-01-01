@@ -13,7 +13,7 @@ jest.mock('./price-ceiling.service', () => {
    };
 });
 
-jest.mock('../creator/creator-profile.service', () => ({
+jest.mock('../creators/creator-profile.service', () => ({
    getCreatorProfile: jest.fn(),
    creatorProfileExists: jest.fn(),
 }));
@@ -29,7 +29,7 @@ import {
 import {
    getCreatorProfile,
    creatorProfileExists,
-} from '../creator/creator-profile.service';
+} from '../creators/creator-profile.service';
 
 const getPriceCeilingStatusMock = getPriceCeilingStatus as jest.Mock;
 const getCreatorProfileMock = getCreatorProfile as jest.Mock;

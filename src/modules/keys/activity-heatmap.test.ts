@@ -2,7 +2,7 @@ import express from 'express';
 import request from 'supertest';
 import { prisma } from '../../utils/prisma.utils';
 import { cacheGet, cacheSet } from '../../utils/redis.utils';
-import { HourlyAggregator } from '../../workers/hourly-aggregator.worker';
+import { HourlyAggregator } from '../../jobs/hourly-aggregator.worker';
 import { activityHeatmapRouter } from './activity-heatmap.routes';
 import {
    getActivityHeatmap,

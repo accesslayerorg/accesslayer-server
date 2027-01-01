@@ -1,5 +1,5 @@
 import { prisma } from '../../utils/prisma.utils';
-import { buyGateway } from '../creator/buy.service';
+import { buyGateway } from '../creators/buy.service';
 import { getKeyFees } from '../keys/key-fees.service';
 import { emitAutoInvestExecuted } from './auto-invest.events';
 import {
@@ -41,7 +41,7 @@ jest.mock('../../utils/prisma.utils', () => {
    return { prisma: mockPrisma };
 });
 
-jest.mock('../creator/buy.service', () => ({
+jest.mock('../creators/buy.service', () => ({
    buyGateway: {
       getXlmBalance: jest.fn(),
       submitBuy: jest.fn(),

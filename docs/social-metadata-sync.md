@@ -143,5 +143,5 @@ The schema is added by
 - `src/modules/indexer/indexer-pipeline-dispatch.integration.test.ts` —
   routing and single cursor advance per batch.
 - `src/modules/creators/creator-social.integration.test.ts` — HTTP route.
-- `src/modules/creator/creator-profile-social.integration.test.ts` — profile
+- `src/modules/creators/creator-profile-social.integration.test.ts` — profile
   `social`/`links` inclusion.

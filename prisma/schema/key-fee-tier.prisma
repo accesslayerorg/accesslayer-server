@@ -1,0 +1,22 @@
+// prisma/schema/key-fee-tier.prisma
+// Per-key 24h trading-volume fee tiers (#1534).
+// Seeded with defaults when a key is registered, then read by
+// GET /v1/keys/:keyId/fee-tier?wallet= to resolve a wallet's active tier.
+
+model KeyFeeTier {
+  id              String   @id @default(cuid())
+  /// Creator key the tier belongs to (the key contract address).
+  keyId           String
+  /// Ascending tier position (0 is the entry tier).
+  tierIndex       Int
+  /// Rolling 24h volume threshold in stroops (1 XLM = 10^7 stroops).
+  volumeThreshold Decimal  @db.Decimal(30, 0)
+  /// Effective fee in basis points once the threshold is reached.
+  feeBps          Int
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  @@unique([keyId, tierIndex])
+  @@index([keyId])
+  @@map("key_fee_tiers")
+}

@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { StellarAddressSchema } from '../wallet/wallet.schemas';
+import { StellarAddressSchema } from './wallet.schemas';
 import { safeIntParam } from '../../utils/query.utils';
 import {
    MIN_PAGE_SIZE,
