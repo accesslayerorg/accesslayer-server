@@ -260,6 +260,16 @@
       "reviewCadenceDays": 30
    },
    {
+      "id": "GHSA-2xrw-5p2q-h55j",
+      "package": "js-yaml",
+      "riskTier": "dos",
+      "reason": "Pending upstream fix for js-yaml: Uncontrolled Resource Consumption in transitive dev-tooling dependency; upgrade to >=4.3.3",
+      "approvedBy": "security-team",
+      "approvedAt": "2027-01-01",
+      "expires": "2027-05-31",
+      "reviewCadenceDays": 30
+   },
+   {
       "id": "GHSA-2x7j-588g-ccc2",
       "package": "nodemailer",
       "riskTier": "dos",
@@ -336,6 +346,46 @@
       "reason": "Pending upstream fix for ws: Memory exhaustion DoS via unbounded automatic pong responses",
       "approvedBy": "security-team",
       "approvedAt": "2026-12-18",
+      "expires": "2027-05-31",
+      "reviewCadenceDays": 30
+   },
+   {
+      "id": "GHSA-rx28-c24h-x234",
+      "package": "ws",
+      "riskTier": "dos",
+      "reason": "Pending upgrade of direct ws dependency (>=8.23.2) for memory exhaustion DoS via retained backing buffers",
+      "approvedBy": "security-team",
+      "approvedAt": "2027-01-01",
+      "expires": "2027-05-31",
+      "reviewCadenceDays": 30
+   },
+   {
+      "id": "GHSA-w7p6-25gg-jppr",
+      "package": "ws",
+      "riskTier": "dos",
+      "reason": "Pending upgrade of direct ws dependency (>=8.23.2) for DoS via uncaught TypeError when parsing WebSocket frames",
+      "approvedBy": "security-team",
+      "approvedAt": "2027-01-01",
+      "expires": "2027-05-31",
+      "reviewCadenceDays": 30
+   },
+   {
+      "id": "GHSA-8862-65x6-997w",
+      "package": "ws",
+      "riskTier": "dos",
+      "reason": "Pending upgrade of direct ws dependency (>=8.23.4) for DoS via unaborted decompression after payload limit exceeded",
+      "approvedBy": "security-team",
+      "approvedAt": "2027-01-01",
+      "expires": "2027-05-31",
+      "reviewCadenceDays": 30
+   },
+   {
+      "id": "GHSA-25qv-j4h4-x525",
+      "package": "ws",
+      "riskTier": "dos",
+      "reason": "Pending upgrade of direct ws dependency (>=8.23.4) for DoS via event loop blocking when parsing WebSocket frames",
+      "approvedBy": "security-team",
+      "approvedAt": "2027-01-01",
       "expires": "2027-05-31",
       "reviewCadenceDays": 30
    },
