@@ -7,72 +7,77 @@ contributors do not need to copy production-like data.
 
 ## What gets seeded
 
-The script creates three deterministic users:
+One command (`pnpm db:seed`) populates every domain below. The seed is
+deterministic (fixed timestamps, ids and tx hashes, no randomness) and
+idempotent (every write is an upsert on a stable key), so running it twice
+produces identical data with no duplicates.
 
-| Email                        | Wallet address   | Creator handle | Notes                                                                                          |
-| ---------------------------- | ---------------- | -------------- | ---------------------------------------------------------------------------------------------- |
-| `alice.creator@example.test` | `GA7XLM…ALICE`   | `alice`        | Verified creator. Use for happy-path creator profile tests.                                    |
-| `bob.creator@example.test`   | `GA7XLM…BOB00`   | `bob`          | Unverified creator. Useful for permission and verification flows.                              |
-| `charlie.fan@example.test`   | `GA7XLM…CHARLIE` | `charlie`      | Fan account (still has a creator profile). Use as the "wrong wallet" in ownership-gated tests. |
+| Domain     | Data                                                                                                          |
+| ---------- | ------------------------------------------------------------------------------------------------------------- |
+| Accounts   | 3 users, Stellar wallets, creator profiles                                                                    |
+| Keys       | 10 trades (buys and sells), holdings (`KeyOwnership`) derived from them, price snapshots, `circulatingSupply` |
+| Social     | follows (and wallet follows), threaded + moderated comments, push notification subscriptions, activity feed   |
+| Staking    | multiplier tiers 1-3 and 3 staking positions                                                                  |
+| Governance | 1 active proposal on `alice` with 2 votes weighted by staked balance                                          |
+| Referrals  | Alice's referral code, two referees (Charlie has converted with a fee event, Bob is pending), referral tier   |
 
-All three share the password `localdev-password-1` (use this in any auth
-flow that requires a password). The wallet addresses are obviously fake
-placeholders — they keep the database happy without colliding with real
-Stellar accounts.
+Balances are internally consistent: each holding equals the net of that
+wallet's trades, each key's `circulatingSupply` equals the sum of its
+holdings, stakes never exceed the staker's holding, and vote weight equals
+the voter's staked balance.
+
+### Seeded accounts
+
+| Email                        | Wallet address   | Creator handle | Notes                                                                                 |
+| ---------------------------- | ---------------- | -------------- | ------------------------------------------------------------------------------------- |
+| `alice.creator@example.test` | `GA7XLM…ALICE`   | `alice`        | Verified creator, referrer, staker and voter. Use for happy-path flows.               |
+| `bob.creator@example.test`   | `GA7XLM…BOB00`   | `bob`          | Unverified creator; pending referee. Useful for permission and verification flows.    |
+| `charlie.fan@example.test`   | `GA7XLM…CHARLIE` | `charlie`      | Fan/holder and converted referee. Use as the "wrong wallet" in ownership-gated tests. |
+
+All three share the password `localdev-password-1`. The wallet addresses are
+obviously fake placeholders and cannot collide with real Stellar accounts.
 
 ## Running the seed
 
-The seed file is at [`prisma/seed.ts`](../prisma/seed.ts) and is **idempotent**:
-re-running it updates existing rows instead of failing on the unique
-constraints.
+The code lives in [`prisma/seed/`](../prisma/seed) split by domain
+(`users`, `keys`, `social`, `staking`, `governance`, `referrals`); all
+data is declared in [`plan.ts`](../prisma/seed/plan.ts).
 
 ```sh
-# Bring the local Postgres container up
-pnpm db:up
-
-# Apply migrations
-pnpm migrate
-
-# Generate the Prisma client
-pnpm generate
-
-# Run the seed
-pnpm exec ts-node prisma/seed.ts
+pnpm db:up        # local Postgres
+pnpm migrate      # apply migrations
+pnpm generate     # Prisma client
+pnpm db:seed      # seed (also runs via `prisma migrate reset`)
 ```
 
-If you want Prisma to call the seed automatically on `prisma migrate reset`,
-add this to `package.json`:
+**Production guard:** the seed throws and exits non-zero when `NODE_ENV`,
+`MODE`, `APP_ENV` or `VERCEL_ENV` is `production`. There is no override.
 
-```jsonc
-"prisma": {
-  "schema": "./prisma/schema",
-  "seed": "ts-node prisma/seed.ts"
-}
-```
+CI runs the seed against a real Postgres, verifies the consistency rules
+(`prisma/seed/verify.ts`), re-runs it and checks that no row counts changed.
 
 ## Resetting and re-seeding
 
 The fastest way to a known-good state is `prisma migrate reset`, which drops
-the schema, re-applies migrations, and runs the seed (when the hook above is
-in place):
+the schema, re-applies migrations, and runs the seed (via the `prisma.seed` hook in
+`package.json`):
 
 ```sh
 pnpm exec prisma migrate reset --force
 ```
 
-Without the hook, do it in two steps:
+To skip the seed, do it in two steps:
 
 ```sh
 pnpm exec prisma migrate reset --force --skip-seed
-pnpm exec ts-node prisma/seed.ts
+pnpm db:seed
 ```
 
 ## Adding fixtures for a new flow
 
 When you ship a feature that needs new fixture data:
 
-1. Add the row(s) to `SEED_USERS` (or a new typed array if the shape
-   differs) in [`prisma/seed.ts`](../prisma/seed.ts).
+1. Add the data to [`prisma/seed/plan.ts`](../prisma/seed/plan.ts) and a writer in the matching domain file.
 2. Use `upsert` with a stable unique key so re-runs stay idempotent.
 3. Document any new account in this file's table.
 4. Avoid real PII — `*.test` emails and synthetic wallet addresses are fine.
