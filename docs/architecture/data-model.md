@@ -2,7 +2,7 @@
 
 Generated from [prisma/schema](../../prisma/schema). Run `pnpm docs:data-model` to regenerate.
 
-<!-- Schema SHA-256: f8921876b36e8901d4b7e561ac0aa9b183b55ace0aa7627d575ec8c9c3a9d65f -->
+<!-- Schema SHA-256: 89a8c77653b71d5b79d1f6be96d41cc9692b6a179e387bbf2c51525097ea9c6a -->
 
 ## Domains
 
@@ -83,6 +83,7 @@ Generated from [prisma/schema](../../prisma/schema). Run `pnpm docs:data-model` 
 - [liquidity.prisma](#liquidityprisma)
 - [lp-allocation.prisma](#lp-allocationprisma)
 - [marketplace.prisma](#marketplaceprisma)
+- [mention.prisma](#mentionprisma)
 - [merkle.prisma](#merkleprisma)
 - [milestone-claim.prisma](#milestone-claimprisma)
 - [multisig.prisma](#multisigprisma)
@@ -3754,6 +3755,31 @@ Event receipts make chain replays no-ops across indexer restarts.
 
 - `@@unique([txHash, eventIndex])`
 - `@@map("marketplace_registry_events")`
+
+## mention.prisma
+
+[Schema source](../../prisma/schema/mention.prisma)
+
+### Mention
+
+@handle mentions parsed from comments and announcements (#1244). `readAt` stays null until the mentioned user has seen the mention.
+
+| Field | Type | Attributes | Description |
+| --- | --- | --- | --- |
+| `id` | `String` | `@id @default(cuid())` |  |
+| `sourceType` | `String` | `@map("source_type")` |  |
+| `sourceId` | `String` | `@map("source_id")` |  |
+| `handle` | `String` |  |  |
+| `mentionedUserId` | `String` | `@map("mentioned_user_id")` |  |
+| `readAt` | `DateTime?` | `@map("read_at")` |  |
+| `createdAt` | `DateTime` | `@default(now()) @map("created_at")` |  |
+
+**Model attributes**
+
+- `@@unique([sourceType, sourceId, handle])`
+- `@@index([mentionedUserId, readAt, createdAt])`
+- `@@index([sourceType, sourceId])`
+- `@@map("mentions")`
 
 ## merkle.prisma
 

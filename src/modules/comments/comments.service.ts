@@ -4,6 +4,8 @@
 
 import { prisma } from '../../utils/prisma.utils';
 import { resolveCreatorId } from '../whitelist/whitelist.service';
+import { MAX_MENTIONS_PER_POST, parseMentions } from '../../utils/mentions';
+import { MentionService } from '../mentions/mention.service';
 import { BadRequestError } from '../../errors/app-error';
 
 export interface CommentReply {
@@ -152,6 +154,10 @@ export async function createComment(
       }
    }
 
+   if (parseMentions(body).length > MAX_MENTIONS_PER_POST) {
+      throw new Error('TOO_MANY_MENTIONS');
+   }
+
    const comment = await prisma.comment.create({
       data: {
          keyId: resolvedKeyId,
@@ -160,6 +166,10 @@ export async function createComment(
          parentId: parentId ?? null,
       },
    });
+
+   if (parseMentions(body).length > 0) {
+      await MentionService.record('comment', comment.id, body);
+   }
 
    const holder = await isHolder(resolvedKeyId, author);
    return {
