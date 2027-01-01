@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { StellarAddressSchema } from '../wallet/wallet.schemas';
+import { StellarAddressSchema } from '../wallets/wallet.schemas';
 
 /**
  * Query parameters for GET /v1/keys/:keyId/fee-tier (#1534).

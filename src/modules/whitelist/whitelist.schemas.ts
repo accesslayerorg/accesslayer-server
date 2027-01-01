@@ -76,3 +76,58 @@ export const RemoveWhitelistParamsSchema = z.object({
    keyId: z.string().min(1),
    wallet: StellarAddressSchema,
 });
+
+/** Application lifecycle states stored in key_whitelist_applications. */
+export const WHITELIST_APPLICATION_STATUSES = [
+   'pending',
+   'approved',
+   'rejected',
+] as const;
+export type WhitelistApplicationStatus =
+   (typeof WHITELIST_APPLICATION_STATUSES)[number];
+
+export const WHITELIST_APPLICATION_MESSAGE_MAX = 500;
+export const WHITELIST_APPLICATION_REASON_MAX = 500;
+export const WHITELIST_APPLICATIONS_MAX_PAGE_SIZE = 100;
+
+/** Body for POST /keys/:keyId/whitelist/apply. */
+export const ApplyWhitelistBodySchema = z.object({
+   wallet: StellarAddressSchema.optional(),
+   message: z
+      .string()
+      .trim()
+      .max(
+         WHITELIST_APPLICATION_MESSAGE_MAX,
+         `Message must be at most ${WHITELIST_APPLICATION_MESSAGE_MAX} characters`
+      )
+      .optional(),
+});
+
+/** Query for GET /keys/:keyId/whitelist/applications. */
+export const ListWhitelistApplicationsQuerySchema = z.object({
+   page: z.coerce.number().int().min(1).default(1),
+   pageSize: z.coerce
+      .number()
+      .int()
+      .min(1)
+      .max(WHITELIST_APPLICATIONS_MAX_PAGE_SIZE)
+      .default(20),
+});
+
+/** Params for approve/reject endpoints. */
+export const ReviewWhitelistApplicationParamsSchema = z.object({
+   keyId: z.string().min(1),
+   wallet: StellarAddressSchema,
+});
+
+/** Body for POST .../applications/:wallet/reject. */
+export const RejectWhitelistApplicationBodySchema = z.object({
+   reason: z
+      .string()
+      .trim()
+      .max(
+         WHITELIST_APPLICATION_REASON_MAX,
+         `Reason must be at most ${WHITELIST_APPLICATION_REASON_MAX} characters`
+      )
+      .optional(),
+});
