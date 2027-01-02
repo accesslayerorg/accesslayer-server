@@ -2,7 +2,7 @@
 
 Generated from [prisma/schema](../../prisma/schema). Run `pnpm docs:data-model` to regenerate.
 
-<!-- Schema SHA-256: f8921876b36e8901d4b7e561ac0aa9b183b55ace0aa7627d575ec8c9c3a9d65f -->
+<!-- Schema SHA-256: facd4cf40d7b6e553f019d90b8a9d154b44468e0af17cd4d71eea3a28c20645f -->
 
 ## Domains
 
@@ -69,6 +69,7 @@ Generated from [prisma/schema](../../prisma/schema). Run `pnpm docs:data-model` 
 - [key-leaderboard.prisma](#key-leaderboardprisma)
 - [key-lp-rewards.prisma](#key-lp-rewardsprisma)
 - [key-metadata.prisma](#key-metadataprisma)
+- [key-post-reaction.prisma](#key-post-reactionprisma)
 - [key-price-snapshot.prisma](#key-price-snapshotprisma)
 - [key-registration.prisma](#key-registrationprisma)
 - [key-report.prisma](#key-reportprisma)
@@ -3257,6 +3258,30 @@ A claim of accrued rewards. Created atomically with the position's claimedReward
 - `@@unique([keyId, txHash, ledger])`
 - `@@index([keyId, supplyAtCrossing])`
 - `@@map("key_milestones")`
+
+## key-post-reaction.prisma
+
+[Schema source](../../prisma/schema/key-post-reaction.prisma)
+
+### KeyPostReaction
+
+One emoji reaction from a key holder to a creator post (#1533). Unique per wallet and post; a new reaction replaces the previous emoji.
+
+| Field | Type | Attributes | Description |
+| --- | --- | --- | --- |
+| `id` | `String` | `@id @default(cuid())` |  |
+| `keyId` | `String` | `@map("key_id")` |  |
+| `postId` | `String` | `@map("post_id")` |  |
+| `wallet` | `String` |  |  |
+| `emoji` | `String` |  |  |
+| `createdAt` | `DateTime` | `@default(now()) @map("created_at")` |  |
+| `updatedAt` | `DateTime` | `@updatedAt @map("updated_at")` |  |
+
+**Model attributes**
+
+- `@@unique([wallet, postId])`
+- `@@index([keyId, postId])`
+- `@@map("key_post_reactions")`
 
 ## key-price-snapshot.prisma
 
