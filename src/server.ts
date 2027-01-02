@@ -48,7 +48,7 @@ import {
 import {
    startCacheWarmerWorker,
    stopCacheWarmerWorker,
-} from './workers/cache-warmer.worker';
+} from './jobs/cache-warmer.worker';
 import {
    startSessionActivityCleanupJob,
    stopSessionActivityCleanupJob,
@@ -56,15 +56,15 @@ import {
 import {
    startRetentionWorker,
    stopRetentionWorker,
-} from './workers/retention.worker';
+} from './jobs/retention.worker';
 import {
    startAccountLifecycleWorker,
    stopAccountLifecycleWorker,
-} from './workers/account-lifecycle.worker';
+} from './jobs/account-lifecycle.worker';
 import {
    startPartitionManagerWorker,
    stopPartitionManagerWorker,
-} from './workers/partition-manager.worker';
+} from './jobs/partition-manager.worker';
 import {
    startCampaignCronJobs,
    stopCampaignCronJobs,
@@ -105,11 +105,11 @@ import { configureHttpServerTimeouts } from './utils/http-server-timeouts.utils'
 import {
    startOrderMatcherWorker,
    stopOrderMatcherWorker,
-} from './workers/order-matcher.worker';
+} from './jobs/order-matcher.worker';
 import {
    startEmailQueueWorker,
    stopEmailQueueWorker,
-} from './workers/email-queue.worker';
+} from './jobs/email-queue.worker';
 import {
    attachPriceWebSocketGateway,
    closePriceWebSocketGateway,

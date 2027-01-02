@@ -1,5 +1,5 @@
 import { prisma } from '../../utils/prisma.utils';
-import { isValidStellarAddress } from '../wallet/wallet.utils';
+import { isValidStellarAddress } from './wallet.utils';
 import {
    HoldingEntry,
    WalletHoldingsQueryType,

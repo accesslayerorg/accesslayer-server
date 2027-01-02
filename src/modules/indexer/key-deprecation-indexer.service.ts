@@ -10,7 +10,7 @@ import {
    IndexerChainEvent,
    getChainEventId,
 } from '../../utils/indexer-event-processor.utils';
-import { invalidateCreatorDashboardCache } from '../creator/creator-dashboard.service';
+import { invalidateCreatorDashboardCache } from '../creators/creator-dashboard.service';
 import { dispatchKeyDeprecationNotifications } from '../keys/key-deprecation.service';
 
 /**

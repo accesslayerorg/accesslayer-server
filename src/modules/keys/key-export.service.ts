@@ -22,7 +22,7 @@ import { prisma } from '../../utils/prisma.utils';
 import { envConfig } from '../../config';
 import { logger } from '../../utils/logger.utils';
 import { KeyNotFoundError } from './key-fees.service';
-import { extractXlmAmount } from '../creator/creator-analytics.service';
+import { extractXlmAmount } from '../creators/creator-analytics.service';
 import { safeJsonParse } from '../../utils/safe-json.utils';
 
 const ExportTokenPayloadSchema = z.object({

@@ -14,7 +14,9 @@
    },
    "pnpm": {
       "overrides": {
-         "cross-spawn@<7.1.0": "7.1.2"
+         "cross-spawn@<7.1.0": "7.1.2",
+         "js-yaml@>=3.0.0 <3.15.3": "3.15.3",
+         "js-yaml@>=4.0.0 <4.3.3": "4.3.3"
       },
       "patchedDependencies": {
          "@whatwg-node/fetch@0.10.13": "patches/@whatwg-node__fetch@0.10.13.patch"
@@ -89,7 +91,7 @@
       "prisma": "^6.19.1",
       "swagger-ui-express": "^5.0.1",
       "tspec": "^0.1.116",
-      "ws": "^8.21.0",
+      "ws": "^8.23.4",
       "zod": "^3.24.4"
    },
    "devDependencies": {

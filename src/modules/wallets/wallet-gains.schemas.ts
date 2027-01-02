@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { isValidStellarAddress } from '../wallet/wallet.utils';
+import { isValidStellarAddress } from './wallet.utils';
 
 /**
  * Validated with Stellar StrKey (format and checksum), not just a regex, so a

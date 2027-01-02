@@ -333,7 +333,7 @@ export async function processBundleTradeEvent(
    for (const item of items) {
       try {
          const { invalidateCreatorDashboardCache } =
-            await import('../creator/creator-dashboard.service');
+            await import('../creators/creator-dashboard.service');
          await invalidateCreatorDashboardCache(item.key);
       } catch {
          // Non-critical cache invalidation failure

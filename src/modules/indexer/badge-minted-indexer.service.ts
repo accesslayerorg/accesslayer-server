@@ -12,7 +12,7 @@ import {
 } from '../../utils/indexer-event-fields.utils';
 import { isBadgeType } from '../badges/badge.types';
 import { invalidateWalletBadgeCache } from '../badges/badge-read.service';
-import { StellarAddressSchema } from '../wallet/wallet.schemas';
+import { StellarAddressSchema } from '../wallets/wallet.schemas';
 
 export const BADGE_MINTED_EVENT_TYPES = new Set([
    'BadgeMinted',

@@ -10,7 +10,7 @@ import { envConfig } from '../../config';
 import { horizonGet } from '../../clients/horizon.client';
 import { cacheGetJson, cacheInvalidate, cacheSetJson } from '../../utils/redis.utils';
 import { prisma } from '../../utils/prisma.utils';
-import { isValidStellarAddress } from '../wallet/wallet.utils';
+import { isValidStellarAddress } from '../wallets/wallet.utils';
 
 const CACHE_TTL_SECONDS = 30;
 

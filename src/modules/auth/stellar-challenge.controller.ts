@@ -9,7 +9,7 @@ import {
 } from '@stellar/stellar-base';
 import { randomBytes } from 'crypto';
 import { envConfig } from '../../config';
-import { StellarAddressSchema } from '../wallet/wallet.schemas';
+import { StellarAddressSchema } from '../wallets/wallet.schemas';
 import { ErrorCode } from '../../constants/error.constants';
 import { sendError, sendSuccess } from '../../utils/api-response.utils';
 

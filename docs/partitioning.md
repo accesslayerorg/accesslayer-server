@@ -49,7 +49,7 @@ Because partitioned-table rollback can be environment-specific, validate on a st
 
 ## Partition manager
 
-`PartitionManagerWorker` (`src/workers/partition-manager.worker.ts`) runs daily:
+`PartitionManagerWorker` (`src/jobs/partition-manager.worker.ts`) runs daily:
 
 - Creates next `PARTITION_PRECREATE_MONTHS` (default 3) monthly partitions for `Trade` and `ingested_events`.
 - Detaches partitions older than `PARTITION_RETENTION_MONTHS` (default 12) using `ALTER TABLE ... DETACH PARTITION ... CONCURRENTLY` to avoid write locks.

@@ -89,11 +89,11 @@ import {
 } from './key-registration.service';
 
 import { logger } from '../../utils/logger.utils';
-import { invalidateCreatorDashboardCache } from '../creator/creator-dashboard.service';
+import { invalidateCreatorDashboardCache } from '../creators/creator-dashboard.service';
 import {
    creatorProfileExists,
    getCreatorProfile,
-} from '../creator/creator-profile.service';
+} from '../creators/creator-profile.service';
 import { httpListCreators } from '../creators/creators.controllers';
 
 import { cacheGetJson, cacheSetJson } from '../../utils/redis.utils';
@@ -129,7 +129,7 @@ import {
    POLL_WEIGHT_CACHE_SECONDS,
 } from './key-poll-weight.service';
 import { getKeyHoldingCapacity } from './key-holding-capacity.service';
-import { StellarAddressSchema } from '../wallet/wallet.schemas';
+import { StellarAddressSchema } from '../wallets/wallet.schemas';
 import {
    freezePosition,
    getFreezeStatus,
