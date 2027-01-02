@@ -6,6 +6,8 @@ settings:
 
 overrides:
    cross-spawn@<7.1.0: 7.1.2
+   js-yaml@>=3.0.0 <3.15.3: 3.15.3
+   js-yaml@>=4.0.0 <4.3.3: 4.3.3
 
 patchedDependencies:
    '@whatwg-node/fetch@0.10.13':
@@ -85,8 +87,8 @@ importers:
             specifier: ^0.1.116
             version: 0.1.120(@types/express@5.0.6)(express@5.2.1)
          ws:
-            specifier: ^8.21.0
-            version: 8.21.0
+            specifier: ^8.23.4
+            version: 8.23.4
          zod:
             specifier: ^3.24.4
             version: 3.25.76
@@ -4434,24 +4436,17 @@ packages:
             integrity: sha512-mxa9E9ITFOt0ban3j6L5MpjwegGz6lBQmM1IJkWeBZGcMxto50+eWdjC/52xDbS2vy0k7vIMK0Fe2wfL9OQSpQ==,
          }
 
-   js-yaml@3.15.0:
+   js-yaml@3.15.3:
       resolution:
          {
-            integrity: sha512-ttBQIIQPDeLjpPOohtUdXuXUVoA2uIB6fEH9HyJ7234s5mBJ5wTx20njxplLZQgLaOfpmPQA7X2t5AX6tIPbog==,
+            integrity: sha512-QsPdBRWuIiRWy9ig+QjZEKaDTc89F1q8fvfiT2ZKPEm0iZbIxsL3zeivFQY0qyGNIartbFz2UEm8RGgMU5mVBQ==,
          }
       hasBin: true
 
-   js-yaml@4.3.0:
+   js-yaml@4.3.3:
       resolution:
          {
-            integrity: sha512-1td788aAnnZ5qs7V2QIRl1owjtYpbKt749Y3xauqQgwIIGF/xXWz1wMTEBx5O3LK3lXLVuqXPdPxj2BoFHaW9Q==,
-         }
-      hasBin: true
-
-   js-yaml@4.3.2:
-      resolution:
-         {
-            integrity: sha512-SFNOvSJ+Dgf/9An904Yx+CgSlIPCkIpao4qo51lpee25TIRejdH3rhR4EZMGoNx3/TP3O+wzWuiTFl4sqbltzA==,
+            integrity: sha512-Ba8qCsNXxvfnGJyExbqwstn5IFwq8XC2HkzWmJasttDy0B+wDPhZ6CfwcSpSUcgjChic8VBPQG0yumFhofT0rQ==,
          }
       hasBin: true
 
@@ -6518,10 +6513,10 @@ packages:
          }
       engines: { node: ^14.17.0 || ^16.13.0 || >=18.0.0 }
 
-   ws@8.21.0:
+   ws@8.23.4:
       resolution:
          {
-            integrity: sha512-Vsp28b7DRcimFQvrqu2Wek3z1iYxDCWqHYB8Qsnk/S4RfaCQzPGPyBNuVjJV3cd6UiKtUtp6sNM77gWvzcCH+g==,
+            integrity: sha512-fCvBW950sCPQdxt9hnxMvBNfEuoVX+yoX47AfFV1lrNkH2UVa51ek9M44MbNYqJ8yL6akB3JNdzSYGjeDv3DMw==,
          }
       engines: { node: '>=10.0.0' }
       peerDependencies:
@@ -6952,7 +6947,7 @@ snapshots:
          globals: 14.0.0
          ignore: 5.3.2
          import-fresh: 3.3.1
-         js-yaml: 4.3.0
+         js-yaml: 4.3.3
          minimatch: 3.1.5
          strip-json-comments: 3.1.1
       transitivePeerDependencies:
@@ -7054,7 +7049,7 @@ snapshots:
          camelcase: 5.3.1
          find-up: 4.1.0
          get-package-type: 0.1.0
-         js-yaml: 3.15.0
+         js-yaml: 3.15.3
          resolve-from: 5.0.0
 
    '@istanbuljs/schema@0.1.6': {}
@@ -7439,7 +7434,7 @@ snapshots:
          colorette: 1.4.0
          https-proxy-agent: 7.0.6(supports-color@10.2.2)
          js-levenshtein: 1.1.6
-         js-yaml: 4.3.2
+         js-yaml: 4.3.3
          minimatch: 5.1.9
          pluralize: 8.0.0
          yaml-ast-parser: 0.0.43
@@ -7533,7 +7528,7 @@ snapshots:
          ajv: 8.20.0
          ajv-draft-04: 1.0.0(ajv@8.20.0)
          ajv-formats: 2.1.1(ajv@8.20.0)
-         js-yaml: 4.3.0
+         js-yaml: 4.3.3
 
    '@simplewebauthn/server@13.3.3':
       dependencies:
@@ -9439,16 +9434,12 @@ snapshots:
 
    js-tokens@9.0.1: {}
 
-   js-yaml@3.15.0:
+   js-yaml@3.15.3:
       dependencies:
          argparse: 1.0.10
          esprima: 4.0.1
 
-   js-yaml@4.3.0:
-      dependencies:
-         argparse: 2.0.1
-
-   js-yaml@4.3.2:
+   js-yaml@4.3.3:
       dependencies:
          argparse: 2.0.1
 
@@ -10696,7 +10687,7 @@ snapshots:
          imurmurhash: 0.1.4
          signal-exit: 4.1.0
 
-   ws@8.21.0: {}
+   ws@8.23.4: {}
 
    xtend@4.0.2: {}
 
