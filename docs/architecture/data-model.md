@@ -2,9 +2,7 @@
 
 Generated from [prisma/schema](../../prisma/schema). Run `pnpm docs:data-model` to regenerate.
 
-<!-- Schema SHA-256: 6df5206f19bc725ccfc8e5046fb69243c6a32cc28e20a91e420c83aedad4182a -->
-<!-- Schema SHA-256: f97b0f0195bffa622e07e49f78a3b574042e35f19a4141f963f724150e9d9ba9 -->
-<!-- Schema SHA-256: f8921876b36e8901d4b7e561ac0aa9b183b55ace0aa7627d575ec8c9c3a9d65f -->
+<!-- Schema SHA-256: facd4cf40d7b6e553f019d90b8a9d154b44468e0af17cd4d71eea3a28c20645f -->
 
 ## Domains
 
